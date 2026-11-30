@@ -1,7 +1,7 @@
 "use client"
 
+import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 import * as React from "react"
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +18,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 
 export function TeamSwitcher({
   teams,
@@ -53,7 +52,7 @@ export function TeamSwitcher({
               <span className="truncate font-medium">{activeTeam.name}</span>
               <span className="truncate text-xs">{activeTeam.plan}</span>
             </div>
-            <ChevronsUpDownIcon className="ml-auto" />
+            <ChevronsUpDownIcon />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-fit"
@@ -83,7 +82,7 @@ export function TeamSwitcher({
             <DropdownMenuGroup>
               <DropdownMenuItem className="gap-2 p-2">
                 <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                  <PlusIcon className="size-4" />
+                  <PlusIcon />
                 </div>
                 <div className="font-medium text-muted-foreground">
                   Add team

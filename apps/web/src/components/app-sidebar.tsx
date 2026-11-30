@@ -1,73 +1,77 @@
-import { Droplets, LayoutDashboard, Settings, Waves } from "lucide-react"
+"use client"
 
+import {
+  FolderKanbanIcon,
+  GaugeIcon,
+  LayersIcon,
+  MapPinIcon,
+  WrenchIcon,
+} from "lucide-react"
+import type * as React from "react"
+import { NavProjects } from "@/components/nav-projects"
+import { NavUser } from "@/components/nav-user"
+import { SettingsDialog } from "@/components/settings-dialog"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
 
-export const navigation = [
-  { title: "Overview", icon: LayoutDashboard },
-  { title: "Fluids", icon: Waves },
-  { title: "Settings", icon: Settings },
-] as const
+// This is sample data.
+const data = {
+  user: {
+    name: "shadcn",
+    email: "m@example.com",
+    avatar: "/avatars/shadcn.jpg",
+  },
+  workspace: [
+    {
+      name: "Projects",
+      url: "#",
+      icon: <FolderKanbanIcon />,
+    },
+    {
+      name: "Wells",
+      url: "#",
+      icon: <MapPinIcon />,
+    },
+    {
+      name: "Wellbore",
+      url: "#",
+      icon: <LayersIcon />,
+    },
+    {
+      name: "Drilling String & BHA",
+      url: "#",
+      icon: <WrenchIcon />,
+    },
+    {
+      name: "Mud Pumps",
+      url: "#",
+      icon: <GaugeIcon />,
+    },
+  ],
+}
 
-export type SidebarPage = (typeof navigation)[number]["title"]
-
-export function AppSidebar({
-  page,
-  onNavigate,
-}: {
-  page: SidebarPage
-  onNavigate: (page: SidebarPage) => void
-}) {
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              tooltip="Mud Ops"
-              onClick={() => onNavigate("Overview")}
-            >
-              <Droplets />
-              <span className="font-semibold">Mud Ops</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <NavUser user={data.user} />
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-          <SidebarMenu>
-            {navigation.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  tooltip={item.title}
-                  isActive={page === item.title}
-                  aria-current={page === item.title ? "page" : undefined}
-                  onClick={() => onNavigate(item.title)}
-                >
-                  <item.icon />
-                  <span>{item.title}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
+        <NavProjects projects={data.workspace} />
       </SidebarContent>
       <SidebarFooter>
-        <p className="px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-          Mud Ops workspace
-        </p>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SettingsDialog />
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
