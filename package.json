@@ -1,0 +1,23 @@
+{
+  "name": "mud-ops",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "bun run --parallel --filter './apps/*' dev",
+    "dev:web": "bun run --filter web dev",
+    "build": "bun run --filter './apps/*' build",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "typecheck": "bun run --filter './apps/*' typecheck"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "typescript": "6.0.2"
+  },
+  "packageManager": "bun@1.4.5"
+}

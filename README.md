@@ -1,1 +1,57 @@
-# mud-ops
+# Mud OPS
+
+Bun workspace monorepo. Run installation and shared commands from the repository root.
+
+## Requirements
+
+- Bun 1.4.5 (pinned in `package.json`)
+
+## Getting started
+
+```sh
+bun install
+bun run dev
+```
+
+`bun run dev:web` starts only the web app. Vite prints its local URL when it starts.
+
+## Structure
+
+```text
+apps/
+  web/                  React, Vite, Tailwind CSS, and shadcn UI
+biome.json              Shared lint, formatting, and import rules
+tsconfig.base.json      Shared TypeScript compiler options
+package.json            Workspace commands and shared development tools
+bun.lock                Dependency lockfile for the entire repository
+```
+
+Each directory matching `apps/*` with a `package.json` is a workspace. Keep app-specific dependencies in that app; shared development tools live at the root. New apps should define `dev`, `build`, and `typecheck` scripts so the root commands can run them.
+
+## Commands
+
+| Command                        | Purpose                                                      |
+| ------------------------------ | ------------------------------------------------------------ |
+| `bun run dev`                  | Start all apps in parallel                                   |
+| `bun run dev:web`              | Start the web app                                            |
+| `bun run build`                | Typecheck and build all apps                                 |
+| `bun run typecheck`            | Check all apps, including the web app and Vite configuration |
+| `bun run lint`                 | Run Biome lint rules                                         |
+| `bun run format`               | Format supported files                                       |
+| `bun run format:check`         | Check formatting without writing                             |
+| `bun run check`                | Check lint, formatting, and import organization              |
+| `bun run check:fix`            | Apply Biome's safe fixes and formatting                      |
+| `bun run --filter web preview` | Preview the built web app                                    |
+
+The web workspace also exposes `lint`, `format`, `format:check`, and `check`, using the shared root Biome configuration. TypeScript is installed once at the root; both web TypeScript configurations extend `tsconfig.base.json`.
+
+For a reproducible install and validation:
+
+```sh
+bun install --frozen-lockfile
+bun run check
+bun run typecheck
+bun run build
+```
+
+Install dependencies from the root and commit the root `bun.lock` with dependency changes. Dependency directories, build output, and local environment files are ignored by Git.
