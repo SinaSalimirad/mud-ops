@@ -1,38 +1,24 @@
 "use client"
 
 import {
-  ArrowRightIcon,
-  FolderIcon,
-  MoreHorizontalIcon,
-  Trash2Icon,
-} from "lucide-react"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar"
 
 export function NavProjects({
   projects,
+  activeUrl,
 }: {
+  activeUrl?: string
   projects: {
     name: string
     url: string
     icon: React.ReactNode
   }[]
 }) {
-  const { isMobile } = useSidebar()
   return (
     <SidebarGroup>
       <SidebarGroupLabel className="uppercase text-xs">
@@ -42,54 +28,21 @@ export function NavProjects({
         {projects.map((item) => (
           <SidebarMenuItem key={item.name}>
             <SidebarMenuButton
+              isActive={activeUrl === item.url}
               tooltip={item.name}
               aria-label={item.name}
-              render={<a href={item.url} />}
+              render={
+                <a
+                  href={item.url}
+                  aria-current={activeUrl === item.url ? "page" : undefined}
+                />
+              }
             >
               {item.icon}
               <span>{item.name}</span>
             </SidebarMenuButton>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <SidebarMenuAction
-                    showOnHover
-                    className="aria-expanded:bg-muted"
-                  />
-                }
-              >
-                <MoreHorizontalIcon />
-                <span className="sr-only">More</span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="w-fit"
-                side={isMobile ? "bottom" : "right"}
-                align={isMobile ? "end" : "start"}
-              >
-                <DropdownMenuItem>
-                  <FolderIcon />
-                  <span>View Project</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <ArrowRightIcon />
-                  <span>Share Project</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive">
-                  <Trash2Icon />
-                  <span>Delete Project</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           </SidebarMenuItem>
         ))}
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            tooltip="More"
-            aria-label="More"
-            className="text-sidebar-foreground/70"
-          ></SidebarMenuButton>
-        </SidebarMenuItem>
       </SidebarMenu>
     </SidebarGroup>
   )
