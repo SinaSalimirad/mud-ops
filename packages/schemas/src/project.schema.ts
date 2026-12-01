@@ -4,6 +4,8 @@ import { requiredText } from "./shared/required-text"
 
 export const projectCreateSchema = z.object({
   name: requiredText("project name", 1, 64),
+  operators: z.string().trim().max(128).nullable().optional(),
+  contractors: z.string().trim().max(128).nullable().optional(),
   status: z.enum(LIFECYCLE_STATUSES),
   field: requiredText("field name", 1, 64),
   startDate: z.iso.date("Enter a valid date.").nullable().optional(),

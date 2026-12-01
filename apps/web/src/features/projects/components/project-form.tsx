@@ -1,0 +1,223 @@
+import { LIFECYCLE_STATUSES, PROJECT_CURRENCIES } from "@mud-ops/constants"
+import type { ProjectCreate } from "@mud-ops/schemas"
+import { useId, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { DatePicker } from "@/components/ui/date-picker"
+import { DialogClose, DialogFooter } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { toast } from "@/components/ui/toast"
+
+export function ProjectForm({
+  project,
+  onSaved,
+  onPendingChange,
+}: {
+  project?: Project
+  onSaved: () => void
+  onPendingChange: (pending: boolean) => void
+}) {
+  const id = useId()
+  const [value, setValue] = useState<ProjectCreate>({
+    name: project?.name ?? "",
+    field: project?.field ?? "",
+    operator: project?.operator ?? "",
+    contractor: project?.contractor ?? "",
+    status: project?.status ?? "plan",
+    currency: project?.currency ?? "USD",
+    startDate: project?.startDate ?? null,
+    endDate: project?.endDate ?? null,
+  })
+  const [errors, setErrors] = useState<Record<string, string[]>>({})
+  const [message, setMessage] = useState<string>()
+  const create = useCreateProject()
+  const update = useUpdateProject()
+  const pending = create.isPending || update.isPending
+  const fields = [
+    {
+      name: "name",
+      label: "Project name",
+      type: "text",
+      placeholder: "e.g. South Pars Phase 14",
+    },
+    {
+      name: "field",
+      label: "Field name",
+      type: "text",
+      placeholder: "e.g. South Pars",
+    },
+    {
+      name: "operator",
+      label: "Operator",
+      type: "text",
+      placeholder: "e.g. Shell, TotalEnergies",
+    },
+    {
+      name: "contractor",
+      label: "Contractor",
+      type: "text",
+      placeholder: "e.g. Halliburton, SLB",
+    },
+    {
+      name: "startDate",
+      label: "Start date",
+      type: "date",
+      placeholder: undefined,
+    },
+    {
+      name: "endDate",
+      label: "End date",
+      type: "date",
+      placeholder: undefined,
+    },
+  ] as const
+  return (
+    <form
+      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
+      onSubmit={async (event) => {
+        event.preventDefault()
+        if (pending) return
+        onPendingChange(true)
+        setErrors({})
+        setMessage(undefined)
+        try {
+          if (project) await update.mutateAsync({ id: project.id, body: value })
+          else await create.mutateAsync(value)
+          toast.add({
+            type: "success",
+            title: project ? "Project updated" : "Project created",
+          })
+          onSaved()
+        } catch (error) {
+          setMessage(
+            error instanceof Error ? error.message : "Unable to save project.",
+          )
+          if (error instanceof ApiError) setErrors(error.fieldErrors)
+        } finally {
+          onPendingChange(false)
+        }
+      }}
+    >
+      <fieldset disabled={pending} className="grid gap-4 px-4 sm:grid-cols-2">
+        {fields.map(({ name, label, type, placeholder }) => (
+          <div key={name} className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-${name}`} className="text-sm font-medium">
+              {label}
+            </label>
+            {type === "date" ? (
+              <DatePicker
+                id={`${id}-${name}`}
+                name={name}
+                value={value[name]}
+                onChange={(date) => setValue({ ...value, [name]: date })}
+                disabled={pending}
+                invalid={Boolean(errors[name])}
+                describedBy={errors[name] ? `${id}-${name}-error` : undefined}
+                placeholder={
+                  name === "startDate" ? "Select start date" : "Select end date"
+                }
+              />
+            ) : (
+              <Input
+                id={`${id}-${name}`}
+                name={name}
+                type={type}
+                placeholder={placeholder}
+                required={name === "name" || name === "field"}
+                maxLength={64}
+                value={value[name] ?? ""}
+                onChange={(event) =>
+                  setValue({
+                    ...value,
+                    [name]: event.target.value,
+                  })
+                }
+                aria-invalid={Boolean(errors[name])}
+                aria-describedby={
+                  errors[name] ? `${id}-${name}-error` : undefined
+                }
+              />
+            )}
+            {errors[name] && (
+              <p id={`${id}-${name}-error`} className="text-sm text-danger-fg">
+                {errors[name]?.[0]}
+              </p>
+            )}
+          </div>
+        ))}
+        {(
+          [
+            { name: "status", label: "Status", options: LIFECYCLE_STATUSES },
+            {
+              name: "currency",
+              label: "Currency",
+              options: PROJECT_CURRENCIES,
+            },
+          ] as const
+        ).map(({ name, label, options }) => (
+          <div key={name} className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-${name}`} className="text-sm font-medium">
+              {label}
+            </label>
+            <Select
+              value={value[name]}
+              onValueChange={(next) => {
+                if (next) setValue({ ...value, [name]: next })
+              }}
+            >
+              <SelectTrigger
+                id={`${id}-${name}`}
+                className="w-full capitalize"
+                aria-invalid={Boolean(errors[name])}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((option) => (
+                  <SelectItem
+                    key={option}
+                    value={option}
+                    className="capitalize"
+                  >
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors[name] && (
+              <p className="text-sm text-danger-fg">{errors[name]?.[0]}</p>
+            )}
+          </div>
+        ))}
+      </fieldset>
+      {message && (
+        <p role="alert" className="px-4 text-sm text-danger-fg">
+          {message}
+        </p>
+      )}
+      <DialogFooter className="flex-row justify-end">
+        <DialogClose
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10"
+              disabled={pending}
+            />
+          }
+        >
+          Cancel
+        </DialogClose>
+        <Button type="submit" className="h-10" disabled={pending}>
+          {pending ? "Saving…" : project ? "Save changes" : "Create project"}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}

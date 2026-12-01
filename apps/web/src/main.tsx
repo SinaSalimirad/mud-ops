@@ -1,11 +1,16 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
+import { Toaster } from "@/components/ui/toast"
+import { ProjectFilterProvider } from "@/features/projects/project-filter"
 
 import "./index.css"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { router } from "./router"
+
+const queryClient = new QueryClient()
 
 const root = document.getElementById("root")
 if (!root) {
@@ -15,9 +20,15 @@ if (!root) {
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
-      <TooltipProvider>
-        <RouterProvider router={router} />
-      </TooltipProvider>
+      <QueryClientProvider client={queryClient}>
+        <ProjectFilterProvider>
+          <Toaster>
+            <TooltipProvider>
+              <RouterProvider router={router} />
+            </TooltipProvider>
+          </Toaster>
+        </ProjectFilterProvider>
+      </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,
 )

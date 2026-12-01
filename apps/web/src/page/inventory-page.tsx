@@ -119,9 +119,9 @@ export function InventoryPage() {
   ]
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-6 lg:gap-8">
+    <div className="flex min-w-0 flex-1 flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Inventory</h1>
+        <h1 className="text-3xl font-bold">Inventory</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Track drilling fluid materials and stock across your warehouses.
         </p>
@@ -131,7 +131,7 @@ export function InventoryPage() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {summaries.map(({ label, value, icon: Icon }) => (
-          <div key={label} className="rounded-xl border bg-card p-4">
+          <div key={label} className="rounded-xl bg-card p-4">
             <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
               <span>{label}</span>
               <Icon className="size-4" />
@@ -142,9 +142,9 @@ export function InventoryPage() {
       </div>
       <section
         aria-label="Stock list"
-        className="min-w-0 rounded-xl border bg-card"
+        className="min-w-0 overflow-hidden rounded-xl bg-card px-3 py-5"
       >
-        <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 px-2 pb-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-xs">
             <SearchIcon className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
             <Input
@@ -176,7 +176,7 @@ export function InventoryPage() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-surface-subtle text-xs text-muted-foreground">
+            <thead className="border-b border-divider text-sm">
               <tr>
                 {[
                   "Material",
@@ -189,7 +189,7 @@ export function InventoryPage() {
                   <th
                     key={heading}
                     scope="col"
-                    className="px-4 py-3 font-medium"
+                    className="h-10 px-2 font-medium"
                   >
                     {heading}
                   </th>
@@ -202,28 +202,28 @@ export function InventoryPage() {
                   key={item.code}
                   className="border-divider border-t hover:bg-surface-subtle"
                 >
-                  <td className="px-4 py-4">
+                  <td className="h-[68px] px-2">
                     <div className="font-medium">{item.name}</div>
                     <div className="mt-1 text-xs text-muted-foreground">
                       {item.code}
                     </div>
                   </td>
-                  <td className="px-4 py-4 text-muted-foreground">
+                  <td className="h-[68px] px-2 text-muted-foreground">
                     {item.category}
                   </td>
-                  <td className="px-4 py-4 text-muted-foreground">
+                  <td className="h-[68px] px-2 text-muted-foreground">
                     {item.location}
                   </td>
-                  <td className="px-4 py-4 font-medium tabular-nums">
+                  <td className="h-[68px] px-2 font-medium tabular-nums">
                     {item.quantity}{" "}
                     <span className="font-normal text-muted-foreground">
                       {item.unit}
                     </span>
                   </td>
-                  <td className="px-4 py-4 text-muted-foreground tabular-nums">
+                  <td className="h-[68px] px-2 text-muted-foreground tabular-nums">
                     {item.minimum} {item.unit}
                   </td>
-                  <td className="px-4 py-4">
+                  <td className="h-[68px] px-2">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium ${stockStatusStyles[stockStatus(item)]}`}
                     >
@@ -258,7 +258,7 @@ export function InventoryPage() {
           </table>
         </div>
         <p
-          className="border-t px-4 py-3 text-xs text-muted-foreground"
+          className="mt-5 border-t border-divider px-2 pt-5 text-sm text-muted-foreground"
           aria-live="polite"
         >
           Showing {items.length} of {sampleItems.length} materials

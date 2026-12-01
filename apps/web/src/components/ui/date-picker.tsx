@@ -1,0 +1,111 @@
+import { CalendarIcon } from "lucide-react"
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+
+// Keep date-only values in local calendar coordinates; UTC conversion can shift the day.
+function dateValue(value: string | null | undefined) {
+  if (!value) return undefined
+  const [year, month, day] = value.split("-").map(Number)
+  return year && month && day ? new Date(year, month - 1, day) : undefined
+}
+function serialize(date: Date) {
+  return `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+}
+export function DatePicker({
+  id,
+  name,
+  value,
+  onChange,
+  disabled,
+  invalid,
+  describedBy,
+  placeholder = "Pick a date",
+}: {
+  id: string
+  name: string
+  value?: string | null
+  onChange: (value: string | null) => void
+  disabled?: boolean
+  invalid?: boolean
+  describedBy?: string
+  placeholder?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const selected = dateValue(value)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <input type="hidden" name={name} value={value ?? ""} />
+      <PopoverTrigger
+        render={
+          <Button
+            id={id}
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
+            className="h-9 w-full justify-start gap-2 rounded-md border-input bg-transparent px-2.5 font-normal shadow-xs dark:bg-input/30"
+          />
+        }
+      >
+        <CalendarIcon className="size-4 text-muted-foreground" />
+        <span className={selected ? undefined : "text-muted-foreground"}>
+          {selected
+            ? selected.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })
+            : placeholder}
+        </span>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-(--anchor-width) p-0">
+        <Calendar
+          className="w-full [--cell-size:calc((var(--anchor-width)-1rem)/7)]"
+          classNames={{ root: "w-full" }}
+          mode="single"
+          selected={selected}
+          defaultMonth={selected}
+          captionLayout="dropdown"
+          startMonth={new Date(1900, 0)}
+          endMonth={new Date(2100, 11)}
+          autoFocus
+          onSelect={(date) => {
+            onChange(date ? serialize(date) : null)
+            setOpen(false)
+          }}
+        />
+        <div className="flex justify-between border-t p-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              onChange(null)
+              setOpen(false)
+            }}
+          >
+            Clear
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              onChange(serialize(new Date()))
+              setOpen(false)
+            }}
+          >
+            Today
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
