@@ -39,7 +39,7 @@ export function WorkspaceLayout() {
                 <BreadcrumbItem>
                   <BreadcrumbLink {...workspaceLink}>Workspace</BreadcrumbLink>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator>/</BreadcrumbSeparator>
+                <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   <BreadcrumbPage>
                     {breadcrumb ?? "Page not found"}

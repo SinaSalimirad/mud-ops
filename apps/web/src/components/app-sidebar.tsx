@@ -1,6 +1,6 @@
 "use client"
 
-import { Box, Folder, MessageSquareIcon } from "lucide-react"
+import { Box, DrillIcon, Folder, MessageSquareIcon } from "lucide-react"
 import type * as React from "react"
 import { NavProjects } from "@/components/nav-projects"
 import { NavUser } from "@/components/nav-user"
@@ -32,6 +32,11 @@ const data = {
       name: "Inventory",
       url: "/inventory",
       icon: <Box />,
+    },
+    {
+      name: "Wellbore",
+      url: "/wellbore",
+      icon: <DrillIcon />,
     },
   ] as const,
 }

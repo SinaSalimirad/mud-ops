@@ -11,5 +11,5 @@
     "source.organizeImports.biome": "explicit"
   },
   "terminal.integrated.fontFamily": "'FiraCode Nerd Font Mono', 'Fira Code', monospace",
-  "cSpell.words": ["wellbore"]
+  "cSpell.words": ["wellbore", "wellbores"]
 }

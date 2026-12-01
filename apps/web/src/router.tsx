@@ -8,6 +8,7 @@ import { WorkspaceLayout } from "@/layout/workspace-layout"
 import { InventoryPage } from "@/page/inventory-page"
 import { NotFoundPage } from "@/page/not-found-page"
 import { ProjectsPage } from "@/page/projects-page"
+import { WellborePage } from "@/page/wellbore-page"
 
 const rootRoute = createRootRoute({
   component: WorkspaceLayout,
@@ -36,8 +37,20 @@ const inventoryRoute = createRoute({
   staticData: { breadcrumb: "Inventory" },
 })
 
+const wellboreRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/wellbore",
+  component: WellborePage,
+  staticData: { breadcrumb: "Wellbore" },
+})
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, projectsRoute, inventoryRoute]),
+  routeTree: rootRoute.addChildren([
+    indexRoute,
+    projectsRoute,
+    inventoryRoute,
+    wellboreRoute,
+  ]),
 })
 
 declare module "@tanstack/react-router" {
