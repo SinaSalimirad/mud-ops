@@ -127,4 +127,22 @@
   html {
     @apply font-sans;
   }
+
+  :is(button, [role="button"], [role="checkbox"]):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+    cursor: pointer;
+  }
+
+  /* Hides the browser's up/down spinner on number inputs (WebKit and Firefox). */
+  input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    -webkit-appearance: none;
+  }
 }
