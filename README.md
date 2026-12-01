@@ -34,7 +34,7 @@ bun.lock                Dependency lockfile for the entire repository
 
 Each directory matching `apps/*` or `packages/*` with a `package.json` is a workspace. Keep app-specific dependencies in that app. Shared development tools live at the root.
 
-The API's PostgreSQL schema entry point is `apps/api/src/db/schemas/index.ts`. Table definitions live in `tables/` and reusable columns in `shared/`.
+The API's PostgreSQL schema entry point is `apps/api/src/db/schemas/index.ts`. Table definitions live alongside it, and reusable columns live in `shared/`.
 
 ## Commands
 

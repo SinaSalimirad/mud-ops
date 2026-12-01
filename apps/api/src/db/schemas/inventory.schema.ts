@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm"
 import { check, integer, pgTable, uuid } from "drizzle-orm/pg-core"
-import { id, timestamps } from "../shared/columns.schema"
 import { projects } from "./project.schema"
+import { id, timestamps } from "./shared/columns.schema"
 
 export const inventories = pgTable(
   "inventory",

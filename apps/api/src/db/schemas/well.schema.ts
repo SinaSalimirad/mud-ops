@@ -14,8 +14,8 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core"
-import { id, timestamps } from "../shared/columns.schema"
 import { projects } from "./project.schema"
+import { id, timestamps } from "./shared/columns.schema"
 
 export const designation = pgEnum("designation", WELL_DESIGNATIONS)
 export const wellType = pgEnum("well_type", WELL_TYPES)

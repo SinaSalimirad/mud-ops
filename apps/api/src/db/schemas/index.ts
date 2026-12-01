@@ -1,13 +1,13 @@
-export { inventories } from "./tables/inventory.schema"
+export { inventories } from "./inventory.schema"
 export {
   projectCurrency,
   projectStatus,
   projects,
-} from "./tables/project.schema"
+} from "./project.schema"
 export {
   designation,
   rigType,
   wellStatus,
   wells,
   wellType,
-} from "./tables/well.schema"
+} from "./well.schema"
