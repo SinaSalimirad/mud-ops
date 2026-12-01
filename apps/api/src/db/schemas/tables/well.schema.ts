@@ -1,3 +1,9 @@
+import {
+  LIFECYCLE_STATUSES,
+  RIG_TYPES,
+  WELL_DESIGNATIONS,
+  WELL_TYPES,
+} from "@mud-ops/constants"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -8,34 +14,13 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core"
+import { id, timestamps } from "../shared/columns.schema"
 import { projects } from "./project.schema"
-import { id, timestamps } from "./shared/columns.schema"
 
-export const designation = pgEnum("designation", [
-  "development",
-  "gas injection",
-  "key well",
-  "appraisal",
-  "water_injection",
-  "water_disposal",
-  "exploration",
-  "cuttings re-injection",
-  "workover",
-  "repairing",
-  "re-entry",
-  "new leg",
-  "perforation",
-  "plugging",
-])
-export const wellType = pgEnum("well_type", ["vertical", "directional"])
-export const rigType = pgEnum("rig_type", ["onshore", "offshore"])
-export const wellStatus = pgEnum("well_status", [
-  "active",
-  "on hold",
-  "dropped",
-  "plan",
-  "completed",
-])
+export const designation = pgEnum("designation", WELL_DESIGNATIONS)
+export const wellType = pgEnum("well_type", WELL_TYPES)
+export const rigType = pgEnum("rig_type", RIG_TYPES)
+export const wellStatus = pgEnum("well_status", LIFECYCLE_STATUSES)
 
 export const wells = pgTable(
   "wells",

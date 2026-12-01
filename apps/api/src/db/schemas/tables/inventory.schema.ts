@@ -1,12 +1,15 @@
 import { sql } from "drizzle-orm"
-import { check, integer, pgTable } from "drizzle-orm/pg-core"
-import { id, timestamps } from "./shared/columns.schema"
+import { check, integer, pgTable, uuid } from "drizzle-orm/pg-core"
+import { id, timestamps } from "../shared/columns.schema"
+import { projects } from "./project.schema"
 
 export const inventories = pgTable(
   "inventory",
   {
     ...id,
-    // project_id: uuid().notNull().references(() => projects.id),
+    project_id: uuid()
+      .notNull()
+      .references(() => projects.id),
     // report_id: uuid().notNull().references(() => reports.id),
     initial: integer().notNull().default(0),
     used: integer().notNull().default(0),

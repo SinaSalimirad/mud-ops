@@ -19,29 +19,35 @@ bun run dev
 
 ```text
 apps/
+  api/                  Elysia API and Drizzle PostgreSQL schemas
   web/                  React, Vite, Tailwind CSS, and shadcn UI
+packages/
+  constants/            Shared enum values
+  schemas/              Shared Zod validation schemas
 biome.json              Shared lint, formatting, and import rules
 tsconfig.base.json      Shared TypeScript compiler options
 package.json            Workspace commands and shared development tools
 bun.lock                Dependency lockfile for the entire repository
 ```
 
-Each directory matching `apps/*` with a `package.json` is a workspace. Keep app-specific dependencies in that app; shared development tools live at the root. New apps should define `dev`, `build`, and `typecheck` scripts so the root commands can run them.
+Each directory matching `apps/*` or `packages/*` with a `package.json` is a workspace. Keep app-specific dependencies in that app. Shared development tools live at the root.
+
+The API's PostgreSQL schema entry point is `apps/api/src/db/schemas/index.ts`. Table definitions live in `tables/` and reusable columns in `shared/`.
 
 ## Commands
 
-| Command                        | Purpose                                                      |
-| ------------------------------ | ------------------------------------------------------------ |
-| `bun run dev`                  | Start all apps in parallel                                   |
-| `bun run dev:web`              | Start the web app                                            |
-| `bun run build`                | Typecheck and build all apps                                 |
-| `bun run typecheck`            | Check all apps, including the web app and Vite configuration |
-| `bun run lint`                 | Run Biome lint rules                                         |
-| `bun run format`               | Format supported files                                       |
-| `bun run format:check`         | Check formatting without writing                             |
-| `bun run check`                | Check lint, formatting, and import organization              |
-| `bun run check:fix`            | Apply Biome's safe fixes and formatting                      |
-| `bun run --filter web preview` | Preview the built web app                                    |
+| Command                        | Purpose                                         |
+| ------------------------------ | ----------------------------------------------- |
+| `bun run dev`                  | Start all apps in parallel                      |
+| `bun run dev:web`              | Start the web app                               |
+| `bun run build`                | Typecheck and build all apps                    |
+| `bun run typecheck`            | Check apps and shared packages                  |
+| `bun run lint`                 | Run Biome lint rules                            |
+| `bun run format`               | Format supported files                          |
+| `bun run format:check`         | Check formatting without writing                |
+| `bun run check`                | Check lint, formatting, and import organization |
+| `bun run check:fix`            | Apply Biome's safe fixes and formatting         |
+| `bun run --filter web preview` | Preview the built web app                       |
 
 The web workspace also exposes `lint`, `format`, `format:check`, and `check`, using the shared root Biome configuration. TypeScript is installed once at the root; both web TypeScript configurations extend `tsconfig.base.json`.
 
