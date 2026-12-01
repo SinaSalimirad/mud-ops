@@ -50,7 +50,7 @@ export function DatePicker({
             disabled={disabled}
             aria-invalid={invalid}
             aria-describedby={describedBy}
-            className="h-9 w-full justify-start gap-2 rounded-md border-input bg-transparent px-2.5 font-normal shadow-xs dark:bg-input/30"
+            className="h-9 w-full justify-start gap-2 rounded-md border-input bg-transparent px-2.5 font-normal shadow-xs hover:bg-popover dark:bg-input/30 dark:hover:bg-input/30"
           />
         }
       >
@@ -65,9 +65,12 @@ export function DatePicker({
             : placeholder}
         </span>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--anchor-width) p-0">
+      <PopoverContent
+        align="start"
+        className="w-[calc(var(--anchor-width)*0.75)] p-0 [&_button:not([data-selected-single=true])]:hover:bg-neutral-100 dark:[&_button:not([data-selected-single=true])]:hover:bg-neutral-800"
+      >
         <Calendar
-          className="w-full [--cell-size:calc((var(--anchor-width)-1rem)/7)]"
+          className="w-full [--cell-size:calc((var(--anchor-width)*0.75_-_1rem)/7)]"
           classNames={{ root: "w-full" }}
           mode="single"
           selected={selected}

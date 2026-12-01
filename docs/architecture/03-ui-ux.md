@@ -28,14 +28,14 @@ Use font-display swap and antialiased rendering. A decorative wordmark font is
 optional and must remain separate from reading text. Choose a font with suitable
 glyph coverage when adapting to another language.
 
-| Role | Size | Weight |
-| --- | --- | --- |
-| Page title | 30px | 700 |
-| Section or empty-state title | 20px | 600 |
-| Dialog title | 16px | 500 |
+| Role                              | Size | Weight          |
+| --------------------------------- | ---- | --------------- |
+| Page title                        | 30px | 700             |
+| Section or empty-state title      | 20px | 600             |
+| Dialog title                      | 16px | 500             |
 | Body, table text and field labels | 14px | 400; labels 500 |
-| Hints, metadata and pills | 12px | 400; pills 500 |
-| Navigation group label | 11px | 500 |
+| Hints, metadata and pills         | 12px | 400; pills 500  |
+| Navigation group label            | 11px | 500             |
 
 Base radius: 10px. Radius scale: 6, 8, 10, 14, 18, 22 and 26px.
 Inputs use 8px; buttons 10px; cards/dialogs 14px; pills/avatars full rounding.
@@ -62,13 +62,13 @@ Use logical start/end positioning when supporting right-to-left layouts.
 
 ## Buttons and action hierarchy
 
-| Variant | Use |
-| --- | --- |
-| Primary | The main action for a page or form |
-| Outline | Cancel, secondary actions and pagination |
-| Ghost | Low-emphasis and icon-only actions |
+| Variant     | Use                                             |
+| ----------- | ----------------------------------------------- |
+| Primary     | The main action for a page or form              |
+| Outline     | Cancel, secondary actions and pagination        |
+| Ghost       | Low-emphasis and icon-only actions              |
 | Destructive | Explicit deletion or another destructive action |
-| Link | Inline navigation or a text action |
+| Link        | Inline navigation or a text action              |
 
 Buttons use 14px medium text, centered content and consistent icon gaps.
 Compact controls may be 24, 28 or 32px high; page/form actions are 40px.
@@ -137,13 +137,13 @@ consistent typography, icon sizing and active/hover/focus behavior. Active state
 uses a muted fill and stronger text; an accent line is optional, not required.
 Breadcrumbs use 14px muted links, clear separators and an accessible current page.
 
-| Layer | Default geometry and behavior |
-| --- | --- |
-| Dialog | Layer 50; viewport padding, rounded panel, backdrop |
-| Dropdown | 4px offset; at least 128px wide; 4px panel padding |
-| Popover | 4px offset; 288px default width or content-dependent width |
-| Select/calendar inside a dialog | Layer 60, above the dialog |
-| Toast | Above overlays; 16px screen inset, up to 384px wide |
+| Layer                           | Default geometry and behavior                              |
+| ------------------------------- | ---------------------------------------------------------- |
+| Dialog                          | Layer 50; viewport padding, rounded panel, backdrop        |
+| Dropdown                        | 4px offset; at least 128px wide; 4px panel padding         |
+| Popover                         | 4px offset; 288px default width or content-dependent width |
+| Select/calendar inside a dialog | Layer 60, above the dialog                                 |
+| Toast                           | Above overlays; 16px screen inset, up to 384px wide        |
 
 Coordinate layering centrally; a popup must remain operable inside another
 overlay. Menus and popovers use rounded panels, popover colors, subtle rings and

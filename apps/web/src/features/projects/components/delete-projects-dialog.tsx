@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { type Project, useDeleteProject } from "../api"
+import { type Project, useDeleteProject } from "../data"
 
 export function DeleteProjectsDialog({
   projects,

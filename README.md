@@ -63,3 +63,10 @@ bun run build
 ```
 
 Install dependencies from the root and commit the root `bun.lock` with dependency changes. Dependency directories, build output, and local environment files are ignored by Git.
+
+## Demo data mode
+
+The web app currently operates without an API connection. Run `bun run dev:web`.
+Project listing, pagination, creation, editing and deletion use fictional local
+records; reloading the page restores the demo dataset. Inventory also uses sample
+data. No backend or database configuration is required for these frontend flows.

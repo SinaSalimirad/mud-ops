@@ -13,6 +13,12 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
+import {
+  type Project,
+  ProjectDataError,
+  useCreateProject,
+  useUpdateProject,
+} from "../data"
 
 export function ProjectForm({
   project,
@@ -27,8 +33,8 @@ export function ProjectForm({
   const [value, setValue] = useState<ProjectCreate>({
     name: project?.name ?? "",
     field: project?.field ?? "",
-    operator: project?.operator ?? "",
-    contractor: project?.contractor ?? "",
+    operators: project?.operators ?? "",
+    contractors: project?.contractors ?? "",
     status: project?.status ?? "plan",
     currency: project?.currency ?? "USD",
     startDate: project?.startDate ?? null,
@@ -53,13 +59,13 @@ export function ProjectForm({
       placeholder: "e.g. South Pars",
     },
     {
-      name: "operator",
+      name: "operators",
       label: "Operator",
       type: "text",
       placeholder: "e.g. Shell, TotalEnergies",
     },
     {
-      name: "contractor",
+      name: "contractors",
       label: "Contractor",
       type: "text",
       placeholder: "e.g. Halliburton, SLB",
@@ -98,7 +104,7 @@ export function ProjectForm({
           setMessage(
             error instanceof Error ? error.message : "Unable to save project.",
           )
-          if (error instanceof ApiError) setErrors(error.fieldErrors)
+          if (error instanceof ProjectDataError) setErrors(error.fieldErrors)
         } finally {
           onPendingChange(false)
         }
@@ -130,7 +136,9 @@ export function ProjectForm({
                 type={type}
                 placeholder={placeholder}
                 required={name === "name" || name === "field"}
-                maxLength={64}
+                maxLength={
+                  name === "operators" || name === "contractors" ? 128 : 64
+                }
                 value={value[name] ?? ""}
                 onChange={(event) =>
                   setValue({

@@ -2,11 +2,11 @@
 
 This directory separates portable design specifications from their local adoption.
 
-| Document | Purpose | Copy to another project? |
-| --- | --- | --- |
-| [Color System](02-color-system.md) | Palette, light/dark roles, aliases and customization rules | Yes |
-| [UI/UX Patterns](03-ui-ux.md) | Typography, layout, controls, interactions and review guidance | Yes |
-| This overview | Adoption instructions and Mud Ops implementation notes | Adapt the local notes |
+| Document                           | Purpose                                                        | Copy to another project? |
+| ---------------------------------- | -------------------------------------------------------------- | ------------------------ |
+| [Color System](02-color-system.md) | Palette, light/dark roles, aliases and customization rules     | Yes                      |
+| [UI/UX Patterns](03-ui-ux.md)      | Typography, layout, controls, interactions and review guidance | Yes                      |
+| This overview                      | Adoption instructions and Mud Ops implementation notes         | Adapt the local notes    |
 
 ## Reuse in another project
 
@@ -28,14 +28,14 @@ The user supplied `savaenergy-daily-drilling-report.zip` as a visual reference.
 Its component source informed the reusable specifications. Mud Ops uses Vite,
 React, TanStack Router, shadcn-style controls, Base UI and Animate UI.
 
-| Concern | Owning source |
-| --- | --- |
-| Colors, fonts, radii and base styles | `apps/web/src/index.css` |
-| Page gutters and navigation shell | `apps/web/src/layout/workspace-layout.tsx` |
-| Shared controls and overlays | `apps/web/src/components/ui/` |
-| Status-color mapping | `apps/web/src/components/ui/status-badge.tsx` |
-| Project feature | `apps/web/src/features/projects/` |
-| Inventory page | `apps/web/src/page/inventory-page.tsx` |
+| Concern                              | Owning source                                 |
+| ------------------------------------ | --------------------------------------------- |
+| Colors, fonts, radii and base styles | `apps/web/src/index.css`                      |
+| Page gutters and navigation shell    | `apps/web/src/layout/workspace-layout.tsx`    |
+| Shared controls and overlays         | `apps/web/src/components/ui/`                 |
+| Status-color mapping                 | `apps/web/src/components/ui/status-badge.tsx` |
+| Project feature                      | `apps/web/src/features/projects/`             |
+| Inventory page                       | `apps/web/src/page/inventory-page.tsx`        |
 
 ### Local choices
 
@@ -65,3 +65,12 @@ Browser access was unavailable, so visual equivalence has not been verified.
 No test files were imported or added, as requested by the user. These historical
 checks describe this adaptation and are not guarantees for future changes or
 other projects.
+
+### Current data mode
+
+The web application uses fictional, in-memory demo projects from
+`apps/web/src/features/projects/data.ts`. Listing, pagination, create, edit,
+delete and project selection operate locally; the frontend makes no API requests.
+Reloading the page resets project records. Shared schemas validate local form
+submissions, including operators/contractors and date order. Inventory continues
+to use its existing local sample stock records.

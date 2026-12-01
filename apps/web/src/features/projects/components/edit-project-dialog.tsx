@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import type { Project } from "../api"
+import type { Project } from "../data"
 import { ProjectForm } from "./project-form"
 
 export function EditProjectDialog({

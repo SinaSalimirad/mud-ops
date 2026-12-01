@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { Project } from "../api"
+import type { Project } from "../data"
 import { ProjectActionsMenu } from "./project-actions-menu"
 
 // No optional features (sorting, filtering, pagination) yet: the server will
@@ -42,11 +42,11 @@ function alignClass(columnId: string) {
 
 const columns = columnHelper.columns([
   columnHelper.accessor("name", { header: "Project" }),
-  columnHelper.accessor("operator", {
+  columnHelper.accessor("operators", {
     header: "Operator(s)",
     cell: (info) => info.getValue() || EMPTY_VALUE,
   }),
-  columnHelper.accessor("contractor", {
+  columnHelper.accessor("contractors", {
     header: "Contractor(s)",
     cell: (info) => info.getValue() || EMPTY_VALUE,
   }),

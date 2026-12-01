@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { toast } from "@/components/ui/toast"
-import type { Project } from "../api"
+import type { Project } from "../data"
 import { useProjectFilter } from "../project-filter"
 import { DeleteProjectDialog } from "./delete-project-dialog"
 import { EditProjectDialog } from "./edit-project-dialog"

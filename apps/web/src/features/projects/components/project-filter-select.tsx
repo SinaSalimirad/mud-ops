@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useProjectOptions } from "../api"
+import { useProjectOptions } from "../data"
 import { useProjectFilter } from "../project-filter"
 
 export function ProjectFilterSelect() {
