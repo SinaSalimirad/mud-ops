@@ -1,25 +1,14 @@
 "use client"
 
-import { Box, Folder, MessageSquareIcon, SearchIcon } from "lucide-react"
+import { Box, Folder, MessageSquareIcon } from "lucide-react"
 import type * as React from "react"
 import { NavProjects } from "@/components/nav-projects"
 import { NavUser } from "@/components/nav-user"
 import { SettingsDialog } from "@/components/settings-dialog"
 import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxTrigger,
-  ComboboxValue,
-} from "@/components/ui/combobox"
-import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -50,38 +39,6 @@ const data = {
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <Combobox>
-              <ComboboxTrigger
-                render={<SidebarMenuButton size="lg" tooltip="Select wells" />}
-                aria-label="Select wells"
-              >
-                <SearchIcon />
-                <span className="flex-1 truncate text-left group-data-[collapsible=icon]:hidden">
-                  <ComboboxValue />
-                </span>
-              </ComboboxTrigger>
-              <ComboboxContent className="min-w-56">
-                <ComboboxInput
-                  placeholder="Search wells..."
-                  aria-label="Search wells"
-                  showTrigger={false}
-                />
-                <ComboboxEmpty>No workspace found.</ComboboxEmpty>
-                <ComboboxList>
-                  {(workspace: string) => (
-                    <ComboboxItem key={workspace} value={workspace}>
-                      {workspace}
-                    </ComboboxItem>
-                  )}
-                </ComboboxList>
-              </ComboboxContent>
-            </Combobox>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
       <SidebarContent>
         <NavProjects projects={data.workspace} />
       </SidebarContent>

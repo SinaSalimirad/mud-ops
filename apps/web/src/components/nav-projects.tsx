@@ -24,13 +24,14 @@ export function NavProjects({
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="uppercase text-xs">
+      <SidebarGroupLabel className="text-xs uppercase">
         Workspace
       </SidebarGroupLabel>
-      <SidebarMenu>
+      <SidebarMenu className="gap-1 pb-2">
         {projects.map((item) => (
           <SidebarMenuItem key={item.name}>
             <SidebarMenuButton
+              className="h-10 px-3 data-active:font-semibold"
               isActive={Boolean(matchRoute({ to: item.url, fuzzy: true }))}
               tooltip={item.name}
               aria-label={item.name}

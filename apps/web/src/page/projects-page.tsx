@@ -1,4 +1,4 @@
-import type { ProjectCreate } from "@mud-ops/schemas";
+import type { ProjectCreate } from "@mud-ops/schemas"
 import {
   createColumnHelper,
   createPaginatedRowModel,
@@ -6,7 +6,7 @@ import {
   rowSelectionFeature,
   tableFeatures,
   useTable,
-} from "@tanstack/react-table";
+} from "@tanstack/react-table"
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -16,10 +16,10 @@ import {
   PencilIcon,
   PlusIcon,
   Trash2Icon,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+} from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,14 +28,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/ui/dropdown-menu"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -43,13 +43,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+} from "@/components/ui/table"
+import { cn } from "@/lib/utils"
 
 type ProjectRow = Pick<
   ProjectCreate,
   "name" | "field" | "status" | "currency" | "startDate" | "endDate"
-> & { id: string };
+> & { id: string }
 
 const sampleProjects: ProjectRow[] = [
   {
@@ -88,24 +88,24 @@ const sampleProjects: ProjectRow[] = [
     startDate: "2026-01-12",
     endDate: "2026-03-27",
   },
-];
+]
 
 function formatProjectDate(date: ProjectRow["startDate"]) {
-  if (!date) return "N/A";
+  if (!date) return "N/A"
 
-  const [year, month, day] = date.split("-");
-  return `${month}/${day}/${year}`;
+  const [year, month, day] = date.split("-")
+  return `${month}/${day}/${year}`
 }
 
-const pageSizes = [5, 10, 20, 50];
+const pageSizes = [5, 10, 20, 50]
 const projectActionButtonClass =
-  "h-10 gap-2 rounded-[10px] px-3.5 transition-[background-color,border-color,box-shadow] duration-200 ease-out active:not-aria-[haspopup]:translate-y-0 motion-reduce:transition-none";
+  "h-10 gap-2 rounded-[10px] px-3.5 transition-[background-color,border-color,box-shadow] duration-200 ease-out active:not-aria-[haspopup]:translate-y-0 motion-reduce:transition-none"
 const features = tableFeatures({
   rowSelectionFeature,
   rowPaginationFeature,
   paginatedRowModel: createPaginatedRowModel(),
-});
-const column = createColumnHelper<typeof features, ProjectRow>();
+})
+const column = createColumnHelper<typeof features, ProjectRow>()
 const columnClasses: Partial<Record<string, string>> = {
   select: "w-12 pl-4",
   name: "truncate pl-6 text-left",
@@ -114,13 +114,13 @@ const columnClasses: Partial<Record<string, string>> = {
   dates: "w-[23%] text-center",
   currency: "w-[10%] text-center",
   action: "w-20 text-center",
-};
+}
 
 const columns = column.columns([
   column.display({
     id: "select",
     header: ({ table }) => {
-      const allSelected = table.getIsAllRowsSelected();
+      const allSelected = table.getIsAllRowsSelected()
 
       return (
         <Checkbox
@@ -130,7 +130,7 @@ const columns = column.columns([
           disabled={table.getRowModel().rows.length === 0}
           onCheckedChange={(checked) => table.toggleAllRowsSelected(checked)}
         />
-      );
+      )
     },
     cell: ({ row }) => (
       <Checkbox
@@ -149,13 +149,13 @@ const columns = column.columns([
     id: "dates",
     header: "Start / End Date",
     cell: ({ row }) => {
-      const { startDate, endDate } = row.original;
+      const { startDate, endDate } = row.original
       const dates =
         startDate || endDate
           ? `${formatProjectDate(startDate)} , ${formatProjectDate(endDate)}`
-          : "N/A";
+          : "N/A"
 
-      return <span className="text-xs tabular-nums">{dates}</span>;
+      return <span className="text-xs tabular-nums">{dates}</span>
     },
   }),
   column.accessor("status", {
@@ -200,7 +200,7 @@ const columns = column.columns([
       </DropdownMenu>
     ),
   }),
-]);
+])
 
 export function ProjectsPage() {
   const table = useTable({
@@ -209,14 +209,14 @@ export function ProjectsPage() {
     data: sampleProjects,
     getRowId: (project) => project.id,
     initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
-  });
-  const rows = table.getRowModel().rows;
-  const projectCount = table.getRowCount();
-  const { pageIndex, pageSize } = table.state.pagination;
+  })
+  const rows = table.getRowModel().rows
+  const projectCount = table.getRowCount()
+  const { pageIndex, pageSize } = table.state.pagination
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 pt-2 md:p-6 md:pt-2">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex min-w-0 flex-1 flex-col gap-6 lg:gap-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1
             id="projects-heading"
@@ -226,7 +226,7 @@ export function ProjectsPage() {
           </h1>
           <p
             id="projects-data-note"
-            className="mt-1 text-sm text-muted-foreground"
+            className="mt-2 text-sm text-muted-foreground"
           >
             Manage drilling projects across your fields.
           </p>
@@ -243,18 +243,18 @@ export function ProjectsPage() {
           )}
           <Button
             type="button"
-            className={projectActionButtonClass}
+            className={cn(projectActionButtonClass, "text-white")}
           >
             <PlusIcon aria-hidden="true" className="size-3.5" />
             New project
           </Button>
         </div>
       </div>
-      <div className="rounded-xl border bg-card text-card-foreground">
+      <div className="overflow-hidden rounded-xl border bg-card text-card-foreground">
         <Table
           aria-labelledby="projects-heading"
           aria-describedby="projects-data-note"
-          className="min-w-[48rem] table-fixed"
+          className="min-w-3xl table-fixed"
         >
           <TableHeader className="bg-surface-subtle">
             {table.getHeaderGroups().map((group) => (
@@ -264,7 +264,7 @@ export function ProjectsPage() {
                     key={header.id}
                     scope="col"
                     className={cn(
-                      "font-light text-xs text-muted-foreground uppercase",
+                      "h-12 font-light text-xs text-muted-foreground uppercase",
                       columnClasses[header.column.id],
                     )}
                   >
@@ -317,7 +317,7 @@ export function ProjectsPage() {
               <Select
                 value={String(pageSize)}
                 onValueChange={(value) => {
-                  if (value !== null) table.setPageSize(Number(value));
+                  if (value !== null) table.setPageSize(Number(value))
                 }}
               >
                 <SelectTrigger
@@ -387,5 +387,5 @@ export function ProjectsPage() {
         </div>
       </div>
     </div>
-  );
+  )
 }

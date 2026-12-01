@@ -119,17 +119,17 @@ export function InventoryPage() {
   ]
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 pt-2 md:p-6 md:pt-2">
+    <div className="flex min-w-0 flex-1 flex-col gap-6 lg:gap-8">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Inventory</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Track drilling fluid materials and stock across your warehouses.
         </p>
         <p className="mt-2 text-xs text-muted-foreground">
           Sample data · Preview
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {summaries.map(({ label, value, icon: Icon }) => (
           <div key={label} className="rounded-xl border bg-card p-4">
             <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
