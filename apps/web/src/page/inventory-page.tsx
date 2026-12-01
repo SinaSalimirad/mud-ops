@@ -80,6 +80,12 @@ function stockStatus(item: StockItem) {
   return item.quantity < item.minimum ? "Low stock" : "In stock"
 }
 
+const stockStatusStyles = {
+  "In stock": "bg-success-bg text-success-fg",
+  "Low stock": "bg-warning-bg text-warning-fg",
+  "Out of stock": "bg-danger-bg text-danger-fg",
+}
+
 export function InventoryPage() {
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState("All items")
@@ -125,7 +131,7 @@ export function InventoryPage() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {summaries.map(({ label, value, icon: Icon }) => (
-          <div key={label} className="rounded-xl border p-4">
+          <div key={label} className="rounded-xl border bg-card p-4">
             <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
               <span>{label}</span>
               <Icon className="size-4" />
@@ -134,7 +140,10 @@ export function InventoryPage() {
           </div>
         ))}
       </div>
-      <section aria-label="Stock list" className="min-w-0 rounded-xl border">
+      <section
+        aria-label="Stock list"
+        className="min-w-0 rounded-xl border bg-card"
+      >
         <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-xs">
             <SearchIcon className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
@@ -167,7 +176,7 @@ export function InventoryPage() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-muted/40 text-xs text-muted-foreground">
+            <thead className="bg-surface-subtle text-xs text-muted-foreground">
               <tr>
                 {[
                   "Material",
@@ -189,7 +198,10 @@ export function InventoryPage() {
             </thead>
             <tbody>
               {items.map((item) => (
-                <tr key={item.code} className="border-t hover:bg-muted/30">
+                <tr
+                  key={item.code}
+                  className="border-divider border-t hover:bg-surface-subtle"
+                >
                   <td className="px-4 py-4">
                     <div className="font-medium">{item.name}</div>
                     <div className="mt-1 text-xs text-muted-foreground">
@@ -213,7 +225,7 @@ export function InventoryPage() {
                   </td>
                   <td className="px-4 py-4">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium ${stockStatus(item) === "In stock" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : stockStatus(item) === "Low stock" ? "bg-amber-500/10 text-amber-700 dark:text-amber-400" : "bg-destructive/10 text-destructive"}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium ${stockStatusStyles[stockStatus(item)]}`}
                     >
                       <span className="size-1.5 rounded-full bg-current" />
                       {stockStatus(item)}
