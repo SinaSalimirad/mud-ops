@@ -1,24 +1,27 @@
 "use client"
 
+import { Link, type LinkProps, useMatchRoute } from "@tanstack/react-router"
 import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar"
 
 export function NavProjects({
   projects,
-  activeUrl,
 }: {
-  activeUrl?: string
-  projects: {
+  projects: readonly {
     name: string
-    url: string
+    url: NonNullable<LinkProps["to"]>
     icon: React.ReactNode
   }[]
 }) {
+  const matchRoute = useMatchRoute()
+  const { isMobile, setOpenMobile } = useSidebar()
+
   return (
     <SidebarGroup>
       <SidebarGroupLabel className="uppercase text-xs">
@@ -28,13 +31,25 @@ export function NavProjects({
         {projects.map((item) => (
           <SidebarMenuItem key={item.name}>
             <SidebarMenuButton
-              isActive={activeUrl === item.url}
+              isActive={Boolean(matchRoute({ to: item.url, fuzzy: true }))}
               tooltip={item.name}
               aria-label={item.name}
               render={
-                <a
-                  href={item.url}
-                  aria-current={activeUrl === item.url ? "page" : undefined}
+                <Link
+                  to={item.url}
+                  onClick={(event) => {
+                    if (
+                      isMobile &&
+                      event.button === 0 &&
+                      !event.defaultPrevented &&
+                      !event.metaKey &&
+                      !event.altKey &&
+                      !event.ctrlKey &&
+                      !event.shiftKey
+                    ) {
+                      setOpenMobile(false)
+                    }
+                  }}
                 />
               }
             >

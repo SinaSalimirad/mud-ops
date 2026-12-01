@@ -44,13 +44,10 @@ const data = {
       url: "/inventory",
       icon: <Box />,
     },
-  ],
+  ] as const,
 }
 
-export function AppSidebar({
-  activeUrl,
-  ...props
-}: React.ComponentProps<typeof Sidebar> & { activeUrl?: string }) {
+export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -86,7 +83,7 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavProjects projects={data.workspace} activeUrl={activeUrl} />
+        <NavProjects projects={data.workspace} />
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

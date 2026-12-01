@@ -15,6 +15,8 @@ bun run dev
 
 `bun run dev:web` starts only the web app. Vite prints its local URL when it starts.
 
+The web app uses browser routes such as `/projects` and `/inventory`. When deploying `apps/web/dist`, configure the host to serve `index.html` for direct requests to app routes.
+
 ## Structure
 
 ```text
