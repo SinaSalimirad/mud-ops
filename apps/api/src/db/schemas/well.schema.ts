@@ -37,7 +37,6 @@ export const wells = pgTable(
     rig_name: varchar({ length: 64 }).notNull(),
     rig_type: rigType().notNull(),
     water_depth: integer("water_depth"),
-
     ...timestamps,
   },
   (table) => [
