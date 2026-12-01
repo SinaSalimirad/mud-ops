@@ -47,6 +47,7 @@ export function ProjectsList({ emptyMessage }: { emptyMessage: string }) {
       {projects.data && !projects.isError && (
         <>
           <ProjectsTable
+            key={`${page}-${pageSize}`}
             data={projects.data.data}
             emptyMessage={emptyMessage}
           />

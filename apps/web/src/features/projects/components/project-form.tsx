@@ -19,6 +19,7 @@ import {
   useCreateProject,
   useUpdateProject,
 } from "../data"
+import { CompanyPicker } from "./company-picker"
 
 export function ProjectForm({
   project,
@@ -60,13 +61,13 @@ export function ProjectForm({
     },
     {
       name: "operators",
-      label: "Operator",
+      label: "Operators",
       type: "text",
       placeholder: "e.g. Shell, TotalEnergies",
     },
     {
       name: "contractors",
-      label: "Contractor",
+      label: "Contractors",
       type: "text",
       placeholder: "e.g. Halliburton, SLB",
     },
@@ -116,7 +117,19 @@ export function ProjectForm({
             <label htmlFor={`${id}-${name}`} className="text-sm font-medium">
               {label}
             </label>
-            {type === "date" ? (
+            {name === "contractors" || name === "operators" ? (
+              <CompanyPicker
+                name={name}
+                id={`${id}-${name}`}
+                value={value[name]}
+                onChange={(selection) =>
+                  setValue({ ...value, [name]: selection })
+                }
+                disabled={pending}
+                invalid={Boolean(errors[name])}
+                describedBy={errors[name] ? `${id}-${name}-error` : undefined}
+              />
+            ) : type === "date" ? (
               <DatePicker
                 id={`${id}-${name}`}
                 name={name}
@@ -136,9 +149,7 @@ export function ProjectForm({
                 type={type}
                 placeholder={placeholder}
                 required={name === "name" || name === "field"}
-                maxLength={
-                  name === "operators" || name === "contractors" ? 128 : 64
-                }
+                maxLength={64}
                 value={value[name] ?? ""}
                 onChange={(event) =>
                   setValue({

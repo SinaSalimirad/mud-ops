@@ -2,10 +2,12 @@
 
 import {
   createColumnHelper,
+  rowSelectionFeature,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table"
 import { cn } from "cn"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
@@ -19,9 +21,7 @@ import {
 import type { Project } from "../data"
 import { ProjectActionsMenu } from "./project-actions-menu"
 
-// No optional features (sorting, filtering, pagination) yet: the server will
-// own those, and every feature we enable adds code we have to maintain.
-const features = tableFeatures({})
+const features = tableFeatures({ rowSelectionFeature })
 
 const columnHelper = createColumnHelper<typeof features, Project>()
 
@@ -37,17 +37,39 @@ const CENTERED_COLUMN_IDS = new Set([
 ])
 
 function alignClass(columnId: string) {
+  if (columnId === "select") return "w-10"
   return CENTERED_COLUMN_IDS.has(columnId) ? "text-center" : undefined
 }
 
 const columns = columnHelper.columns([
+  columnHelper.display({
+    id: "select",
+    header: ({ table }) => (
+      <Checkbox
+        aria-label="Select all projects on this page"
+        checked={table.getIsAllRowsSelected()}
+        indeterminate={
+          !table.getIsAllRowsSelected() && table.getIsSomeRowsSelected()
+        }
+        disabled={table.getRowModel().rows.length === 0}
+        onCheckedChange={(checked) => table.toggleAllRowsSelected(checked)}
+      />
+    ),
+    cell: ({ row }) => (
+      <Checkbox
+        aria-label={`Select ${row.original.name}`}
+        checked={row.getIsSelected()}
+        onCheckedChange={(checked) => row.toggleSelected(checked)}
+      />
+    ),
+  }),
   columnHelper.accessor("name", { header: "Project" }),
   columnHelper.accessor("operators", {
-    header: "Operator(s)",
+    header: "Operators",
     cell: (info) => info.getValue() || EMPTY_VALUE,
   }),
   columnHelper.accessor("contractors", {
-    header: "Contractor(s)",
+    header: "Contractors",
     cell: (info) => info.getValue() || EMPTY_VALUE,
   }),
   columnHelper.accessor("field", {
@@ -161,7 +183,10 @@ export function ProjectsTable({
             </TableRow>
           ) : (
             table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
+              <TableRow
+                key={row.id}
+                data-state={row.getIsSelected() ? "selected" : undefined}
+              >
                 {row.getAllCells().map((cell) => (
                   <TableCell
                     key={cell.id}

@@ -74,3 +74,12 @@ delete and project selection operate locally; the frontend makes no API requests
 Reloading the page resets project records. Shared schemas validate local form
 submissions, including operators/contractors and date order. Inventory continues
 to use its existing local sample stock records.
+
+### Contractor selection
+
+The project form uses a shadcn-style Empty state with an AvatarGroup instead of a
+contractor text input. Find contractors opens a searchable local demo directory;
+multiple selections show avatar initials and removable names. Existing names are
+preserved during edits. Selection is stored in the current comma-separated
+contractors field and respects its 128-character limit. No network or image
+requests are made for contractor lookup; avatars use local fallback initials.
