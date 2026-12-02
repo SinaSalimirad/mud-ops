@@ -1,0 +1,258 @@
+import {
+  CopyIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { diameterText, measurementText } from "../measurements"
+import type { GeometrySection, SectionKind } from "../workspace-data"
+import type { SectionEditor } from "./section-sheet"
+
+export function sectionName(section: GeometrySection) {
+  return "section_type" in section
+    ? `${section.section_type} · ${measurementText(section.top_md_m)}–${measurementText(section.bottom_md_m, "m")}`
+    : `Planned section · ${measurementText(section.section_td_m, "m")}`
+}
+
+const actualHeadings = [
+  "Visibility",
+  "Section Type",
+  "Top MD (m)",
+  "Bottom MD (m)",
+  "OD (in)",
+  "Bore Diameter (in)",
+  "Actions",
+]
+const plannedHeadings = [
+  "Hole Section Size (in)",
+  "Casing Size (in)",
+  "Section TD (m)",
+  "Actions",
+]
+
+export function GeometryTable({
+  kind,
+  records,
+  filtered,
+  selectedId,
+  hiddenIds,
+  readOnly,
+  onSelect,
+  onVisibility,
+  onEdit,
+  onDelete,
+}: {
+  kind: SectionKind
+  records: readonly GeometrySection[]
+  filtered?: boolean
+  selectedId: string | null
+  hiddenIds: ReadonlySet<string>
+  readOnly: boolean
+  onSelect: (id: string) => void
+  onVisibility: (id: string, visible: boolean) => void
+  onEdit: (editor: SectionEditor) => void
+  onDelete: (record: GeometrySection, kind: SectionKind) => void
+}) {
+  const actual = kind === "actual"
+  const headings = actual ? actualHeadings : plannedHeadings
+  const addLabel = actual ? "Add Section" : "Add Planned Section"
+
+  if (!records.length) {
+    return (
+      <div className="grid justify-items-center gap-3 px-4 py-10 text-center text-muted-foreground">
+        <p>
+          {filtered
+            ? "No sections match these filters."
+            : actual
+              ? "No actual geometry sections yet."
+              : "No planned geometry sections yet."}
+        </p>
+        {!filtered && !readOnly && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onEdit({ kind, mode: "add" })}
+          >
+            <PlusIcon aria-hidden="true" /> {addLabel}
+          </Button>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <Table
+      aria-label={actual ? "Actual geometry" : "Planned geometry"}
+      className={
+        actual
+          ? "min-w-[31rem] text-[13px] tabular-nums"
+          : "min-w-[26rem] text-[13px] tabular-nums"
+      }
+    >
+      <TableHeader>
+        <TableRow>
+          {headings.map((label) => (
+            <TableHead
+              key={label}
+              scope="col"
+              className={
+                label === "Actions"
+                  ? "pr-3 pl-1.5 text-right text-xs"
+                  : "px-1.5 text-xs first:pl-2"
+              }
+            >
+              {label}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {records.map((record) => {
+          const selected = record.id === selectedId
+          const name = sectionName(record)
+          return (
+            <TableRow
+              key={record.id}
+              data-state={selected ? "selected" : undefined}
+              className="cursor-pointer"
+              onClick={(event) => {
+                if (
+                  event.target instanceof Element &&
+                  !event.target.closest(
+                    "button, [role=checkbox], [role=menuitem]",
+                  )
+                )
+                  onSelect(record.id)
+              }}
+            >
+              {"section_type" in record ? (
+                <>
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Show ${name} in 3D`}
+                      checked={!hiddenIds.has(record.id)}
+                      onCheckedChange={(visible) =>
+                        onVisibility(record.id, visible)
+                      }
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <SelectRecord
+                      selected={selected}
+                      label={name}
+                      onSelect={() => onSelect(record.id)}
+                    >
+                      {record.section_type}
+                    </SelectRecord>
+                  </TableCell>
+                  <TableCell>{measurementText(record.top_md_m)}</TableCell>
+                  <TableCell>{measurementText(record.bottom_md_m)}</TableCell>
+                  <TableCell>{diameterText(record.od_inch)}</TableCell>
+                  <TableCell>
+                    {diameterText(record.bore_diameter_inch)}
+                  </TableCell>
+                </>
+              ) : (
+                <>
+                  <TableCell>
+                    <SelectRecord
+                      selected={selected}
+                      label={name}
+                      onSelect={() => onSelect(record.id)}
+                    >
+                      {diameterText(record.section_size_inch)}
+                    </SelectRecord>
+                  </TableCell>
+                  <TableCell>{diameterText(record.casing_size_inch)}</TableCell>
+                  <TableCell>{measurementText(record.section_td_m)}</TableCell>
+                </>
+              )}
+              <TableCell className="pr-3 text-right">
+                {!readOnly && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Actions for ${name}`}
+                        />
+                      }
+                    >
+                      <MoreHorizontalIcon aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onClick={() => onEdit({ kind, mode: "edit", record })}
+                      >
+                        <PencilIcon /> Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() =>
+                          onEdit({ kind, mode: "duplicate", record })
+                        }
+                      >
+                        <CopyIcon /> Duplicate
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => onDelete(record, kind)}
+                      >
+                        <Trash2Icon /> Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  )
+}
+
+function SelectRecord({
+  selected,
+  label,
+  onSelect,
+  children,
+}: {
+  selected: boolean
+  label: string
+  onSelect: () => void
+  children: string
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      className="h-7 px-1.5"
+      aria-label={`Inspect ${label}`}
+      aria-pressed={selected}
+      onClick={onSelect}
+    >
+      {children}
+    </Button>
+  )
+}

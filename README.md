@@ -66,7 +66,13 @@ Install dependencies from the root and commit the root `bun.lock` with dependenc
 
 ## Demo data mode
 
-The web app currently operates without an API connection. Run `bun run dev:web`.
-Project listing, pagination, creation, editing and deletion use fictional local
+Run `bun run dev:web` for the demo flows. Project listing, pagination,
+creation, editing and deletion use fictional local
 records; reloading the page restores the demo dataset. Inventory also uses sample
 data. No backend or database configuration is required for these frontend flows.
+
+## Wellbore workspace
+
+The Wellbore page uses the Elysia API and an existing PostgreSQL database with the project, well, and wellbore tables applied. Configure `apps/api/.env` from its example, point `DATABASE_URL` to that database, and start both apps with `bun run dev`. Select an existing well to manage its geometry. A separate read-only sample is available when live data cannot be loaded or the database has no wells.
+
+Vite forwards `/api` to `http://127.0.0.1:5000` by default. Set `MUD_OPS_API_URL` for a different development API address. A deployed web host must forward `/api` requests to Elysia and provide the deployment's access controls. The repository has no authentication middleware.
