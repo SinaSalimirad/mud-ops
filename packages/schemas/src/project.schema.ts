@@ -1,6 +1,6 @@
 import { LIFECYCLE_STATUSES, PROJECT_CURRENCIES } from "@mud-ops/constants"
 import * as z from "zod"
-import { requiredText } from "./shared/required-text"
+import { requiredText } from "./libs/required-text"
 
 export const projectCreateSchema = z.object({
   name: requiredText("project name", 1, 64),

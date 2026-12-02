@@ -11,3 +11,8 @@ export {
   wells,
   wellType,
 } from "./well.schema"
+export {
+  wellboreGeometries,
+  wellboreGeometryPlanned,
+  wellboreSectionType,
+} from "./wellbore.schema"

@@ -10,3 +10,13 @@ export {
   wellStatusSchema,
   wellTypeSchema,
 } from "./well.schema"
+export {
+  type WellboreGeometryCreate,
+  type WellboreGeometryPlannedCreate,
+  type WellboreGeometryPlannedUpdate,
+  type WellboreGeometryUpdate,
+  wellboreGeometryCreateSchema,
+  wellboreGeometryPlannedCreateSchema,
+  wellboreGeometryPlannedUpdateSchema,
+  wellboreGeometryUpdateSchema,
+} from "./wellbore.schema"
