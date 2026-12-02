@@ -17,24 +17,11 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import {
+  useCreateOrganization,
+  useOrganizations,
+} from "@/features/organizations/data"
 
-const demoContractors = [
-  "Summit Drilling",
-  "Atlas Services",
-  "Horizon Drilling",
-  "Halliburton",
-  "SLB",
-  "Baker Hughes",
-]
-const demoOperators = [
-  "North Energy",
-  "Ridge Resources",
-  "Coastal Energy",
-  "Central Resources",
-  "Regional Energy",
-  "Shell",
-  "TotalEnergies",
-]
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -61,7 +48,16 @@ export function CompanyPicker({
   describedBy?: string
 }) {
   const [query, setQuery] = useState("")
-  const candidates = name === "operators" ? demoOperators : demoContractors
+  const [open, setOpen] = useState(false)
+  const organizations = useOrganizations(open)
+  const create = useCreateOrganization()
+  const [creationError, setCreationError] = useState<string>()
+  const candidates = organizations.data?.map((item) => item.name) ?? []
+  const normalizedQuery = query.trim()
+  const exists = candidates.some(
+    (item) => item.toLowerCase() === normalizedQuery.toLowerCase(),
+  )
+  const busy = disabled || create.isPending
   const selected = [
     ...new Set(
       (value ?? "")
@@ -82,7 +78,7 @@ export function CompanyPicker({
           variant="outline"
           size="sm"
           className="w-44 max-w-full"
-          disabled={disabled}
+          disabled={busy}
           aria-invalid={invalid}
           aria-describedby={describedBy}
         />
@@ -93,7 +89,16 @@ export function CompanyPicker({
     </PopoverTrigger>
   )
   return (
-    <Popover onOpenChange={() => setQuery("")}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (create.isPending) return
+        setOpen(next)
+        setQuery("")
+        setCreationError(undefined)
+        create.reset()
+      }}
+    >
       <input type="hidden" name={name} value={selected.join(", ")} />
       {/* Keep the trigger mounted in one stable location while selections change. */}
       <Empty className="h-52 w-full justify-start gap-3 overflow-hidden p-4">
@@ -138,7 +143,7 @@ export function CompanyPicker({
                   </span>
                   <button
                     type="button"
-                    disabled={disabled}
+                    disabled={busy}
                     aria-label={`Remove ${name}`}
                     className="shrink-0 rounded-sm p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     onClick={() =>
@@ -162,8 +167,30 @@ export function CompanyPicker({
           aria-label={`Search ${name}`}
           placeholder={`Search ${name}…`}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          disabled={create.isPending}
+          maxLength={128}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setCreationError(undefined)
+          }}
         />
+        {organizations.isFetching && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Loading organizations…
+          </p>
+        )}
+        {organizations.isError && (
+          <div role="alert" className="text-sm text-danger-fg">
+            <p>{organizations.error.message}</p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => organizations.refetch()}
+            >
+              Try again
+            </Button>
+          </div>
+        )}
         <fieldset
           aria-label={`Available ${name}`}
           className="max-h-60 overflow-y-auto"
@@ -179,9 +206,7 @@ export function CompanyPicker({
                 type="button"
                 variant="ghost"
                 aria-pressed={checked}
-                disabled={
-                  disabled || (!checked && next.join(", ").length > 128)
-                }
+                disabled={busy || (!checked && next.join(", ").length > 128)}
                 className="h-auto min-h-11 w-full justify-start gap-3 px-2 py-2 font-normal"
                 onClick={() => onChange(next.join(", "))}
               >
@@ -193,7 +218,7 @@ export function CompanyPicker({
               </Button>
             )
           })}
-          {options.length === 0 && (
+          {options.length === 0 && organizations.isSuccess && (
             <p
               role="status"
               className="p-4 text-center text-sm text-muted-foreground"
@@ -202,6 +227,55 @@ export function CompanyPicker({
             </p>
           )}
         </fieldset>
+        {normalizedQuery &&
+          !exists &&
+          organizations.isSuccess &&
+          !organizations.isFetching && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                busy ||
+                normalizedQuery.includes(",") ||
+                [...selected, normalizedQuery].join(", ").length > 128
+              }
+              onClick={async () => {
+                if (busy) return
+                setCreationError(undefined)
+                try {
+                  const organization = await create.mutateAsync(normalizedQuery)
+                  onChange(
+                    [...new Set([...selected, organization.name])].join(", "),
+                  )
+                  setQuery("")
+                } catch (error) {
+                  setCreationError(
+                    error instanceof Error
+                      ? error.message
+                      : "Unable to create organization.",
+                  )
+                }
+              }}
+            >
+              <PlusIcon />
+              {create.isPending ? "Creating…" : `Create “${normalizedQuery}”`}
+            </Button>
+          )}
+        {normalizedQuery.includes(",") && (
+          <p className="text-xs text-muted-foreground">
+            Enter one organization name without commas.
+          </p>
+        )}
+        {[...selected, normalizedQuery].join(", ").length > 128 && (
+          <p className="text-xs text-muted-foreground">
+            Selected names must total 128 characters or fewer.
+          </p>
+        )}
+        {creationError && (
+          <p role="alert" className="text-sm text-danger-fg">
+            {creationError}
+          </p>
+        )}
       </PopoverContent>
     </Popover>
   )

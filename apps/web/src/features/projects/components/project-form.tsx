@@ -1,5 +1,6 @@
 import { LIFECYCLE_STATUSES, PROJECT_CURRENCIES } from "@mud-ops/constants"
 import type { ProjectCreate } from "@mud-ops/schemas"
+import { useIsMutating } from "@tanstack/react-query"
 import { useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -45,7 +46,9 @@ export function ProjectForm({
   const [message, setMessage] = useState<string>()
   const create = useCreateProject()
   const update = useUpdateProject()
-  const pending = create.isPending || update.isPending
+  const creatingOrganization =
+    useIsMutating({ mutationKey: ["organizations", "create"] }) > 0
+  const pending = create.isPending || update.isPending || creatingOrganization
   const fields = [
     {
       name: "name",
@@ -125,7 +128,7 @@ export function ProjectForm({
                 onChange={(selection) =>
                   setValue({ ...value, [name]: selection })
                 }
-                disabled
+                disabled={create.isPending || update.isPending}
                 invalid={Boolean(errors[name])}
                 describedBy={errors[name] ? `${id}-${name}-error` : undefined}
               />
@@ -165,7 +168,8 @@ export function ProjectForm({
             )}
             {(name === "operators" || name === "contractors") && (
               <p className="text-xs text-muted-foreground">
-                Company assignment is not available yet.
+                Organizations are saved immediately. Project assignments are not
+                saved yet.
               </p>
             )}
             {errors[name] && (
