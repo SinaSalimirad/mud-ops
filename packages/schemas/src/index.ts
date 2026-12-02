@@ -1,4 +1,10 @@
 export {
+  type OrganizationCreate,
+  type OrganizationUpdate,
+  organizationCreateSchema,
+  organizationUpdateSchema,
+} from "./organization.schema"
+export {
   type ProjectCreate,
   type ProjectUpdate,
   projectCreateSchema,
