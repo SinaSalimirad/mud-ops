@@ -1,0 +1,38 @@
+export class ProjectError extends Error {
+  status: 404 | 409 | 422
+
+  constructor(status: 404 | 409 | 422, message: string) {
+    super(message)
+    this.name = "ProjectError"
+    this.status = status
+  }
+}
+
+function databaseCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return
+  if ("code" in error && typeof error.code === "string") return error.code
+  if (error instanceof Error && error.cause) return databaseCode(error.cause)
+}
+
+export async function withProjectErrors<T>(
+  operation: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await operation()
+  } catch (error) {
+    // Drizzle wraps PostgreSQL errors in a query error with a cause.
+    switch (databaseCode(error)) {
+      case "23503":
+        throw new ProjectError(
+          409,
+          "Cannot delete a project with dependent records.",
+        )
+      case "23514":
+        // The database also checks a patched date against the unchanged date,
+        // atomically, without a read/write race or overwriting omitted fields.
+        throw new ProjectError(422, "End date must be on or after start date.")
+      default:
+        throw error
+    }
+  }
+}
