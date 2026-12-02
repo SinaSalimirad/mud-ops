@@ -87,25 +87,12 @@
     "public.project_currency": {
       "name": "project_currency",
       "schema": "public",
-      "values": [
-        "USD",
-        "EUR",
-        "GBP",
-        "IRR",
-        "CNY",
-        "RUB"
-      ]
+      "values": ["USD", "EUR", "GBP", "IRR", "CNY", "RUB"]
     },
     "public.project_status": {
       "name": "project_status",
       "schema": "public",
-      "values": [
-        "active",
-        "on hold",
-        "dropped",
-        "plan",
-        "completed"
-      ]
+      "values": ["active", "on hold", "dropped", "plan", "completed"]
     }
   },
   "schemas": {},
