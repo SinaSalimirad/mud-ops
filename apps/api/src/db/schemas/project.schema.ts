@@ -13,10 +13,10 @@ export const projects = pgTable(
     ...id,
     name: varchar({ length: 64 }).notNull(),
     status: projectStatus("status").notNull().default("plan"),
-    field: varchar({ length: 64 }).notNull(),
+    field: varchar({ length: 64 }),
     startDate: date(),
     endDate: date(),
-    currency: projectCurrency("currency").notNull(),
+    currency: projectCurrency("currency"),
     ...timestamps,
   },
   (table) => [

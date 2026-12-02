@@ -6,11 +6,11 @@ export const projectCreateSchema = z.object({
   name: requiredText("project name", 1, 64),
   operators: z.string().trim().max(128).nullable().optional(),
   contractors: z.string().trim().max(128).nullable().optional(),
-  status: z.enum(LIFECYCLE_STATUSES),
-  field: requiredText("field name", 1, 64),
+  status: z.enum(LIFECYCLE_STATUSES).nullable().optional(),
+  field: z.string().trim().max(64).nullable().optional(),
   startDate: z.iso.date("Enter a valid date.").nullable().optional(),
   endDate: z.iso.date("Enter a valid date.").nullable().optional(),
-  currency: z.enum(PROJECT_CURRENCIES),
+  currency: z.enum(PROJECT_CURRENCIES).nullable().optional(),
 })
 
 export const projectUpdateSchema = projectCreateSchema
