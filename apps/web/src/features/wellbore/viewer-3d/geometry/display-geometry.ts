@@ -43,6 +43,8 @@ export function createDisplayGeometry(
       const length = section.bottomMd - section.topMd
       const bounds = {
         id: section.id,
+        topMd: section.topMd,
+        bottomMd: section.bottomMd,
         topY,
         bottomY: topY - length * verticalScale,
       }

@@ -1,8 +1,13 @@
-import { WELLBORE_SECTION_TYPE } from "@mud-ops/constants"
 import { useFrame } from "@react-three/fiber"
 import { type Ref, type RefObject, useEffect, useMemo } from "react"
 import { Vector3 } from "three"
 import { type CameraActions, CameraController } from "./camera-controller"
+import {
+  type AnnotationGeometryById,
+  type createDepthLabels,
+  ProjectDepthLabels,
+  SectionAnnotation,
+} from "./depth-annotations"
 import { createHatchGeometry } from "./geometry/create-hatch-geometry"
 import {
   createOpenHoleOutlineGeometry,
@@ -21,29 +26,26 @@ export function WellboreScene({
   actionsRef,
   references,
   labelsRef,
+  depthLabels,
+  depthLabelsRef,
+  hiddenSectionIds,
+  showDepthLabels,
+  showGrid,
+  showOrientationAxes,
 }: {
   model: DisplayGeometry
   palette: ViewerPalette
   actionsRef: Ref<CameraActions>
   references: References
   labelsRef: RefObject<HTMLDivElement | null>
+  depthLabels: ReturnType<typeof createDepthLabels>
+  depthLabelsRef: RefObject<HTMLDivElement | null>
+  hiddenSectionIds: ReadonlySet<string>
+  showDepthLabels: boolean
+  showGrid: boolean
+  showOrientationAxes: boolean
 }) {
-  const groups = useMemo(() => {
-    const tubular = model.sections.filter(
-      (section) => section.type !== "Open Hole",
-    )
-    return {
-      tubular: WELLBORE_SECTION_TYPE.filter((type) => type !== "Open Hole").map(
-        (type) => ({
-          type,
-          sections: tubular.filter((section) => section.type === type),
-        }),
-      ),
-      openHole: model.sections.filter(
-        (section) => section.type === "Open Hole",
-      ),
-    }
-  }, [model.sections])
+  const annotations = useMemo<AnnotationGeometryById>(() => new Map(), [])
 
   return (
     <>
@@ -56,34 +58,49 @@ export function WellboreScene({
         references={references}
         palette={palette}
         labelsRef={labelsRef}
+        showGrid={showGrid}
+        showOrientationAxes={showOrientationAxes}
       />
-      {groups.tubular.map(
-        ({ type, sections }) =>
-          sections.length > 0 && (
-            <TubularLines
-              key={type}
-              sections={sections}
-              color={palette.sections[type]}
+      {model.sections.map((section) => {
+        const color = palette.sections[section.type]
+        const visible = !hiddenSectionIds.has(section.id)
+        return (
+          <group key={section.id} name={section.id} visible={visible}>
+            {section.type === "Open Hole" ? (
+              <OpenHoleLines section={section} color={color} />
+            ) : (
+              <TubularLines section={section} color={color} visible={visible} />
+            )}
+            <SectionAnnotation
+              id={section.id}
+              color={color}
+              enabled={showDepthLabels}
+              annotations={annotations}
             />
-          ),
-      )}
-      {groups.openHole.length > 0 && (
-        <OpenHoleLines
-          sections={groups.openHole}
-          color={palette.sections["Open Hole"]}
-        />
-      )}
+          </group>
+        )
+      })}
+      <ProjectDepthLabels
+        labels={depthLabels}
+        annotations={annotations}
+        overlayRef={depthLabelsRef}
+        enabled={showDepthLabels}
+        hiddenSectionIds={hiddenSectionIds}
+      />
     </>
   )
 }
 
 function TubularLines({
-  sections,
+  section,
   color,
+  visible,
 }: {
-  sections: DisplayTubular[]
+  section: DisplayTubular
   color: string
+  visible: boolean
 }) {
+  const sections = useMemo(() => [section], [section])
   const hatch = useMemo(() => createHatchGeometry(sections), [sections])
   const outline = useMemo(
     () => createTubularOutlineGeometry(sections),
@@ -105,6 +122,10 @@ function TubularLines({
   useEffect(() => () => contours.dispose(), [contours])
 
   useFrame(({ camera }) => {
+    if (!visible) {
+      return
+    }
+
     screenRight.set(1, 0, 0).applyQuaternion(camera.quaternion)
     screenRight.y = 0
     screenRight.normalize()
@@ -142,15 +163,15 @@ function TubularLines({
 }
 
 function OpenHoleLines({
-  sections,
+  section,
   color,
 }: {
-  sections: DisplayOpenHole[]
+  section: DisplayOpenHole
   color: string
 }) {
   const outline = useMemo(
-    () => createOpenHoleOutlineGeometry(sections),
-    [sections],
+    () => createOpenHoleOutlineGeometry([section]),
+    [section],
   )
   useEffect(() => () => outline.dispose(), [outline])
 

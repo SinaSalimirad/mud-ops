@@ -3,30 +3,28 @@ import { type RefObject, useEffect, useMemo, useRef } from "react"
 import { type Group, Vector3 } from "three"
 import type { DisplayGeometry } from "./geometry/display-geometry"
 import { lineGeometry } from "./geometry/line-geometry"
+import { OrientationGizmo } from "./orientation-gizmo"
 import type { ViewerPalette } from "./palette"
 
 type Point = [number, number, number]
 type ReferenceLabel = {
   text: string
   position: Point
-  type: "axis" | "depth" | "title"
+  type: "depth" | "title"
 }
 
 export type References = ReturnType<typeof createReferences>
 
-const DEPTH_FORMAT = new Intl.NumberFormat("en", { maximumFractionDigits: 3 })
+export const depthFormat = new Intl.NumberFormat("en", {
+  maximumFractionDigits: 3,
+})
 
 export function createReferences(model: DisplayGeometry) {
   const { height, shallowestMd, deepestMd, verticalScale, radius } = model
   const rulerX = -radius - 0.3
   const gridY = -height - 0.16
-  const axesOrigin: Point = [radius * 0.65, gridY, -radius * 0.65]
-  const [x, y, z] = axesOrigin
   const labels: ReferenceLabel[] = [
     { type: "title", text: "MD (m)", position: [rulerX - 0.16, 0.23, 0] },
-    { type: "axis", text: "X", position: [x + 0.81, y, z] },
-    { type: "axis", text: "Y", position: [x, y + 0.82, z] },
-    { type: "axis", text: "Z", position: [x, y, z + 0.81] },
   ]
   const rulerPositions = [rulerX, 0, 0, rulerX, -height, 0]
   const marks = height < 1 ? [deepestMd] : depthMarks(shallowestMd, deepestMd)
@@ -36,22 +34,26 @@ export function createReferences(model: DisplayGeometry) {
     rulerPositions.push(rulerX, markY, 0, rulerX - 0.1, markY, 0)
     labels.push({
       type: "depth",
-      text: DEPTH_FORMAT.format(depth),
+      text: depthFormat.format(depth),
       position: [rulerX - 0.16, markY, 0],
     })
   }
 
-  return { axesOrigin, gridY, gridSize: radius * 3, labels, rulerPositions }
+  return { gridY, gridSize: radius * 3, labels, rulerPositions }
 }
 
 export function SceneReferences({
   references,
   palette,
   labelsRef,
+  showGrid,
+  showOrientationAxes,
 }: {
   references: References
   palette: ViewerPalette
   labelsRef: RefObject<HTMLDivElement | null>
+  showGrid: boolean
+  showOrientationAxes: boolean
 }) {
   const ruler = useRef<Group>(null)
   const right = useMemo(() => new Vector3(), [])
@@ -81,10 +83,7 @@ export function SceneReferences({
         continue
       }
 
-      point.fromArray(label.position)
-      if (label.type !== "axis") {
-        ruler.current.localToWorld(point)
-      }
+      ruler.current.localToWorld(point.fromArray(label.position))
       point.project(camera)
 
       const screenX = ((point.x + 1) * size.width) / 2
@@ -102,13 +101,18 @@ export function SceneReferences({
   return (
     <>
       <gridHelper
+        name="Ground grid"
+        visible={showGrid}
         args={[references.gridSize, 10, palette.grid, palette.grid]}
         position={[0, references.gridY, 0]}
         material-transparent
         material-opacity={0.65}
         material-depthWrite={false}
       />
-      <axesHelper args={[0.68]} position={references.axesOrigin} />
+      <OrientationGizmo
+        visible={showOrientationAxes}
+        referenceColor={palette.reference}
+      />
       <group ref={ruler}>
         <lineSegments geometry={geometry}>
           <lineBasicMaterial
@@ -151,7 +155,6 @@ export function ReferenceLabels({
 const labelClassName = {
   title: "block -translate-x-full -translate-y-full pb-1 font-semibold",
   depth: "block -translate-x-full -translate-y-1/2 tabular-nums",
-  axis: "block -translate-x-1/2 -translate-y-1/2 text-[10px] font-semibold",
 }
 
 function depthMarks(shallowestMd: number, deepestMd: number) {

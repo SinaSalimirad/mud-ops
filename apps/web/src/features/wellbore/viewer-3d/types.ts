@@ -25,11 +25,11 @@ export type EngineeringSection = SectionShape & {
   bottomMd: number
 }
 
-export type DisplaySection = SectionShape & {
-  id: string
-  topY: number
-  bottomY: number
-}
+export type DisplaySection = SectionShape &
+  Pick<EngineeringSection, "id" | "topMd" | "bottomMd"> & {
+    topY: number
+    bottomY: number
+  }
 
 export type DisplayTubular = Extract<DisplaySection, { type: TubularType }>
 export type DisplayOpenHole = Extract<DisplaySection, { type: "Open Hole" }>
