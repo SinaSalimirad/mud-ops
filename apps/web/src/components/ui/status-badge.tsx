@@ -2,7 +2,7 @@ import type { ProjectCreate } from "@mud-ops/schemas"
 import { cn } from "@/lib/utils"
 
 // Reference pill colors, mapped to the lifecycle values used by this project.
-const styles: Record<ProjectCreate["status"], string> = {
+const styles: Record<NonNullable<ProjectCreate["status"]>, string> = {
   active:
     "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300",
   plan: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300",
@@ -24,11 +24,11 @@ export function StatusBadge({
     <span
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize",
-        styles[status],
+        status == null ? "bg-muted text-muted-foreground" : styles[status],
         className,
       )}
     >
-      {status}
+      {status ?? "—"}
     </span>
   )
 }
