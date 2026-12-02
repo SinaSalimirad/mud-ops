@@ -10,6 +10,7 @@
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
+    "@elysia/cors": "^1.4.3",
     "@mud-ops/constants": "workspace:*",
     "@mud-ops/schemas": "workspace:*",
     "drizzle-orm": "^0.45.4",
@@ -20,5 +21,10 @@
   "devDependencies": {
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11"
+  },
+  "exports": {
+    "./types": {
+      "types": "./src/app.ts"
+    }
   }
 }

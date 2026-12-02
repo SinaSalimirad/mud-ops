@@ -13,6 +13,7 @@
     "apps/api": {
       "name": "api",
       "dependencies": {
+        "@elysia/cors": "^1.4.3",
         "@mud-ops/constants": "workspace:*",
         "@mud-ops/schemas": "workspace:*",
         "drizzle-orm": "^0.45.4",
@@ -31,6 +32,7 @@
       "dependencies": {
         "@animate-ui/react": "^2.4.6",
         "@base-ui/react": "^1.9.0",
+        "@elysia/eden": "^1.4.10",
         "@fontsource-variable/nunito": "^5.3.0",
         "@mud-ops/constants": "workspace:*",
         "@mud-ops/schemas": "workspace:*",
@@ -59,6 +61,8 @@
         "@types/react-dom": "^19",
         "@types/three": "^0.187",
         "@vitejs/plugin-react": "^6",
+        "api": "workspace:*",
+        "elysia": "^1.4.32",
         "vite": "^8",
       },
     },
@@ -171,6 +175,10 @@
     "@dotenvx/primitives": ["@dotenvx/primitives@0.8.0", "", {}, "sha512-VYJy0uhFm9zTJ1TxBaW/pA8bjbOM/OttaNMwZ1RHG4JKyRG7DhSdiqD1ipQoAyoD22olUtxbP78W9xY3Wd11bg=="],
 
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
+
+    "@elysia/cors": ["@elysia/cors@1.4.3", "", { "peerDependencies": { "elysia": ">= 1.4.0" } }, "sha512-GaqNr6ufqAKbw8SVbxYozHdGFQm1AhXWvndWvoK9uyep99Jq+uI5msQfRkzUo1s5QGIjkCkCGX9XGViaDsp+0A=="],
+
+    "@elysia/eden": ["@elysia/eden@1.4.10", "", { "peerDependencies": { "elysia": ">=1.4.19" } }, "sha512-vcZXQcW6wZj6rhTxaiTkuCbVuS/yAJQ9jqCM6b83a5hu99F5Aj3HOyWXL17iod2Rz+pJpYsQGX0XaeoCsMpw2g=="],
 
     "@esbuild-kit/core-utils": ["@esbuild-kit/core-utils@3.3.2", "", { "dependencies": { "esbuild": "~0.18.20", "source-map-support": "^0.5.21" } }, "sha512-sPRAnw9CdSsRmEtnsl2WXWdyquogVpB3yZ3dgwJfe8zrOzTsV7cJvmwrKVa+0ma5BoiGJ+BoqkMvawbayKUsqQ=="],
 

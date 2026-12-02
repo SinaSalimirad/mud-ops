@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
-import { env } from "@/configs/env.config"
+import { env } from "../configs/env.config"
 
 const pool = new Pool({
   connectionString: env.DATABASE_URL,

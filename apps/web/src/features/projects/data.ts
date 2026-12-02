@@ -5,6 +5,7 @@ import {
   projectUpdateSchema,
 } from "@mud-ops/schemas"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { api } from "@/lib/api"
 
 export type Project = ProjectCreate & { id: string }
 export class ProjectDataError extends Error {
@@ -15,78 +16,6 @@ export class ProjectDataError extends Error {
   }
 }
 
-// Fictional demo records. Changes last for this browser page's lifetime.
-let projects: Project[] = [
-  {
-    id: "demo-1",
-    name: "North Field Development",
-    field: "North Field",
-    operators: "North Energy",
-    contractors: "Summit Drilling",
-    status: "active",
-    currency: "USD",
-    startDate: "2026-01-15",
-    endDate: "2026-12-20",
-  },
-  {
-    id: "demo-2",
-    name: "West Ridge Exploration",
-    field: "West Ridge",
-    operators: "Ridge Resources",
-    contractors: "Atlas Services",
-    status: "plan",
-    currency: "EUR",
-    startDate: "2026-12-10",
-    endDate: null,
-  },
-  {
-    id: "demo-3",
-    name: "Coastal Appraisal",
-    field: "Coastal Basin",
-    operators: "Coastal Energy",
-    contractors: "Horizon Drilling",
-    status: "on hold",
-    currency: "USD",
-    startDate: "2026-04-01",
-    endDate: null,
-  },
-  {
-    id: "demo-4",
-    name: "Central Field Completion",
-    field: "Central Field",
-    operators: "Central Resources",
-    contractors: "Summit Drilling",
-    status: "completed",
-    currency: "GBP",
-    startDate: "2026-02-01",
-    endDate: "2026-09-30",
-  },
-  {
-    id: "demo-5",
-    name: "East Basin Survey",
-    field: "East Basin",
-    operators: null,
-    contractors: null,
-    status: "dropped",
-    currency: "USD",
-    startDate: null,
-    endDate: null,
-  },
-  ...Array.from(
-    { length: 10 },
-    (_, index): Project => ({
-      id: `demo-${index + 6}`,
-      name: `Regional Development ${String(index + 1).padStart(2, "0")}`,
-      field: `Block ${index + 1}`,
-      operators: "Regional Energy",
-      contractors: "Atlas Services",
-      status: index % 2 ? "plan" : "active",
-      currency: "USD",
-      startDate: "2026-07-01",
-      endDate: null,
-    }),
-  ),
-]
 function fieldErrors(error: {
   issues: { path: PropertyKey[]; message: string }[]
 }) {
@@ -100,10 +29,6 @@ function fieldErrors(error: {
   }
   return fields
 }
-const sorted = () =>
-  [...projects].sort(
-    (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
-  )
 function validateDates(value: ProjectCreate) {
   if (value.startDate && value.endDate && value.endDate < value.startDate) {
     throw new ProjectDataError("Check the project dates.", {
@@ -111,38 +36,78 @@ function validateDates(value: ProjectCreate) {
     })
   }
 }
-export function useProjects({
-  page,
-  pageSize,
-}: {
-  page: number
-  pageSize: number
-}) {
+async function request<T>(
+  operation: () => Promise<{
+    data: T | null
+    error: { value: unknown } | null
+  }>,
+  signal?: AbortSignal,
+): Promise<T> {
+  try {
+    const { data, error } = await operation()
+    if (error) {
+      const value = error.value
+      const message =
+        typeof value === "object" &&
+        value !== null &&
+        "message" in value &&
+        typeof value.message === "string"
+          ? value.message
+          : "Unable to complete the project request."
+      throw new ProjectDataError(message)
+    }
+    return data as T
+  } catch (error) {
+    if (signal?.aborted || error instanceof ProjectDataError) throw error
+    throw new ProjectDataError("Could not reach the Project API.")
+  }
+}
+
+export function useProjects(query: { page: number; pageSize: number }) {
   return useQuery({
-    queryKey: ["projects", { page, pageSize }],
-    queryFn: () => ({
-      data: sorted().slice((page - 1) * pageSize, page * pageSize),
-      meta: { total: projects.length, page, pageSize },
-    }),
+    queryKey: ["projects", query],
+    queryFn: ({ signal }) =>
+      request(() => api.api.projects.get({ query, fetch: { signal } }), signal),
     retry: false,
   })
 }
+
 export function useProjectOptions() {
   return useQuery({
     queryKey: ["projects", "options"],
-    queryFn: sorted,
+    queryFn: async ({ signal }) => {
+      const projects: Project[] = []
+      let page = 1
+      while (true) {
+        const result = await request(
+          () =>
+            api.api.projects.get({
+              query: { page, pageSize: 100 },
+              fetch: { signal },
+            }),
+          signal,
+        )
+        projects.push(...result.data)
+        if (result.data.length === 0 || projects.length >= result.meta.total)
+          break
+        page++
+      }
+      return projects
+    },
     retry: false,
   })
 }
-function useProjectMutation<T>(mutationFn: (value: T) => Project | undefined) {
+
+function useProjectMutation<T, R>(mutationFn: (value: T) => Promise<R>) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (value: T) => mutationFn(value),
+    mutationFn,
     onSuccess: () => client.invalidateQueries({ queryKey: ["projects"] }),
   })
 }
+
 export function useCreateProject() {
-  return useProjectMutation((value: ProjectCreate) => {
+  return useProjectMutation(async (value: ProjectCreate) => {
     const parsed = projectCreateSchema.safeParse(value)
     if (!parsed.success)
       throw new ProjectDataError(
@@ -150,33 +115,48 @@ export function useCreateProject() {
         fieldErrors(parsed.error),
       )
     validateDates(parsed.data)
-    const project = { ...parsed.data, id: crypto.randomUUID() }
-    projects = [...projects, project]
-    return project
+    const { name, field, currency, startDate, endDate } = parsed.data
+    const result = await request(() =>
+      api.api.projects.post({
+        name,
+        field,
+        currency,
+        startDate,
+        endDate,
+        status: parsed.data.status ?? undefined,
+      }),
+    )
+    return result.data
   })
 }
+
 export function useUpdateProject() {
   return useProjectMutation(
-    ({ id, body }: { id: string; body: ProjectUpdate }) => {
-      const existing = projects.find((project) => project.id === id)
-      if (!existing) throw new ProjectDataError("Project not found.")
+    async ({ id, body }: { id: string; body: ProjectUpdate }) => {
       const parsed = projectUpdateSchema.safeParse(body)
       if (!parsed.success)
         throw new ProjectDataError(
           "Check the project details.",
           fieldErrors(parsed.error),
         )
-      const project = { ...existing, ...parsed.data }
-      validateDates(project)
-      projects = projects.map((value) => (value.id === id ? project : value))
-      return project
+      const { name, field, currency, startDate, endDate } = parsed.data
+      const result = await request(() =>
+        api.api.projects({ id }).patch({
+          name,
+          field,
+          currency,
+          startDate,
+          endDate,
+          status: parsed.data.status ?? undefined,
+        }),
+      )
+      return result.data
     },
   )
 }
+
 export function useDeleteProject() {
-  return useProjectMutation((id: string) => {
-    if (!projects.some((project) => project.id === id))
-      throw new ProjectDataError("Project not found.")
-    projects = projects.filter((project) => project.id !== id)
+  return useProjectMutation(async (id: string) => {
+    await request(() => api.api.projects({ id }).delete())
   })
 }

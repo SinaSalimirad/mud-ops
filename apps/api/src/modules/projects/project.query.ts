@@ -1,6 +1,6 @@
 import { count, desc, eq } from "drizzle-orm"
-import { db } from "@/db"
-import { projects } from "@/db/schemas/project.schema"
+import { db } from "../../db"
+import { projects } from "../../db/schemas/project.schema"
 import type { ProjectCreate, ProjectList, ProjectUpdate } from "./project.model"
 
 export const projectQuery = {

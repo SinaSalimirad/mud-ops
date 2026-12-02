@@ -125,7 +125,7 @@ export function ProjectForm({
                 onChange={(selection) =>
                   setValue({ ...value, [name]: selection })
                 }
-                disabled={pending}
+                disabled
                 invalid={Boolean(errors[name])}
                 describedBy={errors[name] ? `${id}-${name}-error` : undefined}
               />
@@ -148,7 +148,7 @@ export function ProjectForm({
                 name={name}
                 type={type}
                 placeholder={placeholder}
-                required={name === "name" || name === "field"}
+                required={name === "name"}
                 maxLength={64}
                 value={value[name] ?? ""}
                 onChange={(event) =>
@@ -162,6 +162,11 @@ export function ProjectForm({
                   errors[name] ? `${id}-${name}-error` : undefined
                 }
               />
+            )}
+            {(name === "operators" || name === "contractors") && (
+              <p className="text-xs text-muted-foreground">
+                Company assignment is not available yet.
+              </p>
             )}
             {errors[name] && (
               <p id={`${id}-${name}-error`} className="text-sm text-danger-fg">
