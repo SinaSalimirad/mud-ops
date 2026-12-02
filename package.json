@@ -9,12 +9,15 @@
     "dev": "bun run --parallel --filter './apps/*' dev",
     "dev:web": "bun run --filter web dev",
     "build": "bun run --filter './apps/*' build",
+    "generate": "bun run --filter api db:generate",
+    "migrate": "bun run --filter api db:migrate",
+    "push": "bun run --filter api db:push",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "check": "biome check .",
     "check:fix": "biome check --write .",
-    "typecheck": "bun run --filter './apps/*' --filter './packages/*' typecheck"
+    "typecheck": "bun run --filter './apps/*' --filter './packages/*' typecheck",
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",
