@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-table"
 import { cn } from "cn"
 import {
-  ArrowUpRightIcon,
+  ChevronRightIcon,
   MoreHorizontalIcon,
   PencilIcon,
   Trash2Icon,
@@ -48,7 +48,8 @@ function alignClass(columnId: string) {
   if (columnId === "select") return "w-12 pl-4 sm:pl-5"
   if (columnId === "name") return "min-w-60"
   if (columnId === "project_id") return "min-w-44"
-  if (columnId === "actions") return "w-24 pr-4 sm:pr-5"
+  if (columnId === "actions") return "w-16"
+  if (columnId === "navigation") return "w-10 pr-4 sm:pr-5"
   return CENTERED_COLUMN_IDS.has(columnId) ? "text-center" : undefined
 }
 
@@ -99,6 +100,7 @@ export function WellsTable({
         <Checkbox
           aria-label={`Select ${row.original.name}`}
           checked={row.getIsSelected()}
+          onClick={(event) => event.stopPropagation()}
           onCheckedChange={(checked) => row.toggleSelected(checked)}
         />
       ),
@@ -116,6 +118,7 @@ export function WellsTable({
               to="/wells/$wellId"
               params={{ wellId: row.original.id }}
               search={{ directory }}
+              onClick={(event) => event.stopPropagation()}
             >
               {row.original.name}
             </Link>
@@ -166,21 +169,6 @@ export function WellsTable({
       ),
       cell: ({ row }) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label={`Open ${row.original.name} workspace`}
-                  onClick={() => onOpen(row.original)}
-                />
-              }
-            >
-              <ArrowUpRightIcon aria-hidden="true" />
-            </TooltipTrigger>
-            <TooltipContent>Open workspace</TooltipContent>
-          </Tooltip>
           <DropdownMenu>
             <Tooltip>
               <TooltipTrigger
@@ -191,6 +179,7 @@ export function WellsTable({
                         variant="ghost"
                         size="icon-sm"
                         aria-label={`Actions for ${row.original.name}`}
+                        onClick={(event) => event.stopPropagation()}
                       />
                     }
                   />
@@ -203,6 +192,7 @@ export function WellsTable({
             <DropdownMenuContent
               align="end"
               className="flex min-w-52 flex-col gap-1 p-1.5"
+              onClick={(event) => event.stopPropagation()}
             >
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Well actions</DropdownMenuLabel>
@@ -213,13 +203,6 @@ export function WellsTable({
               >
                 <PencilIcon />
                 Edit well
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="px-2 py-2"
-                onClick={() => onOpen(row.original)}
-              >
-                <ArrowUpRightIcon />
-                Open workspace
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -233,6 +216,33 @@ export function WellsTable({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      ),
+    }),
+    column.display({
+      id: "navigation",
+      header: () => <span className="sr-only">Workspace navigation</span>,
+      cell: ({ row }) => (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Open ${row.original.name} workspace`}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onOpen(row.original)
+                }}
+              />
+            }
+          >
+            <ChevronRightIcon
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground transition-colors group-hover/well-row:text-foreground group-focus-within/well-row:text-foreground"
+            />
+          </TooltipTrigger>
+          <TooltipContent>Open workspace</TooltipContent>
+        </Tooltip>
       ),
     }),
   ])
@@ -318,8 +328,7 @@ export function WellsTable({
               <TableRow
                 key={row.id}
                 data-state={row.getIsSelected() ? "selected" : undefined}
-                tabIndex={0}
-                className="cursor-pointer transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                className="group/well-row cursor-pointer transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
                 onClick={(event) => {
                   if (
                     event.defaultPrevented ||
@@ -333,13 +342,6 @@ export function WellsTable({
                   )
                     return
                   onOpen(row.original)
-                }}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) return
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault()
-                    onOpen(row.original)
-                  }
                 }}
               >
                 {row.getAllCells().map((cell) => (
