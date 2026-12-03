@@ -17,9 +17,11 @@ export function DeleteWellDialog({
   well,
   open,
   onOpenChange,
+  onDeleted,
 }: {
   well: Well
   open: boolean
+  onDeleted?: () => void
   onOpenChange: (open: boolean) => void
 }) {
   const deleteWell = useDeleteWell()
@@ -69,6 +71,7 @@ export function DeleteWellDialog({
             onClick={() =>
               deleteWell.mutate(well.id, {
                 onSuccess: () => {
+                  onDeleted?.()
                   toast.add({ type: "success", title: "Well deleted" })
                   onOpenChange(false)
                 },

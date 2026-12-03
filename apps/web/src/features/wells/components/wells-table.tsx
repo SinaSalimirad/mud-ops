@@ -56,6 +56,8 @@ const features = tableFeatures({ rowSelectionFeature })
 const column = createColumnHelper<typeof features, Well>()
 export function WellsTable({
   data,
+  selectedWells,
+  onSelectionChange,
   loading,
   names,
   onOpen,
@@ -66,6 +68,8 @@ export function WellsTable({
   onEmptyAction,
   emptyActionLabel,
 }: {
+  selectedWells: Well[]
+  onSelectionChange: (wells: Well[]) => void
   data: Well[]
   loading: boolean
   names: Map<string, string>
@@ -238,11 +242,20 @@ export function WellsTable({
       ),
     }),
   ])
+  const rowSelection = Object.fromEntries(
+    selectedWells.map((well) => [well.id, true as const]),
+  )
   const table = useTable({
     features,
     columns,
     data,
     getRowId: (well) => well.id,
+    state: { rowSelection },
+    onRowSelectionChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(rowSelection) : updater
+      onSelectionChange(data.filter((well) => next[well.id]))
+    },
   })
   return (
     <div className="overflow-hidden">

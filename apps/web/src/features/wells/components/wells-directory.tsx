@@ -17,6 +17,7 @@ import { ProjectsPagination } from "@/features/projects/components/projects-pagi
 import { useProjectOptions } from "@/features/projects/data"
 import { useWells, type Well } from "../data"
 import { DeleteWellDialog } from "./delete-well-dialog"
+import { DeleteWellsDialog } from "./delete-wells-dialog"
 import { Choice, choices, WellFormDialog } from "./well-form-dialog"
 import { WellsTable } from "./wells-table"
 
@@ -93,6 +94,34 @@ export function WellsDirectory() {
     search.page,
     Math.max(1, Math.ceil(rows.length / search.pageSize)),
   )
+  const selectionScope = JSON.stringify([
+    page,
+    search.pageSize,
+    search.q,
+    search.project,
+    search.status,
+    search.sort,
+  ])
+  const [selection, setSelection] = useState<{ scope: string; wells: Well[] }>({
+    scope: selectionScope,
+    wells: [],
+  })
+  const visibleRows = rows.slice(
+    (page - 1) * search.pageSize,
+    page * search.pageSize,
+  )
+  const visibleIds = new Set(visibleRows.map((well) => well.id))
+  const selectedWells =
+    selection.scope === selectionScope
+      ? selection.wells.filter((well) => visibleIds.has(well.id))
+      : []
+  useEffect(() => {
+    setSelection((current) =>
+      current.scope === selectionScope
+        ? current
+        : { scope: selectionScope, wells: [] },
+    )
+  }, [selectionScope])
   useEffect(() => {
     if (wells.data && page !== search.page)
       void navigate({
@@ -145,17 +174,28 @@ export function WellsDirectory() {
         aria-busy={wells.isFetching}
         className="mt-6 min-w-0 overflow-hidden rounded-xl border border-border bg-card"
       >
-        <header className="flex items-start gap-3 border-b border-border px-4 py-5 sm:px-5">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <Rig aria-hidden="true" className="size-5" />
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-4 py-5 sm:px-5">
+          <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <Rig aria-hidden="true" className="size-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold">Well directory</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                A directory of all wells in your workspace with project, rig,
+                and status details.
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold">Well directory</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              A directory of all wells in your workspace with project, rig, and
-              status details.
-            </p>
-          </div>
+          <DeleteWellsDialog
+            wells={selectedWells}
+            onDeleted={(id) =>
+              setSelection((current) => ({
+                ...current,
+                wells: current.wells.filter((well) => well.id !== id),
+              }))
+            }
+          />
         </header>
         <div className="flex flex-wrap items-center gap-2 px-4 py-4 sm:px-5">
           <div className="relative w-full min-w-0 sm:w-72">
@@ -258,10 +298,11 @@ export function WellsDirectory() {
           <>
             <WellsTable
               key={`${page}-${search.pageSize}-${search.q}-${search.project}-${search.status}-${search.sort}`}
-              data={rows.slice(
-                (page - 1) * search.pageSize,
-                page * search.pageSize,
-              )}
+              data={visibleRows}
+              selectedWells={selectedWells}
+              onSelectionChange={(next) =>
+                setSelection({ scope: selectionScope, wells: next })
+              }
               loading={wells.isPending}
               names={names}
               onOpen={open}

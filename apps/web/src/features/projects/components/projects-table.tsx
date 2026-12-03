@@ -136,16 +136,29 @@ export function ProjectsTable({
   data,
   emptyMessage,
   isLoading = false,
+  selectedProjects = [],
+  onSelectionChange,
 }: {
   data: Project[]
   emptyMessage: string
+  selectedProjects?: Project[]
+  onSelectionChange?: (projects: Project[]) => void
   isLoading?: boolean
 }) {
+  const rowSelection = Object.fromEntries(
+    selectedProjects.map((project) => [project.id, true as const]),
+  )
   const table = useTable({
     features,
     columns,
     data,
     getRowId: (project) => project.id,
+    state: { rowSelection },
+    onRowSelectionChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(rowSelection) : updater
+      onSelectionChange?.(data.filter((project) => next[project.id]))
+    },
   })
 
   return (

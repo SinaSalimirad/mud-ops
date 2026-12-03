@@ -17,9 +17,11 @@ export function DeleteProjectDialog({
   project,
   open,
   onOpenChange,
+  onDeleted,
 }: {
   project: Project
   open: boolean
+  onDeleted?: () => void
   onOpenChange: (open: boolean) => void
 }) {
   const deleteProject = useDeleteProject()
@@ -59,6 +61,7 @@ export function DeleteProjectDialog({
             onClick={() =>
               deleteProject.mutate(project.id, {
                 onSuccess: () => {
+                  onDeleted?.()
                   toast.add({ type: "success", title: "Project deleted" })
                   onOpenChange(false)
                 },

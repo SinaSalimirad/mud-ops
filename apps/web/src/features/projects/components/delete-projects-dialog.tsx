@@ -1,0 +1,135 @@
+import { Trash2Icon } from "lucide-react"
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { toast } from "@/components/ui/toast"
+import { type Project, useDeleteProject } from "../data"
+
+import { DeleteProjectDialog } from "./delete-project-dialog"
+
+export function DeleteProjectsDialog({
+  projects,
+  onDeleted,
+}: {
+  projects: Project[]
+  onDeleted: (id: string) => void
+}) {
+  const [singleItem, setSingleItem] = useState<Project | null>(null)
+  const [selection, setSelection] = useState<Project[] | null>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string>()
+  const deletion = useDeleteProject()
+  const close = () => {
+    if (pending) return
+    setSelection(null)
+    setError(undefined)
+  }
+  return (
+    <>
+      {projects.length > 0 && (
+        <Button
+          variant="destructive"
+          className="h-10 px-4 font-bold"
+          onClick={() => {
+            setError(undefined)
+            if (projects.length === 1) setSingleItem(projects[0])
+            else setSelection([...projects])
+          }}
+        >
+          <Trash2Icon aria-hidden="true" />
+          Delete {projects.length} selected{" "}
+          {projects.length === 1 ? "project" : "projects"}
+        </Button>
+      )}
+      {singleItem && (
+        <DeleteProjectDialog
+          project={singleItem}
+          open
+          onOpenChange={(open) => {
+            if (!open) setSingleItem(null)
+          }}
+          onDeleted={() => onDeleted(singleItem.id)}
+        />
+      )}
+      <Dialog
+        open={selection !== null}
+        onOpenChange={(open) => {
+          if (!open) close()
+        }}
+      >
+        <DialogContent className="max-w-md" showCloseButton={!pending}>
+          <DialogHeader>
+            <DialogTitle>Delete selected projects</DialogTitle>
+            <DialogDescription>
+              Permanently delete {selection?.length} selected project(s)? This
+              cannot be undone. Projects with related records cannot be deleted.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="max-h-40 overflow-y-auto px-4 text-sm">
+            {selection?.map((project) => (
+              <li className="py-1 break-words" key={project.id}>
+                {project.name}
+              </li>
+            ))}
+          </ul>
+          {error && (
+            <p role="alert" className="px-4 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <DialogFooter className="flex-row justify-end">
+            <Button
+              variant="outline"
+              className="h-10"
+              disabled={pending}
+              onClick={close}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              className="h-10"
+              disabled={pending || !selection?.length}
+              onClick={async () => {
+                if (pending || !selection?.length) return
+                setPending(true)
+                setError(undefined)
+                const remaining = [...selection]
+                let deleted = 0
+                try {
+                  for (const project of selection) {
+                    await deletion.mutateAsync(project.id)
+                    remaining.shift()
+                    deleted++
+                    onDeleted(project.id)
+                  }
+                  setSelection(null)
+                  toast.add({
+                    type: "success",
+                    title: `${deleted} project(s) deleted`,
+                  })
+                } catch (cause) {
+                  setSelection(remaining)
+                  setError(
+                    `${deleted ? `${deleted} project(s) deleted. ` : ""}${cause instanceof Error ? cause.message : "Unable to delete projects."}`,
+                  )
+                } finally {
+                  setPending(false)
+                }
+              }}
+            >
+              {pending ? "Deleting…" : "Delete projects"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
