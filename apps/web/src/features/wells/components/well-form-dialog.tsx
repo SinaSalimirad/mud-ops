@@ -5,6 +5,7 @@ import {
   WELL_TYPES,
 } from "@mud-ops/constants"
 import { type WellCreate, wellCreateSchema } from "@mud-ops/schemas"
+import type { LucideIcon } from "lucide-react"
 import { useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,6 +37,7 @@ export function Choice({
   id,
   error,
   placeholder,
+  icon: Icon,
 }: {
   value: string
   onChange: (value: string) => void
@@ -44,6 +46,7 @@ export function Choice({
   disabled?: boolean
   id?: string
   error?: string
+  icon?: LucideIcon
   placeholder?: string
 }) {
   return (
@@ -62,6 +65,12 @@ export function Choice({
         disabled={disabled}
         className="w-full min-w-0"
       >
+        {Icon && (
+          <Icon
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+        )}
         <SelectValue className="min-w-0 truncate" placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent

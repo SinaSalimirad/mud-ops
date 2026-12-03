@@ -6,13 +6,9 @@ import {
   useParams,
   useSearch,
 } from "@tanstack/react-router"
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  DrillIcon,
-  PencilIcon,
-} from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, PencilIcon } from "lucide-react"
 import { createContext, useContext, useState } from "react"
+import { Rig } from "@/components/icons/rig"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -111,7 +107,7 @@ export function WellWorkspace() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <div className="rounded-lg border bg-card p-2.5">
-              <DrillIcon className="size-5" />
+              <Rig className="size-5" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">

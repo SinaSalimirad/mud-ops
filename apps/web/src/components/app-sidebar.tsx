@@ -1,7 +1,8 @@
 "use client"
 
-import { DrillIcon, Folder } from "lucide-react"
+import { Folder } from "lucide-react"
 import type * as React from "react"
+import { Rig } from "@/components/icons/rig"
 import { NavProjects } from "@/components/nav-projects"
 import { NavUser } from "@/components/nav-user"
 import { SettingsDialog } from "@/components/settings-dialog"
@@ -30,7 +31,7 @@ const data = {
     {
       name: "Wells",
       url: "/wells",
-      icon: <DrillIcon />,
+      icon: <Rig />,
     },
   ] as const,
 }

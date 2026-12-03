@@ -1,11 +1,13 @@
 "use client"
 
+import { cn } from "cn"
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
 } from "lucide-react"
+import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -33,6 +35,8 @@ export function ProjectsPagination({
   onPageChange,
   onPageSizeChange,
   itemLabel = "project(s)",
+  totalLabel,
+  className,
 }: {
   page: number
   pageSize: number
@@ -40,6 +44,8 @@ export function ProjectsPagination({
   onPageChange: (page: number) => void
   onPageSizeChange: (pageSize: number) => void
   /** Shown after the total, e.g. "12 well(s)". */
+  totalLabel?: ReactNode
+  className?: string
   itemLabel?: string
 }) {
   const lastPage = Math.max(1, Math.ceil(total / pageSize))
@@ -47,9 +53,14 @@ export function ProjectsPagination({
   const onLastPage = page >= lastPage
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-divider px-2 pt-5 mt-5">
+    <div
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-4 border-t border-divider px-2 pt-5 mt-5",
+        className,
+      )}
+    >
       <p className="text-sm text-muted-foreground">
-        {total} {itemLabel}
+        {totalLabel ?? `${total} ${itemLabel}`}
       </p>
 
       <div className="flex flex-wrap items-center gap-6 lg:gap-8">
@@ -86,6 +97,7 @@ export function ProjectsPagination({
             variant="outline"
             size="icon"
             aria-label="Go to first page"
+            title="Go to first page"
             disabled={onFirstPage}
             onClick={() => onPageChange(1)}
           >
@@ -95,6 +107,7 @@ export function ProjectsPagination({
             variant="outline"
             size="icon"
             aria-label="Go to previous page"
+            title="Go to previous page"
             disabled={onFirstPage}
             onClick={() => onPageChange(page - 1)}
           >
@@ -104,6 +117,7 @@ export function ProjectsPagination({
             variant="outline"
             size="icon"
             aria-label="Go to next page"
+            title="Go to next page"
             disabled={onLastPage}
             onClick={() => onPageChange(page + 1)}
           >
@@ -113,6 +127,7 @@ export function ProjectsPagination({
             variant="outline"
             size="icon"
             aria-label="Go to last page"
+            title="Go to last page"
             disabled={onLastPage}
             onClick={() => onPageChange(lastPage)}
           >

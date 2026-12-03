@@ -1,7 +1,15 @@
 import { LIFECYCLE_STATUSES } from "@mud-ops/constants"
 import { useNavigate, useSearch } from "@tanstack/react-router"
-import { PlusIcon } from "lucide-react"
+import {
+  ActivityIcon,
+  ArrowUpDownIcon,
+  FolderIcon,
+  PlusIcon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react"
 import { useEffect, useState } from "react"
+import { Rig } from "@/components/icons/rig"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -52,10 +60,12 @@ export function WellsDirectory() {
   const names = new Map(
     projects.data?.map((project) => [project.id, project.name]),
   )
-  const clear = () => update({ q: "", project: "all", status: "all" })
+  const clear = () =>
+    update({ q: "", project: "all", status: "all", sort: "newest" })
   const filtered = Boolean(
     search.q || search.project !== "all" || search.status !== "all",
   )
+  const changed = filtered || search.sort !== "newest"
   const rows = (wells.data ?? [])
     .filter(
       (well) =>
@@ -133,19 +143,38 @@ export function WellsDirectory() {
       </dl>
       <div
         aria-busy={wells.isFetching}
-        className="mt-6 rounded-xl border border-border bg-card px-3 py-5"
+        className="mt-6 min-w-0 overflow-hidden rounded-xl border border-border bg-card"
       >
-        <div className="mb-5 flex flex-wrap items-center gap-2 px-2">
-          <Input
-            aria-label="Search wells"
-            placeholder="Search wells or rigs…"
-            type="search"
-            value={search.q}
-            className="w-full sm:w-64"
-            onChange={(event) => update({ q: event.target.value })}
-          />
+        <header className="flex items-start gap-3 border-b border-border px-4 py-5 sm:px-5">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <Rig aria-hidden="true" className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">Well directory</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              A directory of all wells in your workspace with project, rig, and
+              status details.
+            </p>
+          </div>
+        </header>
+        <div className="flex flex-wrap items-center gap-2 px-4 py-4 sm:px-5">
+          <div className="relative w-full min-w-0 sm:w-72">
+            <SearchIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"
+            />
+            <Input
+              aria-label="Search wells"
+              placeholder="Search wells or rigs..."
+              type="search"
+              value={search.q}
+              className="h-9 w-full pl-9"
+              onChange={(event) => update({ q: event.target.value })}
+            />
+          </div>
           <div className="w-full sm:w-48">
             <Choice
+              icon={FolderIcon}
               name="Filter by project"
               value={search.project}
               disabled={!projects.data}
@@ -161,21 +190,27 @@ export function WellsDirectory() {
           </div>
           <div className="w-full sm:w-40">
             <Choice
+              icon={ActivityIcon}
               name="Filter by status"
               value={search.status}
               options={[
                 { value: "all", label: "All statuses" },
-                ...choices(LIFECYCLE_STATUSES),
+                ...choices(LIFECYCLE_STATUSES).map((option) =>
+                  option.value === "plan"
+                    ? { ...option, label: "Planned" }
+                    : option,
+                ),
               ]}
               onChange={(status) => update({ status })}
             />
           </div>
           <div className="w-full sm:w-44">
             <Choice
+              icon={ArrowUpDownIcon}
               name="Sort wells"
               value={search.sort}
               options={[
-                { value: "newest", label: "Newest first" },
+                { value: "newest", label: "Newest" },
                 { value: "name", label: "Well name A–Z" },
               ]}
               onChange={(sort) =>
@@ -183,16 +218,27 @@ export function WellsDirectory() {
               }
             />
           </div>
-          {filtered && (
+          {changed && (
             <Button variant="ghost" className="h-9 px-3" onClick={clear}>
+              <XIcon aria-hidden="true" />
               Clear filters
             </Button>
           )}
+          <div
+            className="ml-auto text-xs text-muted-foreground tabular-nums"
+            aria-live="polite"
+          >
+            {wells.isPending ? (
+              <Skeleton className="h-4 w-16" />
+            ) : wells.isError ? null : (
+              `${rows.length} ${rows.length === 1 ? "result" : "results"}`
+            )}
+          </div>
         </div>
         {(wells.isError || projects.isError) && (
           <div
             role="alert"
-            className="mb-4 flex flex-wrap items-center gap-3 text-sm text-danger-fg"
+            className="mx-4 mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-danger-bg p-3 text-sm text-danger-fg sm:mx-5"
           >
             <p>
               {wells.error?.message ?? "Project names could not be loaded."}
@@ -222,13 +268,21 @@ export function WellsDirectory() {
               onEdit={setEditor}
               onDelete={setDeletingWell}
               directory={search}
+              onEmptyAction={changed ? clear : () => setEditor("new")}
+              emptyActionLabel={changed ? "Clear filters" : "New well"}
               empty={
                 filtered ? "No wells match your filters." : "No wells yet."
               }
             />
             {!wells.isPending && (
               <ProjectsPagination
-                itemLabel="well(s)"
+                className="mt-0 border-border px-4 py-4 sm:px-5 [&>div]:gap-4"
+                totalLabel={
+                  filtered
+                    ? `${rows.length} of ${wells.data?.length ?? 0} wells`
+                    : `Total ${rows.length} ${rows.length === 1 ? "well" : "wells"}`
+                }
+                itemLabel="wells"
                 total={rows.length}
                 page={page}
                 pageSize={search.pageSize}
