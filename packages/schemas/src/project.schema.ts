@@ -9,7 +9,7 @@ const organizationIds = z
     message: "Select each organization only once per role.",
   })
 
-export const projectCreateSchema = z.object({
+export const projectShape = {
   name: requiredText("project name", 1, 64),
   operators: organizationIds.optional(),
   contractors: organizationIds.optional(),
@@ -18,7 +18,9 @@ export const projectCreateSchema = z.object({
   startDate: z.iso.date("Enter a valid date.").nullable().optional(),
   endDate: z.iso.date("Enter a valid date.").nullable().optional(),
   currency: z.enum(PROJECT_CURRENCIES).nullable().optional(),
-})
+}
+
+export const projectCreateSchema = z.strictObject(projectShape)
 
 export const projectUpdateSchema = projectCreateSchema
   .partial()
@@ -33,7 +35,8 @@ export type ProjectCreate = z.infer<typeof projectCreateSchema>
 export type ProjectUpdate = z.infer<typeof projectUpdateSchema>
 
 // Responses contain organization details; write inputs contain only UUIDs.
-export const projectResponseSchema = projectCreateSchema
+export const projectResponseSchema = z
+  .object(projectShape)
   .omit({
     operators: true,
     contractors: true,

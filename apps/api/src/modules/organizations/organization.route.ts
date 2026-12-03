@@ -18,24 +18,35 @@ export const organizationRoutes = new Elysia({ prefix: "/api/organizations" })
   })
   .get("/", ({ query }) => organizationService.list(query), {
     query: organizationModel.list,
+    response: { 200: organizationModel.listResponse },
   })
   .get(
     "/:id",
     async ({ params: { id } }) => ({ data: await organizationService.get(id) }),
-    { params: organizationModel.params },
+    {
+      params: organizationModel.params,
+      response: { 200: organizationModel.response },
+    },
   )
   .post(
     "/",
     async ({ body, status }) =>
       status(201, { data: await organizationService.create(body) }),
-    { body: organizationModel.create },
+    {
+      body: organizationModel.create,
+      response: { 201: organizationModel.response },
+    },
   )
   .patch(
     "/:id",
     async ({ params: { id }, body }) => ({
       data: await organizationService.update(id, body),
     }),
-    { params: organizationModel.params, body: organizationModel.update },
+    {
+      params: organizationModel.params,
+      body: organizationModel.update,
+      response: { 200: organizationModel.response },
+    },
   )
   .delete(
     "/:id",

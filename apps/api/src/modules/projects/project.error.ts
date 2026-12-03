@@ -1,3 +1,5 @@
+import { ZodError } from "zod"
+
 export class ProjectError extends Error {
   status: 404 | 409 | 422
 
@@ -20,6 +22,12 @@ export async function withProjectErrors<T>(
   try {
     return await operation()
   } catch (error) {
+    if (error instanceof ZodError) {
+      throw new ProjectError(
+        422,
+        error.issues.map((issue) => issue.message).join(" "),
+      )
+    }
     // Drizzle wraps PostgreSQL errors in a query error with a cause.
     switch (databaseCode(error)) {
       case "23503":

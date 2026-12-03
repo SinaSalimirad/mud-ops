@@ -1,7 +1,9 @@
-export class OrganizationError extends Error {
-  status: 404 | 409
+import { ZodError } from "zod"
 
-  constructor(status: 404 | 409, message: string) {
+export class OrganizationError extends Error {
+  status: 404 | 409 | 422
+
+  constructor(status: 404 | 409 | 422, message: string) {
     super(message)
     this.name = "OrganizationError"
     this.status = status
@@ -20,6 +22,12 @@ export async function withOrganizationErrors<T>(
   try {
     return await operation()
   } catch (error) {
+    if (error instanceof ZodError) {
+      throw new OrganizationError(
+        422,
+        error.issues.map((issue) => issue.message).join(" "),
+      )
+    }
     // Drizzle wraps PostgreSQL errors in a query error with a cause.
     switch (databaseCode(error)) {
       case "23503":

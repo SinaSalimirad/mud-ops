@@ -1,6 +1,6 @@
 import {
-  wellboreGeometryCreateSchema,
-  wellboreGeometryPlannedCreateSchema,
+  wellboreGeometryPlannedResponseSchema,
+  wellboreGeometryResponseSchema,
 } from "@mud-ops/schemas"
 import {
   AlertCircleIcon,
@@ -30,8 +30,8 @@ function findIssues(data: WorkspaceData) {
     for (const record of data[kind]) {
       const schema =
         kind === "actual"
-          ? wellboreGeometryCreateSchema
-          : wellboreGeometryPlannedCreateSchema
+          ? wellboreGeometryResponseSchema
+          : wellboreGeometryPlannedResponseSchema
       const result = schema.safeParse(record)
       if (!result.success) {
         issues.push({

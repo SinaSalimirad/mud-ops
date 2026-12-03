@@ -31,10 +31,10 @@ export const wells = pgTable(
       .notNull()
       .references(() => projects.id),
     name: varchar({ length: 64 }).notNull(),
-    designation: designation().notNull(),
+    designation: designation(),
     well_type: wellType("well_type").notNull(),
     status: wellStatus("status"),
-    rig_name: varchar({ length: 64 }).notNull(),
+    rig_name: varchar({ length: 64 }),
     rig_type: rigType().notNull(),
     water_depth: integer("water_depth"),
     ...timestamps,

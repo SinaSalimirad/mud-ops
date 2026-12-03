@@ -29,6 +29,20 @@
       "when": 1796268560039,
       "tag": "0003_nostalgic_corsair",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796275772946,
+      "tag": "0004_wise_morlocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796276815069,
+      "tag": "0005_flowery_catseye",
+      "breakpoints": true
     }
   ]
 }

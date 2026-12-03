@@ -76,3 +76,38 @@ data. No backend or database configuration is required for these frontend flows.
 The Wellbore page uses the Elysia API and an existing PostgreSQL database with the project, well, and wellbore tables applied. Configure `apps/api/.env` from its example, point `DATABASE_URL` to that database, and start both apps with `bun run dev`. Select an existing well to manage its geometry. A separate read-only sample is available when live data cannot be loaded or the database has no wells.
 
 Vite forwards `/api` to `http://127.0.0.1:5000` by default. Set `MUD_OPS_API_URL` for a different development API address. A deployed web host must forward `/api` requests to Elysia and provide the deployment's access controls. The repository has no authentication middleware.
+
+## Well API
+
+The Well module follows the existing model/query/service/route architecture and
+uses the shared schemas exported by `@mud-ops/schemas`. Apply the reviewed Drizzle
+migrations with `bun run migrate` before using `/api/wells`.
+
+| Method | Path             | Behavior                                                   |
+| ------ | ---------------- | ---------------------------------------------------------- |
+| GET    | `/api/wells`     | Paginated list; optional `project_id` and `status` filters |
+| GET    | `/api/wells/:id` | Well details                                               |
+| POST   | `/api/wells`     | Create a well; returns 201                                 |
+| PATCH  | `/api/wells/:id` | Update supplied fields; preserves omitted fields           |
+| DELETE | `/api/wells/:id` | Delete a well; returns 204                                 |
+
+Create requires `project_id`, `name`, `designation`, `well_type`, `rig_name` and
+`rig_type`. `status` and `water_depth` are optional and nullable. Existing shared
+constants define valid enum values. Field names follow the existing snake_case
+Well database schema. Names are trimmed and limited to 64 characters. Water depth
+uses the existing integer storage: 0 through 2147483647, offshore only; no unit
+conversion is introduced. To change an offshore well with a depth to onshore,
+send `rig_type: "onshore"` and `water_depth: null` together.
+
+List accepts `page` (default 1) and `pageSize` (default 20, maximum 100), returning
+`{ data, meta: { total, page, pageSize } }`. Detail/create/update return `{ data }`
+with ISO timestamp strings. Invalid input or a missing referenced project returns
+422, a missing well returns 404, and a duplicate name in the same project or a
+blocked deletion returns 409. Foreign keys prevent deleting a project with wells
+and deleting wells with existing dependent records. PATCH constraints are checked
+atomically against the resulting database row.
+
+Migration `0004_wise_morlocks.sql` registers the existing Well table definition in
+the migration workflow. If a database already has a manually created `wells`
+table, reconcile that schema/history before applying the migration; do not reset
+the database or drop the existing table.

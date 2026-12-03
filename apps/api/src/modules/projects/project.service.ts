@@ -1,6 +1,10 @@
 import { db, type Transaction } from "../../db"
 import { ProjectError, withProjectErrors } from "./project.error"
-import type { ProjectCreate, ProjectList, ProjectUpdate } from "./project.model"
+import {
+  type ProjectCreate,
+  type ProjectList,
+  projectModel,
+} from "./project.model"
 import { projectQuery } from "./project.query"
 
 async function validateOrganizations(
@@ -44,11 +48,12 @@ export const projectService = {
     )
   },
 
-  create(body: ProjectCreate) {
+  create(body: unknown) {
     return withProjectErrors(() =>
       db.transaction(async (tx) => {
-        const { operators, contractors, ...details } = body
-        await validateOrganizations(body, tx)
+        const parsed = projectModel.create.parse(body)
+        const { operators, contractors, ...details } = parsed
+        await validateOrganizations(parsed, tx)
         const project = await projectQuery.create(details, tx)
         await projectQuery.replaceOrganizations(
           project.id,
@@ -60,14 +65,25 @@ export const projectService = {
     )
   },
 
-  update(id: string, body: ProjectUpdate) {
+  update(id: string, body: unknown) {
     return withProjectErrors(() =>
       db.transaction(async (tx) => {
         // All writers serialize on the project row before reading/replacing assignments.
+        projectModel.params.parse({ id })
+        const parsed = projectModel.update.parse(body)
         const project = await projectQuery.lock(id, tx)
         if (!project) throw new ProjectError(404, "Project not found.")
-        const { operators, contractors, ...details } = body
-        await validateOrganizations(body, tx)
+        const { operators, contractors, ...details } = parsed
+        projectModel.create.parse({
+          name: project.name,
+          startDate:
+            details.startDate === undefined
+              ? project.startDate
+              : details.startDate,
+          endDate:
+            details.endDate === undefined ? project.endDate : details.endDate,
+        })
+        await validateOrganizations(parsed, tx)
         await projectQuery.update(id, details, tx)
         if (operators !== undefined || contractors !== undefined) {
           await projectQuery.replaceOrganizations(
@@ -82,7 +98,10 @@ export const projectService = {
   },
 
   async delete(id: string) {
-    const project = await withProjectErrors(() => projectQuery.delete(id))
+    const project = await withProjectErrors(() => {
+      const params = projectModel.params.parse({ id })
+      return projectQuery.delete(params.id)
+    })
     if (!project) throw new ProjectError(404, "Project not found.")
   },
 }

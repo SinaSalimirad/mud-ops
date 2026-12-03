@@ -1,11 +1,21 @@
-import { organizationCreateSchema } from "@mud-ops/schemas"
+import { organizationResponseSchema, organizationShape } from "@mud-ops/schemas"
 import * as z from "zod"
 
-const organizationBody = organizationCreateSchema
-  .extend({ avatar: organizationCreateSchema.shape.avatar.nullable() })
-  .strict()
+const organizationBody = z.strictObject({
+  ...organizationShape,
+  avatar: organizationShape.avatar.nullable(),
+})
 
 export const organizationModel = {
+  response: z.object({ data: organizationResponseSchema }),
+  listResponse: z.object({
+    data: z.array(organizationResponseSchema),
+    meta: z.object({
+      total: z.number().int(),
+      page: z.number().int(),
+      pageSize: z.number().int(),
+    }),
+  }),
   create: organizationBody,
   update: organizationBody
     .partial()
@@ -15,8 +25,8 @@ export const organizationModel = {
         message: "Send at least one field to update",
       },
     ),
-  params: z.object({ id: z.uuid() }),
-  list: z.object({
+  params: z.strictObject({ id: z.uuid() }),
+  list: z.strictObject({
     page: z.coerce.number().int().min(1).max(1_000_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
   }),

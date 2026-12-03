@@ -3,6 +3,8 @@ export {
   type OrganizationSummary,
   type OrganizationUpdate,
   organizationCreateSchema,
+  organizationResponseSchema,
+  organizationShape,
   organizationSummarySchema,
   organizationUpdateSchema,
 } from "./organization.schema"
@@ -12,13 +14,21 @@ export {
   type ProjectUpdate,
   projectCreateSchema,
   projectResponseSchema,
+  projectShape,
   projectUpdateSchema,
 } from "./project.schema"
 export {
   rigTypeSchema,
+  type Well,
+  type WellCreate,
+  type WellUpdate,
+  wellCreateSchema,
   wellDesignationSchema,
+  wellResponseSchema,
+  wellRigStateSchema,
   wellStatusSchema,
   wellTypeSchema,
+  wellUpdateSchema,
 } from "./well.schema"
 export {
   type WellboreGeometryCreate,
@@ -27,6 +37,8 @@ export {
   type WellboreGeometryUpdate,
   wellboreGeometryCreateSchema,
   wellboreGeometryPlannedCreateSchema,
+  wellboreGeometryPlannedResponseSchema,
   wellboreGeometryPlannedUpdateSchema,
+  wellboreGeometryResponseSchema,
   wellboreGeometryUpdateSchema,
 } from "./wellbore.schema"

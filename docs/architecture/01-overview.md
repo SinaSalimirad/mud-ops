@@ -86,3 +86,51 @@ Project tables display names and avatars from the joined response. Organization
 mutations invalidate both organization and project queries so renames/avatar
 changes refresh dependent views. PATCH forms omit unchanged roles and send an empty
 array when the user explicitly clears a role.
+
+### Validation conventions
+
+- Keep reusable field definitions in plain Zod shapes. Apply object policies at
+  each boundary rather than deriving response policy from a mutation schema.
+- Use Zod 4 `z.strictObject(shape)` for create/update bodies, query parameters and
+  path parameters. Derive PATCH with `.partial()` from a strict object and reject
+  empty/undefined-only updates. Unknown mutation fields must cause a validation
+  error; do not strip them before validation. Use `z.looseObject()` only for an
+  explicitly documented requirement (none currently exists).
+- Use `z.object(shape)` for response schemas: its parsed output strips unknown
+  properties. Response envelopes and nested objects follow the same policy.
+  Whole-process environment configuration intentionally uses `z.object()` because
+  unrelated environment variables are expected; it is not a request schema.
+- Preserve field-specific optional/nullable behavior. Omitted PATCH fields preserve
+  persisted values; explicit null clears a nullable field; empty relationship
+  arrays clear that role. No defaults should overwrite omitted PATCH fields.
+- HTTP routes validate bodies, queries and path parameters through Elysia models.
+  Mutation services re-parse their input and IDs and send only parsed output to
+  internal query functions. Zod failures become domain errors with status 422.
+  Validation is not authorization: this repository has no authentication or
+  authorization middleware. Deployment access controls remain required; do not
+  infer access rights from a UUID or a valid request. Any future authorization
+  policy must run before mutation and enforce ownership/scope in the same write
+  boundary, rather than forwarding untrusted identity or tenant fields.
+- The installed Elysia 1.4.32 Standard Schema adapter calls Zod validation directly
+  for body/query/params and uses the parsed value only after success. Its standard
+  query parser retains arbitrary keys. The API explicitly sets `normalize: false`
+  so a framework cleaner cannot hide unknown fields before strict validation,
+  including if TypeBox validators are added later. Do not add a pre-validation
+  stripping transform or replace strict models with permissive validators.
+- A partial request is not the resulting entity. Cross-field checks in request
+  schemas provide early errors, but services must validate the merged state under
+  a row lock inside the write transaction. Ignore undefined patch values during
+  that merge, retain explicit null, and persist only validated patch fields.
+  Well PATCH locks the row, checks the merged rig type/water depth, then writes
+  through that same transaction. Project PATCH similarly checks merged dates
+  while holding its existing project lock. PostgreSQL CHECK constraints remain
+  the final guard, including for writes outside the service.
+- `wells_water_depth_offshore_only` already prevents non-null water depth on
+  onshore rigs; `wells_water_depth_non_negative` guards negative depths. Both are
+  retained. Migration 0005 aligns nullable designation/rig-name storage with the
+  existing optional create inputs; PATCH omission still preserves either field.
+- Wellbore geometry PATCH schemas validate provided fields only. There is currently
+  no geometry mutation service in this repository; any future implementation must
+  lock/read, merge and validate the complete geometry before writing. Geometry
+  response validators use `z.object()` and existing business refinements so
+  read-only metadata does not become an unknown-field mutation error in the UI.

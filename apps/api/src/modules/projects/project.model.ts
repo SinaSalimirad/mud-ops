@@ -1,10 +1,11 @@
 import { LIFECYCLE_STATUSES } from "@mud-ops/constants"
-import { projectCreateSchema, projectResponseSchema } from "@mud-ops/schemas"
+import { projectResponseSchema, projectShape } from "@mud-ops/schemas"
 import * as z from "zod"
 
-const projectBody = projectCreateSchema
-  .extend({ status: z.enum(LIFECYCLE_STATUSES).optional() })
-  .strict()
+const projectBody = z.strictObject({
+  ...projectShape,
+  status: z.enum(LIFECYCLE_STATUSES).optional(),
+})
 
 function datesInOrder(value: {
   startDate?: string | null
@@ -38,8 +39,8 @@ export const projectModel = {
       },
     )
     .refine(datesInOrder, dateError),
-  params: z.object({ id: z.uuid() }),
-  list: z.object({
+  params: z.strictObject({ id: z.uuid() }),
+  list: z.strictObject({
     page: z.coerce.number().int().min(1).max(1_000_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
   }),

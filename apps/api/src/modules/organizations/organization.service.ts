@@ -1,9 +1,5 @@
 import { OrganizationError, withOrganizationErrors } from "./organization.error"
-import type {
-  OrganizationCreate,
-  OrganizationList,
-  OrganizationUpdate,
-} from "./organization.model"
+import { type OrganizationList, organizationModel } from "./organization.model"
 import { organizationQuery } from "./organization.query"
 
 export const organizationService = {
@@ -18,23 +14,30 @@ export const organizationService = {
     return organization
   },
 
-  create(body: OrganizationCreate) {
-    return withOrganizationErrors(() => organizationQuery.create(body))
+  create(body: unknown) {
+    return withOrganizationErrors(() =>
+      organizationQuery.create(organizationModel.create.parse(body)),
+    )
   },
 
-  async update(id: string, body: OrganizationUpdate) {
-    const organization = await withOrganizationErrors(() =>
-      organizationQuery.update(id, body),
-    )
+  async update(id: string, body: unknown) {
+    const organization = await withOrganizationErrors(() => {
+      const params = organizationModel.params.parse({ id })
+      return organizationQuery.update(
+        params.id,
+        organizationModel.update.parse(body),
+      )
+    })
     if (!organization)
       throw new OrganizationError(404, "Organization not found.")
     return organization
   },
 
   async delete(id: string) {
-    const organization = await withOrganizationErrors(() =>
-      organizationQuery.delete(id),
-    )
+    const organization = await withOrganizationErrors(() => {
+      const params = organizationModel.params.parse({ id })
+      return organizationQuery.delete(params.id)
+    })
     if (!organization)
       throw new OrganizationError(404, "Organization not found.")
   },

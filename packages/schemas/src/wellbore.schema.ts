@@ -2,7 +2,7 @@ import { WELLBORE_SECTION_TYPE } from "@mud-ops/constants"
 import * as z from "zod"
 import { measurement } from "./libs/measurement"
 
-const wellboreGeometrySchema = z.object({
+const wellboreGeometryShape = {
   well_id: z.uuid("Choose a well."),
   section_type: z.enum(WELLBORE_SECTION_TYPE),
   top_md_m: measurement(10, 3, 0),
@@ -11,7 +11,9 @@ const wellboreGeometrySchema = z.object({
   bore_diameter_inch: measurement(7, 4, 0.0001),
   linear_weight_lb_ft: measurement(6, 2, 0.01).nullish(),
   grade: z.string().max(32).nullable().optional(),
-})
+}
+
+const wellboreGeometrySchema = z.strictObject(wellboreGeometryShape)
 
 function validateGeometry(
   geometry: Partial<z.output<typeof wellboreGeometrySchema>>,
@@ -85,12 +87,16 @@ export const wellboreGeometryUpdateSchema = wellboreGeometrySchema
   )
   .superRefine(validateGeometry)
 
-const wellboreGeometryPlannedSchema = z.object({
+const wellboreGeometryPlannedShape = {
   well_id: z.uuid("Choose a well."),
   section_size_inch: measurement(7, 4, 0.0001),
   casing_size_inch: measurement(7, 4, 0.0001).nullish(),
   section_td_m: measurement(10, 3, 0.001),
-})
+}
+
+const wellboreGeometryPlannedSchema = z.strictObject(
+  wellboreGeometryPlannedShape,
+)
 
 function validatePlannedGeometry(
   {
@@ -137,3 +143,23 @@ export type WellboreGeometryPlannedCreate = z.infer<
 export type WellboreGeometryPlannedUpdate = z.infer<
   typeof wellboreGeometryPlannedUpdateSchema
 >
+
+// Response objects may include read-only metadata; mutations remain strict.
+export const wellboreGeometryResponseSchema = z
+  .object({
+    ...wellboreGeometryShape,
+    id: z.string(),
+  })
+  .superRefine((geometry, context) =>
+    validateGeometry(
+      { ...geometry, od_inch: geometry.od_inch ?? null },
+      context,
+    ),
+  )
+
+export const wellboreGeometryPlannedResponseSchema = z
+  .object({
+    ...wellboreGeometryPlannedShape,
+    id: z.string(),
+  })
+  .superRefine(validatePlannedGeometry)
