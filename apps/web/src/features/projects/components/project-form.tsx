@@ -43,7 +43,7 @@ export function ProjectForm({
     contractors: initialRoles.contractors.map(
       (organization) => organization.id,
     ),
-    status: project?.status ?? "plan",
+    status: project?.status ?? "planned",
     currency: project?.currency ?? "USD",
     startDate: project?.startDate ?? null,
     endDate: project?.endDate ?? null,

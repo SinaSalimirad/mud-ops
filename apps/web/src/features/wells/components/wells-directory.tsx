@@ -84,7 +84,7 @@ export function WellsDirectory() {
   const metrics = [
     ["Total wells", wells.data?.length],
     ["Active", wells.data?.filter((well) => well.status === "active").length],
-    ["Planned", wells.data?.filter((well) => well.status === "plan").length],
+    ["Planned", wells.data?.filter((well) => well.status === "planned").length],
     [
       "Completed",
       wells.data?.filter((well) => well.status === "completed").length,
@@ -235,11 +235,7 @@ export function WellsDirectory() {
               value={search.status}
               options={[
                 { value: "all", label: "All statuses" },
-                ...choices(LIFECYCLE_STATUSES).map((option) =>
-                  option.value === "plan"
-                    ? { ...option, label: "Planned" }
-                    : option,
-                ),
+                ...choices(LIFECYCLE_STATUSES),
               ]}
               onChange={(status) => update({ status })}
             />

@@ -1,7 +1,7 @@
 export const LIFECYCLE_STATUSES = [
-  "planned",
+  "active",
   "on hold",
-  "dropped",
-  "plan",
+  "suspended",
+  "planned",
   "completed",
 ] as const

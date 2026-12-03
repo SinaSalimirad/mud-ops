@@ -12,7 +12,7 @@ export const projects = pgTable(
   {
     ...id,
     name: varchar({ length: 64 }).notNull(),
-    status: projectStatus("status").notNull().default("plan"),
+    status: projectStatus("status").notNull().default("planned"),
     field: varchar({ length: 64 }),
     startDate: date(),
     endDate: date(),

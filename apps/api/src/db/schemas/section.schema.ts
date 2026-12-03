@@ -14,7 +14,6 @@ export const sections = pgTable(
       .references(() => wells.id),
     size: decimal().notNull(),
     type: wellboreSectionType("type"),
-    // TODO: Ask CEO: implement order for sorting sections
     ...timestamps,
   },
   (table) => [unique("sections_id_well_id_unique").on(table.id, table.well_id)],

@@ -12,7 +12,7 @@ export function ProjectsSummary() {
     ],
     [
       "Planned",
-      projects.data?.filter((project) => project.status === "plan").length,
+      projects.data?.filter((project) => project.status === "planned").length,
     ],
     [
       "Completed",

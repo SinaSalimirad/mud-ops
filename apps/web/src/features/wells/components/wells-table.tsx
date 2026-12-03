@@ -157,13 +157,7 @@ export function WellsTable({
     }),
     column.accessor("status", {
       header: "Status",
-      cell: (info) => (
-        <StatusBadge
-          status={info.getValue()}
-          showIcon
-          label={info.getValue() === "plan" ? "Planned" : undefined}
-        />
-      ),
+      cell: (info) => <StatusBadge status={info.getValue()} showIcon />,
     }),
     column.display({
       id: "actions",

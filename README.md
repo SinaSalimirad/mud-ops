@@ -108,6 +108,14 @@ geometry returns 422, and dependent records prevent deleting a well.
 
 Vite forwards `/api` to `http://127.0.0.1:5000` by default. Set `MUD_OPS_API_URL` for a different development API address. A deployed web host must forward `/api` requests to Elysia and provide the deployment's access controls. The repository has no authentication middleware.
 
+## Lifecycle status update
+
+Project and well lifecycle values are `active`, `on hold`, `suspended`, `planned`
+and `completed`. Migration `0007_spicy_morph.sql` renames `plan` to `planned` and
+`dropped` to `suspended` in both PostgreSQL enums, preserving existing records,
+and aligns the project default. Apply it with `bun run migrate` before running
+the updated application or seed. Existing migration files are unchanged.
+
 ## Confirmed project deletion
 
 Ordinary `DELETE /api/projects/:id` still returns 409 with

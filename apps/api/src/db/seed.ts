@@ -50,11 +50,11 @@ export async function seed() {
             .parse({
               name: "Demo · Zagros Exploration",
               field: "Zagros",
-              status: "plan",
+              status: "planned",
               currency: "USD",
             }),
           id: projectIds[1],
-          status: "plan",
+          status: "planned",
         },
       ])
       .onConflictDoNothing({ target: projects.id })
@@ -84,7 +84,7 @@ export async function seed() {
             rig_type: "offshore",
             rig_name: "Rig 202",
             water_depth: 90,
-            status: "plan",
+            status: "planned",
           }),
           id: wellIds[1],
         },

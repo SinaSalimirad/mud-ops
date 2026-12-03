@@ -138,7 +138,7 @@ function WellForm({
     name: well?.name ?? "",
     designation: well?.designation ?? undefined,
     well_type: well?.well_type ?? "vertical",
-    status: well?.status ?? (well ? null : "plan"),
+    status: well?.status ?? (well ? null : "planned"),
     rig_name: well?.rig_name ?? "",
     rig_type: well?.rig_type ?? "onshore",
     water_depth: well?.water_depth ?? null,
