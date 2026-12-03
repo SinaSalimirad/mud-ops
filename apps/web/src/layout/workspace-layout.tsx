@@ -49,7 +49,7 @@ export function WorkspaceLayout() {
             </Breadcrumb>
           </div>
         </header>
-        <div className="flex min-w-0 flex-1 flex-col px-4 py-6 sm:px-8 lg:px-16 lg:py-8">
+        <div className="flex min-w-0 flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
         </div>
       </SidebarInset>

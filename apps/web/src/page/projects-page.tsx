@@ -1,6 +1,8 @@
 import { NewProjectDialog } from "@/features/projects/components/new-project-dialog"
 import { ProjectsList } from "@/features/projects/components/projects-list"
 
+import { ProjectsSummary } from "@/features/projects/components/projects-summary"
+
 export function ProjectsPage() {
   return (
     <main className="min-w-0">
@@ -13,6 +15,7 @@ export function ProjectsPage() {
         </div>
         <NewProjectDialog />
       </div>
+      <ProjectsSummary />
       <ProjectsList emptyMessage="No projects yet." />
     </main>
   )
