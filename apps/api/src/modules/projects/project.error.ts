@@ -1,12 +1,14 @@
 import { ZodError } from "zod"
 
 export class ProjectError extends Error {
+  reason?: string
   status: 404 | 409 | 422
 
-  constructor(status: 404 | 409 | 422, message: string) {
+  constructor(status: 404 | 409 | 422, message: string, reason?: string) {
     super(message)
     this.name = "ProjectError"
     this.status = status
+    this.reason = reason
   }
 }
 
@@ -34,6 +36,7 @@ export async function withProjectErrors<T>(
         throw new ProjectError(
           409,
           "Cannot delete a project with dependent records.",
+          "PROJECT_HAS_DEPENDENCIES",
         )
       case "23514":
         // The database also checks a patched date against the unchanged date,

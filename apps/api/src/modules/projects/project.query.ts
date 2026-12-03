@@ -5,6 +5,11 @@ import { type DB, db, type Transaction } from "../../db"
 import { organizations } from "../../db/schemas/organization.schema"
 import { projects } from "../../db/schemas/project.schema"
 import { projectOrganizations } from "../../db/schemas/project-organization.schema"
+import { wells } from "../../db/schemas/well.schema"
+import {
+  wellboreGeometries,
+  wellboreGeometryPlanned,
+} from "../../db/schemas/wellbore.schema"
 import type { ProjectCreate, ProjectList, ProjectUpdate } from "./project.model"
 
 type ProjectRow = typeof projects.$inferSelect
@@ -165,6 +170,48 @@ export const projectQuery = {
     }
   },
 
+  async deletionCounts(id: string, tx: Transaction) {
+    const [wellCount] = await tx
+      .select({ total: count() })
+      .from(wells)
+      .where(eq(wells.project_id, id))
+    const [actual] = await tx
+      .select({ total: count() })
+      .from(wellboreGeometries)
+      .innerJoin(wells, eq(wells.id, wellboreGeometries.well_id))
+      .where(eq(wells.project_id, id))
+    const [planned] = await tx
+      .select({ total: count() })
+      .from(wellboreGeometryPlanned)
+      .innerJoin(wells, eq(wells.id, wellboreGeometryPlanned.well_id))
+      .where(eq(wells.project_id, id))
+    return {
+      wells: wellCount?.total ?? 0,
+      actualSections: actual?.total ?? 0,
+      plannedSections: planned?.total ?? 0,
+    }
+  },
+  async deleteAll(id: string, tx: Transaction) {
+    // Parent locks block new child inserts; order locks consistently with geometry writes.
+    const children = await tx
+      .select({ id: wells.id })
+      .from(wells)
+      .where(eq(wells.project_id, id))
+      .orderBy(asc(wells.id))
+      .for("update")
+    const ids = children.map((well) => well.id)
+    if (ids.length) {
+      await tx
+        .delete(wellboreGeometries)
+        .where(inArray(wellboreGeometries.well_id, ids))
+      await tx
+        .delete(wellboreGeometryPlanned)
+        .where(inArray(wellboreGeometryPlanned.well_id, ids))
+      await tx.delete(wells).where(inArray(wells.id, ids))
+    }
+    // Organization assignments cascade; shared organization records are retained.
+    await tx.delete(projects).where(eq(projects.id, id))
+  },
   async delete(id: string) {
     const [project] = await db
       .delete(projects)

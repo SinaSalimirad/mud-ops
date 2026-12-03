@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
-import { type Project, useDeleteProject } from "../data"
+import { type Project, ProjectDataError, useDeleteProject } from "../data"
 
 import { DeleteProjectDialog } from "./delete-project-dialog"
 
@@ -21,6 +21,7 @@ export function DeleteProjectsDialog({
   projects: Project[]
   onDeleted: (id: string) => void
 }) {
+  const [confirmDependencies, setConfirmDependencies] = useState(false)
   const [singleItem, setSingleItem] = useState<Project | null>(null)
   const [selection, setSelection] = useState<Project[] | null>(null)
   const [pending, setPending] = useState(false)
@@ -39,6 +40,7 @@ export function DeleteProjectsDialog({
           className="h-10 px-4 font-bold"
           onClick={() => {
             setError(undefined)
+            setConfirmDependencies(false)
             if (projects.length === 1) setSingleItem(projects[0])
             else setSelection([...projects])
           }}
@@ -51,6 +53,7 @@ export function DeleteProjectsDialog({
       {singleItem && (
         <DeleteProjectDialog
           project={singleItem}
+          confirmDependencies={confirmDependencies}
           open
           onOpenChange={(open) => {
             if (!open) setSingleItem(null)
@@ -69,7 +72,8 @@ export function DeleteProjectsDialog({
             <DialogTitle>Delete selected projects</DialogTitle>
             <DialogDescription>
               Permanently delete {selection?.length} selected project(s)? This
-              cannot be undone. Projects with related records cannot be deleted.
+              cannot be undone. Projects with related records require separate
+              confirmation by name.
             </DialogDescription>
           </DialogHeader>
           <ul className="max-h-40 overflow-y-auto px-4 text-sm">
@@ -116,6 +120,21 @@ export function DeleteProjectsDialog({
                     title: `${deleted} project(s) deleted`,
                   })
                 } catch (cause) {
+                  if (
+                    cause instanceof ProjectDataError &&
+                    cause.code === "PROJECT_HAS_DEPENDENCIES" &&
+                    remaining[0]
+                  ) {
+                    setSelection(null)
+                    setConfirmDependencies(true)
+                    setSingleItem(remaining[0])
+                    if (deleted)
+                      toast.add({
+                        type: "success",
+                        title: `${deleted} project(s) deleted. Confirm the next project separately.`,
+                      })
+                    return
+                  }
                   setSelection(remaining)
                   setError(
                     `${deleted ? `${deleted} project(s) deleted. ` : ""}${cause instanceof Error ? cause.message : "Unable to delete projects."}`,

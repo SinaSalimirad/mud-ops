@@ -97,6 +97,40 @@ export const projectService = {
     )
   },
 
+  deletionPreview(id: string) {
+    return withProjectErrors(() =>
+      db.transaction(
+        async (tx) => {
+          projectModel.params.parse({ id })
+          const project = await projectQuery.findById(id, tx)
+          if (!project) throw new ProjectError(404, "Project not found.")
+          return {
+            id: project.id,
+            name: project.name,
+            ...(await projectQuery.deletionCounts(id, tx)),
+          }
+        },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
+      ),
+    )
+  },
+  deleteAll(id: string, input: unknown) {
+    return withProjectErrors(() =>
+      db.transaction(async (tx) => {
+        projectModel.params.parse({ id })
+        const { confirmation } = projectModel.deleteAll.parse(input)
+        const project = await projectQuery.lock(id, tx)
+        if (!project) throw new ProjectError(404, "Project not found.")
+        if (confirmation !== project.name)
+          throw new ProjectError(
+            422,
+            "Type the exact project name to confirm deletion.",
+            "PROJECT_NAME_MISMATCH",
+          )
+        await projectQuery.deleteAll(id, tx)
+      }),
+    )
+  },
   async delete(id: string) {
     const project = await withProjectErrors(() => {
       const params = projectModel.params.parse({ id })

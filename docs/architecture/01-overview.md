@@ -35,7 +35,7 @@ React, TanStack Router, shadcn-style controls, Base UI and Animate UI.
 | Shared controls and overlays         | `apps/web/src/components/ui/`                 |
 | Status-color mapping                 | `apps/web/src/components/ui/status-badge.tsx` |
 | Project feature                      | `apps/web/src/features/projects/`             |
-| Wells directory and workspace        | `apps/web/src/features/wells/`               |
+| Wells directory and workspace        | `apps/web/src/features/wells/`                |
 
 ### Local choices
 

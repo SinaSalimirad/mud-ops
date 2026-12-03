@@ -174,12 +174,8 @@
           "name": "project_organizations_project_id_projects_id_fk",
           "tableFrom": "project_organizations",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -187,12 +183,8 @@
           "name": "project_organizations_organization_id_organizations_id_fk",
           "tableFrom": "project_organizations",
           "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -200,11 +192,7 @@
       "compositePrimaryKeys": {
         "project_organizations_project_id_organization_id_role_pk": {
           "name": "project_organizations_project_id_organization_id_role_pk",
-          "columns": [
-            "project_id",
-            "organization_id",
-            "role"
-          ]
+          "columns": ["project_id", "organization_id", "role"]
         }
       },
       "uniqueConstraints": {},
@@ -296,12 +284,8 @@
           "name": "wells_project_id_projects_id_fk",
           "tableFrom": "wells",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -311,10 +295,7 @@
         "wells_project_id_name_unique": {
           "name": "wells_project_id_name_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "project_id",
-            "name"
-          ]
+          "columns": ["project_id", "name"]
         }
       },
       "policies": {},
@@ -433,12 +414,8 @@
           "name": "wellbore_geometries_well_id_wells_id_fk",
           "tableFrom": "wellbore_geometries",
           "tableTo": "wells",
-          "columnsFrom": [
-            "well_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["well_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -552,12 +529,8 @@
           "name": "wellbore_geometry_planned_well_id_wells_id_fk",
           "tableFrom": "wellbore_geometry_planned",
           "tableTo": "wells",
-          "columnsFrom": [
-            "well_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["well_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -590,33 +563,17 @@
     "public.project_currency": {
       "name": "project_currency",
       "schema": "public",
-      "values": [
-        "USD",
-        "EUR",
-        "GBP",
-        "IRR",
-        "CNY",
-        "RUB"
-      ]
+      "values": ["USD", "EUR", "GBP", "IRR", "CNY", "RUB"]
     },
     "public.project_status": {
       "name": "project_status",
       "schema": "public",
-      "values": [
-        "active",
-        "on hold",
-        "dropped",
-        "plan",
-        "completed"
-      ]
+      "values": ["active", "on hold", "dropped", "plan", "completed"]
     },
     "public.project_organization_role": {
       "name": "project_organization_role",
       "schema": "public",
-      "values": [
-        "operator",
-        "contractor"
-      ]
+      "values": ["operator", "contractor"]
     },
     "public.designation": {
       "name": "designation",
@@ -641,39 +598,22 @@
     "public.rig_type": {
       "name": "rig_type",
       "schema": "public",
-      "values": [
-        "onshore",
-        "offshore"
-      ]
+      "values": ["onshore", "offshore"]
     },
     "public.well_status": {
       "name": "well_status",
       "schema": "public",
-      "values": [
-        "active",
-        "on hold",
-        "dropped",
-        "plan",
-        "completed"
-      ]
+      "values": ["active", "on hold", "dropped", "plan", "completed"]
     },
     "public.well_type": {
       "name": "well_type",
       "schema": "public",
-      "values": [
-        "vertical",
-        "directional"
-      ]
+      "values": ["vertical", "directional"]
     },
     "public.wellbore_section_type": {
       "name": "wellbore_section_type",
       "schema": "public",
-      "values": [
-        "Conductor",
-        "Casing",
-        "Liner",
-        "Open Hole"
-      ]
+      "values": ["Conductor", "Casing", "Liner", "Open Hole"]
     }
   },
   "schemas": {},

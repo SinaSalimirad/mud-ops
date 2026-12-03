@@ -20,6 +20,16 @@ const dateError = {
 }
 
 export const projectModel = {
+  deleteAll: z.strictObject({ confirmation: z.string().min(1).max(64) }),
+  deletionPreview: z.object({
+    data: z.object({
+      id: z.uuid(),
+      name: z.string(),
+      wells: z.number().int(),
+      actualSections: z.number().int(),
+      plannedSections: z.number().int(),
+    }),
+  }),
   response: z.object({ data: projectResponseSchema }),
   listResponse: z.object({
     data: z.array(projectResponseSchema),

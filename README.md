@@ -95,18 +95,38 @@ constraints and indexes. Apply it before opening the tab or running the seed.
 
 The API exposes these paths under `/api/wells/:id/wellbore`:
 
-| Method | Path | Behavior |
-| ------ | ---- | -------- |
-| GET | `/` | Well identity, actual geometry and planned sections |
-| POST | `/actual`, `/planned` | Create a section; returns 201 |
-| PUT | `/actual/:sectionId`, `/planned/:sectionId` | Replace section details |
-| DELETE | `/actual/:sectionId`, `/planned/:sectionId` | Delete section; returns its ID |
+| Method | Path                                        | Behavior                                            |
+| ------ | ------------------------------------------- | --------------------------------------------------- |
+| GET    | `/`                                         | Well identity, actual geometry and planned sections |
+| POST   | `/actual`, `/planned`                       | Create a section; returns 201                       |
+| PUT    | `/actual/:sectionId`, `/planned/:sectionId` | Replace section details                             |
+| DELETE | `/actual/:sectionId`, `/planned/:sectionId` | Delete section; returns its ID                      |
 
 Mutation bodies include `well_id`, which must match the URL. Updates/deletions
 also match the section's well ID. Missing wells/sections return 404, invalid
 geometry returns 422, and dependent records prevent deleting a well.
 
 Vite forwards `/api` to `http://127.0.0.1:5000` by default. Set `MUD_OPS_API_URL` for a different development API address. A deployed web host must forward `/api` requests to Elysia and provide the deployment's access controls. The repository has no authentication middleware.
+
+## Confirmed project deletion
+
+Ordinary `DELETE /api/projects/:id` still returns 409 with
+`code: PROJECT_HAS_DEPENDENCIES` when child records prevent deletion. The UI then
+shows a separate confirmation step, including the project name and the number of
+wells and actual/planned wellbore sections from
+`GET /api/projects/:id/deletion-preview`.
+
+To delete the project and its contents, the user must type its exact name.
+`POST /api/projects/:id/delete-all` accepts `{ "confirmation": "exact project name" }`
+and returns 204. The server verifies the current name while holding the project
+lock, locks the project's wells, and deletes their actual/planned sections, wells
+and the project in one transaction. Organization assignments are removed; shared
+organizations remain. Any failure rolls back the transaction. This endpoint uses
+the application's existing access model; name confirmation is an additional
+confirmation step, not authentication or authorization.
+
+Bulk deletion stops at a dependent project and requests this confirmation for
+that project individually; confirmation never applies to other selected projects.
 
 ## Well API
 

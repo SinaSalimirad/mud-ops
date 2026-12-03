@@ -10,6 +10,7 @@ import { api } from "@/lib/api"
 
 export type { Project } from "@mud-ops/schemas"
 export class ProjectDataError extends Error {
+  code?: string
   fieldErrors: Record<string, string[]>
   constructor(message: string, fieldErrors: Record<string, string[]> = {}) {
     super(message)
@@ -55,7 +56,15 @@ async function request<T>(
         typeof value.message === "string"
           ? value.message
           : "Unable to complete the project request."
-      throw new ProjectDataError(message)
+      const failure = new ProjectDataError(message)
+      if (
+        typeof value === "object" &&
+        value !== null &&
+        "code" in value &&
+        typeof value.code === "string"
+      )
+        failure.code = value.code
+      throw failure
     }
     if (data === null)
       throw new ProjectDataError("The Project API returned no data.")
@@ -178,8 +187,56 @@ export function useUpdateProject() {
   )
 }
 
+async function deleteRequest(
+  operation: () => Promise<{ error: { value: unknown } | null }>,
+) {
+  // Successful deletion returns 204 with no JSON body.
+  await request(async () => {
+    const { error } = await operation()
+    return { data: true, error }
+  })
+}
 export function useDeleteProject() {
   return useProjectMutation(async (id: string) => {
-    await request(() => api.api.projects({ id }).delete())
+    await deleteRequest(() => api.api.projects({ id }).delete())
+  })
+}
+
+export function useProjectDeletionPreview(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["projects", id, "deletion-preview"],
+    enabled,
+    retry: false,
+    queryFn: ({ signal }) =>
+      request(
+        () =>
+          api.api
+            .projects({ id })
+            ["deletion-preview"].get({ fetch: { signal } }),
+        signal,
+      ),
+  })
+}
+export function useDeleteProjectAll() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      confirmation,
+    }: {
+      id: string
+      confirmation: string
+    }) => {
+      await deleteRequest(() =>
+        api.api.projects({ id })["delete-all"].post({ confirmation }),
+      )
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["projects"] }),
+        client.invalidateQueries({ queryKey: ["wells"] }),
+      ])
+      client.removeQueries({ queryKey: ["wellbore"] })
+    },
   })
 }

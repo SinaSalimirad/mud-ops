@@ -7,7 +7,10 @@ export const projectRoutes = new Elysia({ prefix: "/api/projects" })
   .error({ PROJECT: ProjectError })
   .onError(({ code, error, status }) => {
     if (code === "PROJECT") {
-      return status(error.status, { message: error.message })
+      return status(error.status, {
+        message: error.message,
+        code: error.reason,
+      })
     }
     if (code === "UNKNOWN") {
       console.error("Project request failed", error)
@@ -41,6 +44,24 @@ export const projectRoutes = new Elysia({ prefix: "/api/projects" })
       body: projectModel.update,
       response: { 200: projectModel.response },
     },
+  )
+  .get(
+    "/:id/deletion-preview",
+    async ({ params }) => ({
+      data: await projectService.deletionPreview(params.id),
+    }),
+    {
+      params: projectModel.params,
+      response: { 200: projectModel.deletionPreview },
+    },
+  )
+  .post(
+    "/:id/delete-all",
+    async ({ params, body, status }) => {
+      await projectService.deleteAll(params.id, body)
+      return status(204, undefined)
+    },
+    { params: projectModel.params, body: projectModel.deleteAll },
   )
   .delete(
     "/:id",
