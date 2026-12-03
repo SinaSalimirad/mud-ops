@@ -1,5 +1,4 @@
 import {
-  BoxesIcon,
   ClipboardListIcon,
   DrillIcon,
   DropletsIcon,
@@ -16,7 +15,6 @@ export const wellModules = [
     label: "Daily Reports",
     icon: ClipboardListIcon,
   },
-  { path: "/wells/$wellId/inventory", label: "Inventory", icon: BoxesIcon },
   {
     path: "/wells/$wellId/drill-string",
     label: "Drill String & BHA",

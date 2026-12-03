@@ -293,9 +293,7 @@ export function EngineeringPlaceholder() {
     <section className="rounded-xl border bg-card p-6">
       <h2 className="font-semibold">{module?.label}</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        {module?.label === "Inventory"
-          ? "Well-scoped inventory is not yet implemented. The standalone Inventory page contains sample records only."
-          : "This module is not yet implemented."}
+        This module is not yet implemented.
       </p>
     </section>
   )

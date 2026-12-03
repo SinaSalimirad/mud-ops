@@ -35,7 +35,7 @@ React, TanStack Router, shadcn-style controls, Base UI and Animate UI.
 | Shared controls and overlays         | `apps/web/src/components/ui/`                 |
 | Status-color mapping                 | `apps/web/src/components/ui/status-badge.tsx` |
 | Project feature                      | `apps/web/src/features/projects/`             |
-| Inventory page                       | `apps/web/src/page/inventory-page.tsx`        |
+| Wells directory and workspace        | `apps/web/src/features/wells/`               |
 
 ### Local choices
 
@@ -55,8 +55,8 @@ React, TanStack Router, shadcn-style controls, Base UI and Animate UI.
   slate and completed to indigo. This domain mapping is not part of the portable contract.
 - Dates use the shadcn Calendar/React DayPicker pattern with a Base UI Popover.
   Storage is date-only YYYY-MM-DD, independent of UTC conversion.
-- Inventory currently keeps its sample stock data and filters. The reference's
-  report-specific inventory workflow and printed reports are not implemented here.
+- Inventory UI and its navigation/routes have been removed. Database schemas for
+  future inventory work are retained.
 
 ### Verification scope
 
@@ -68,9 +68,10 @@ other projects.
 
 ### Current data mode
 
-Projects and organization options use the Elysia API and PostgreSQL. Inventory
-continues to use local sample records. See the repository README for API contracts,
-transaction behavior, migration safeguards and the integration-test command.
+Projects, organization options, wells and wellbore geometry use the Elysia API
+and PostgreSQL. The development seed supplies persistent demo projects, wells and
+actual/planned geometry. See the repository README for API contracts,
+transaction behavior, migration safeguards and the seed command.
 
 ### Organization selection
 
@@ -142,7 +143,7 @@ array when the user explicitly clears a role.
   shared well validation schema and constants. Project names/options come from
   `useProjectOptions`; Wells requests use Eden and React Query.
 - `/wells/:wellId` is the Overview. Nested routes are `wellbore`, `daily-reports`,
-  `inventory`, `drill-string`, `mud-properties`, `mud-pumps` and `solid-control`.
+  `drill-string`, `mud-properties`, `mud-pumps` and `solid-control`.
   A shared parent owns the well header, context and switcher. The URL is the
   selected-well source; query keys include its ID. Tabs and Overview module links
   share `features/wells/modules.ts`. Switching wells retains the active route.
@@ -156,15 +157,14 @@ array when the user explicitly clears a role.
   directory; large datasets need server search/sorting/aggregate endpoints.
 - Wellbore lazily reuses the existing tables, validation, inspector, section
   forms and Three.js viewer. Geometry queries/mutations use the active well ID
-  and the shared API origin. Geometry routes are not registered by the current
-  backend, so live geometry reports unavailability; no demo fallback is shown in
-  the well workspace. The renderer itself was not rewritten.
-- Other engineering tabs are explicit placeholders. Existing standalone Inventory
-  retains its sample data; it is not presented as a selected well's real stock.
-  Its well-scoped API and other engineering implementations remain future work.
+  and the shared API origin. The registered Wellbore API persists actual/planned
+  sections and constrains every mutation to the well in the URL. The renderer,
+  standalone implementation and sample data are preserved. Inventory UI is removed;
+  the remaining engineering tabs are explicit placeholders.
 - Optional designation can be left unspecified when creating a well, but the
   current PATCH contract cannot clear a persisted designation. Edit therefore
   offers valid replacement values only for an existing designation.
-- No database changes or test files were introduced. Browser verification was
-  unavailable in the implementation environment; typecheck, lint and build are
-  the available checks for this change.
+- Migration 0006 registers the wellbore tables. `bun run seed` adds two projects,
+  three wells and 15 actual/15 planned sections using stable IDs without replacing
+  existing records. Test files and their execution command have been removed.
+  Browser verification remains unavailable.

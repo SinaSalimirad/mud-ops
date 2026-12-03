@@ -48,17 +48,13 @@ export function ScopedWellboreWorkspace() {
   const { well } = useActiveWell()
   const workspace = useWellboreData(well.id)
   if (workspace.isPending) return <WorkspaceSkeleton />
-  if (
-    !workspace.data ||
-    workspace.isError ||
-    workspace.data.well.id !== well.id
-  )
+  if (!workspace.data || workspace.data.well.id !== well.id)
     return (
       <section className="rounded-xl border bg-card p-5" role="alert">
         <h2 className="font-semibold">Wellbore data unavailable</h2>
         <p className="my-3 text-sm text-muted-foreground">
-          The well-scoped geometry API is not yet implemented. No sample
-          geometry is shown here.
+          {workspace.error?.message ??
+            "Geometry could not be loaded for this well."}
         </p>
         <Button variant="outline" onClick={() => void workspace.refetch()}>
           Retry
@@ -71,6 +67,9 @@ export function ScopedWellboreWorkspace() {
       data={workspace.data}
       readOnly={false}
       wellControl={null}
+      refreshError={
+        workspace.isRefetchError ? workspace.error.message : undefined
+      }
       onRetry={() => void workspace.refetch()}
     />
   )

@@ -17,7 +17,6 @@ import {
   WellsDirectory,
 } from "@/features/wells/components/wells-directory"
 import { WorkspaceLayout } from "@/layout/workspace-layout"
-import { InventoryPage } from "@/page/inventory-page"
 import { NotFoundPage } from "@/page/not-found-page"
 import { ProjectsPage } from "@/page/projects-page"
 
@@ -39,13 +38,6 @@ const projectsRoute = createRoute({
   path: "/projects",
   component: ProjectsPage,
   staticData: { breadcrumb: "Project" },
-})
-
-const inventoryRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/inventory",
-  component: InventoryPage,
-  staticData: { breadcrumb: "Inventory" },
 })
 
 const wellboreRoute = createRoute({
@@ -110,12 +102,6 @@ const dailyReportsRoute = createRoute({
   component: EngineeringPlaceholder,
   staticData: { breadcrumb: "Daily Reports" },
 })
-const wellInventoryRoute = createRoute({
-  getParentRoute: () => wellRoute,
-  path: "inventory",
-  component: EngineeringPlaceholder,
-  staticData: { breadcrumb: "Inventory" },
-})
 const drillStringRoute = createRoute({
   getParentRoute: () => wellRoute,
   path: "drill-string",
@@ -148,7 +134,6 @@ export const router = createRouter({
       overviewRoute,
       scopedWellboreRoute,
       dailyReportsRoute,
-      wellInventoryRoute,
       drillStringRoute,
       mudPropertiesRoute,
       mudPumpsRoute,
@@ -156,7 +141,6 @@ export const router = createRouter({
     ]),
     indexRoute,
     projectsRoute,
-    inventoryRoute,
     wellboreRoute,
   ]),
 })

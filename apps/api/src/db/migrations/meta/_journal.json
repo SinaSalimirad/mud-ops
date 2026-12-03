@@ -43,6 +43,13 @@
       "when": 1796276815069,
       "tag": "0005_flowery_catseye",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796306237172,
+      "tag": "0006_milky_imperial_guard",
+      "breakpoints": true
     }
   ]
 }

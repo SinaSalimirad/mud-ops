@@ -15,7 +15,7 @@ bun run dev
 
 `bun run dev:web` starts only the web app. Vite prints its local URL when it starts.
 
-The web app uses browser routes such as `/projects` and `/inventory`. When deploying `apps/web/dist`, configure the host to serve `index.html` for direct requests to app routes.
+The web app uses browser routes such as `/projects` and `/wells`. When deploying `apps/web/dist`, configure the host to serve `index.html` for direct requests to app routes.
 
 ## Structure
 
@@ -64,16 +64,47 @@ bun run build
 
 Install dependencies from the root and commit the root `bun.lock` with dependency changes. Dependency directories, build output, and local environment files are ignored by Git.
 
-## Demo data mode
+## Local data and seed
 
-Run `bun run dev:web` for the demo flows. Project listing, pagination,
-creation, editing and deletion use fictional local
-records; reloading the page restores the demo dataset. Inventory also uses sample
-data. No backend or database configuration is required for these frontend flows.
+Projects, organization options, wells and wellbore geometry use the Elysia API
+and PostgreSQL. Inventory UI has been removed. Configure `apps/api/.env` from its
+example, then run from the repository root:
+
+```sh
+docker compose up -d postgres
+bun run migrate
+bun run seed
+bun run dev
+```
+
+The development seed inserts two clearly named demo projects, three wells,
+15 actual geometry sections and 15 planned sections. Stable UUIDs make repeat
+runs skip existing records, preserving user edits; the whole seed is transactional.
+Seeding is disabled when `NODE_ENV=production`. It never truncates tables.
 
 ## Wellbore workspace
 
-The Wellbore page uses the Elysia API and an existing PostgreSQL database with the project, well, and wellbore tables applied. Configure `apps/api/.env` from its example, point `DATABASE_URL` to that database, and start both apps with `bun run dev`. Select an existing well to manage its geometry. A separate read-only sample is available when live data cannot be loaded or the database has no wells.
+Open a well from `/wells` and select its **Wellbore** tab. The existing geometry
+tables, validation, inspector, section forms and interactive Three.js cutaway use
+that well's persisted actual and planned sections. Switching wells loads the new
+well's geometry. The standalone Wellbore implementation and sample data remain in
+the source; the old `/wellbore` URL redirects to `/wells`.
+
+Migration `0006_milky_imperial_guard.sql` creates the actual/planned geometry tables,
+constraints and indexes. Apply it before opening the tab or running the seed.
+
+The API exposes these paths under `/api/wells/:id/wellbore`:
+
+| Method | Path | Behavior |
+| ------ | ---- | -------- |
+| GET | `/` | Well identity, actual geometry and planned sections |
+| POST | `/actual`, `/planned` | Create a section; returns 201 |
+| PUT | `/actual/:sectionId`, `/planned/:sectionId` | Replace section details |
+| DELETE | `/actual/:sectionId`, `/planned/:sectionId` | Delete section; returns its ID |
+
+Mutation bodies include `well_id`, which must match the URL. Updates/deletions
+also match the section's well ID. Missing wells/sections return 404, invalid
+geometry returns 422, and dependent records prevent deleting a well.
 
 Vite forwards `/api` to `http://127.0.0.1:5000` by default. Set `MUD_OPS_API_URL` for a different development API address. A deployed web host must forward `/api` requests to Elysia and provide the deployment's access controls. The repository has no authentication middleware.
 
