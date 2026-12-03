@@ -6,8 +6,25 @@ import { XIcon } from "lucide-react"
 import type * as React from "react"
 import { Button } from "@/components/ui/button"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
+  return (
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      {...props}
+      disablePointerDismissal
+      onOpenChange={(open, details) => {
+        // Dismiss through explicit controls, preserving entered form values.
+        if (
+          !open &&
+          (details.reason === "outside-press" || details.reason === "focus-out")
+        ) {
+          details.cancel()
+          return
+        }
+        onOpenChange?.(open, details)
+      }}
+    />
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -31,8 +48,8 @@ function DialogContent({
         className="fixed inset-0 z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs"
       />
       {/* The popup is animated with transforms, so we center it with a flex wrapper
-          instead of translate classes. The wrapper ignores clicks so the backdrop still
-          closes the dialog. */}
+          instead of translate classes. The wrapper ignores clicks so only the popup
+          receives pointer interactions. */}
       <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
         <DialogPrimitive.Popup
           data-slot="dialog-content"
