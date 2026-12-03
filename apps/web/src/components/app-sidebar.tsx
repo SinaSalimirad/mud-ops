@@ -1,6 +1,6 @@
 "use client"
 
-import { Box, DrillIcon, Folder, MessageSquareIcon } from "lucide-react"
+import { Box, DrillIcon, Folder } from "lucide-react"
 import type * as React from "react"
 import { NavProjects } from "@/components/nav-projects"
 import { NavUser } from "@/components/nav-user"
@@ -10,7 +10,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
@@ -34,8 +33,8 @@ const data = {
       icon: <Box />,
     },
     {
-      name: "Wellbore",
-      url: "/wellbore",
+      name: "Wells",
+      url: "/wells",
       icon: <DrillIcon />,
     },
   ] as const,
@@ -49,12 +48,6 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Feedback" aria-label="Feedback">
-              <MessageSquareIcon />
-              <span>Feedback</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <SettingsDialog />
           </SidebarMenuItem>

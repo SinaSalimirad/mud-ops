@@ -134,3 +134,37 @@ array when the user explicitly clears a role.
   lock/read, merge and validate the complete geometry before writing. Geometry
   response validators use `z.object()` and existing business refinements so
   read-only metadata does not become an unknown-field mutation error in the UI.
+
+### Wells directory and workspace
+
+- `/wells` uses the existing TanStack table, table primitives, status badges and
+  project pagination controls. Create/edit use one centered Dialog form and the
+  shared well validation schema and constants. Project names/options come from
+  `useProjectOptions`; Wells requests use Eden and React Query.
+- `/wells/:wellId` is the Overview. Nested routes are `wellbore`, `daily-reports`,
+  `inventory`, `drill-string`, `mud-properties`, `mud-pumps` and `solid-control`.
+  A shared parent owns the well header, context and switcher. The URL is the
+  selected-well source; query keys include its ID. Tabs and Overview module links
+  share `features/wells/modules.ts`. Switching wells retains the active route.
+- Directory filters, sorting, page size and page live in URL search parameters.
+  The directory uses Projects table styling with summary cards and a filter toolbar.
+  Workspace links carry the validated directory state for
+  All wells navigation, including after a refresh. No global selected-well store
+  was added. The legacy `/wellbore` entry redirects to the Wells directory.
+- Wells API supports paginated CRUD, but no text search, sorting or aggregates. The frontend loads all pages before applying local
+  search, filtering, sorting, pagination and totals. This is appropriate for the current small
+  directory; large datasets need server search/sorting/aggregate endpoints.
+- Wellbore lazily reuses the existing tables, validation, inspector, section
+  forms and Three.js viewer. Geometry queries/mutations use the active well ID
+  and the shared API origin. Geometry routes are not registered by the current
+  backend, so live geometry reports unavailability; no demo fallback is shown in
+  the well workspace. The renderer itself was not rewritten.
+- Other engineering tabs are explicit placeholders. Existing standalone Inventory
+  retains its sample data; it is not presented as a selected well's real stock.
+  Its well-scoped API and other engineering implementations remain future work.
+- Optional designation can be left unspecified when creating a well, but the
+  current PATCH contract cannot clear a persisted designation. Edit therefore
+  offers valid replacement values only for an existing designation.
+- No database changes or test files were introduced. Browser verification was
+  unavailable in the implementation environment; typecheck, lint and build are
+  the available checks for this change.

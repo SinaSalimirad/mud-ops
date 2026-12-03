@@ -21,6 +21,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
+import { useActiveWell } from "@/features/wells/components/well-workspace"
 import { demoWellbore } from "../data"
 import { measurementText } from "../measurements"
 import {
@@ -42,6 +43,38 @@ const WellboreViewer3D = lazy(() => import("../viewer-3d/wellbore-viewer-3d"))
 type WorkspaceTab = SectionKind | "validation"
 const tabClassName =
   "min-w-0 flex-auto whitespace-normal px-1 text-center text-xs leading-tight sm:whitespace-nowrap sm:text-sm"
+
+export function ScopedWellboreWorkspace() {
+  const { well } = useActiveWell()
+  const workspace = useWellboreData(well.id)
+  if (workspace.isPending) return <WorkspaceSkeleton />
+  if (
+    !workspace.data ||
+    workspace.isError ||
+    workspace.data.well.id !== well.id
+  )
+    return (
+      <section className="rounded-xl border bg-card p-5" role="alert">
+        <h2 className="font-semibold">Wellbore data unavailable</h2>
+        <p className="my-3 text-sm text-muted-foreground">
+          The well-scoped geometry API is not yet implemented. No sample
+          geometry is shown here.
+        </p>
+        <Button variant="outline" onClick={() => void workspace.refetch()}>
+          Retry
+        </Button>
+      </section>
+    )
+  return (
+    <Workspace
+      key={well.id}
+      data={workspace.data}
+      readOnly={false}
+      wellControl={null}
+      onRetry={() => void workspace.refetch()}
+    />
+  )
+}
 
 export function WellboreWorkspace() {
   const [selectedWellId, setSelectedWellId] = useState<string>()
@@ -457,7 +490,7 @@ function WorkspaceHeader({ controls }: { controls?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="text-3xl font-bold">Wellbore</h1>
+        <h2 className="text-lg font-semibold">Wellbore</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Manage wellbore geometry and planned sections.
         </p>

@@ -1,8 +1,4 @@
-import {
-  type OrganizationUpdate,
-  organizationCreateSchema,
-  organizationUpdateSchema,
-} from "@mud-ops/schemas"
+import { organizationCreateSchema } from "@mud-ops/schemas"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 
@@ -71,48 +67,5 @@ export function useCreateOrganization() {
         client.invalidateQueries({ queryKey: ["projects"] }),
       ])
     },
-  })
-}
-
-// Organization details are read through joins, so renames/avatar edits refresh
-// both the directory and every project query (including project options).
-export function useUpdateOrganization() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationKey: ["organizations", "update"],
-    mutationFn: async ({
-      id,
-      body,
-    }: {
-      id: string
-      body: OrganizationUpdate
-    }) => {
-      const result = await api.api
-        .organizations({ id })
-        .patch(organizationUpdateSchema.parse(body))
-      if (result.error) throw new Error(message(result.error.value))
-      return result.data.data
-    },
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: ["organizations"] }),
-        client.invalidateQueries({ queryKey: ["projects"] }),
-      ]),
-  })
-}
-
-export function useDeleteOrganization() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationKey: ["organizations", "delete"],
-    mutationFn: async (id: string) => {
-      const result = await api.api.organizations({ id }).delete()
-      if (result.error) throw new Error(message(result.error.value))
-    },
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: ["organizations"] }),
-        client.invalidateQueries({ queryKey: ["projects"] }),
-      ]),
   })
 }

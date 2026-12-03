@@ -1,0 +1,259 @@
+import { LIFECYCLE_STATUSES } from "@mud-ops/constants"
+import { useNavigate, useSearch } from "@tanstack/react-router"
+import { PlusIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
+import { ProjectsPagination } from "@/features/projects/components/projects-pagination"
+import { useProjectOptions } from "@/features/projects/data"
+import { useWells, type Well } from "../data"
+import { DeleteWellDialog } from "./delete-well-dialog"
+import { Choice, choices, WellFormDialog } from "./well-form-dialog"
+import { WellsTable } from "./wells-table"
+
+export type DirectorySearch = {
+  q: string
+  project: string
+  status: string
+  sort: "name" | "newest"
+  page: number
+  pageSize: number
+}
+export function directorySearch(
+  input: Record<string, unknown>,
+): DirectorySearch {
+  return {
+    q: typeof input.q === "string" ? input.q : "",
+    project: typeof input.project === "string" ? input.project : "all",
+    status: typeof input.status === "string" ? input.status : "all",
+    sort: input.sort === "name" ? "name" : "newest",
+    page: Number.isFinite(Number(input.page))
+      ? Math.min(1_000_000, Math.max(1, Math.floor(Number(input.page) || 1)))
+      : 1,
+    pageSize: [10, 20, 30, 40, 50].includes(Number(input.pageSize))
+      ? Number(input.pageSize)
+      : 10,
+  }
+}
+export function WellsDirectory() {
+  const search = useSearch({ from: "/wells" })
+  const navigate = useNavigate()
+  const wells = useWells()
+  const projects = useProjectOptions()
+  const [editor, setEditor] = useState<Well | "new" | null>(null)
+  const [deletingWell, setDeletingWell] = useState<Well | null>(null)
+  const update = (patch: Partial<DirectorySearch>) =>
+    void navigate({
+      to: "/wells",
+      search: { ...search, page: 1, ...patch },
+      replace: true,
+    })
+  const names = new Map(
+    projects.data?.map((project) => [project.id, project.name]),
+  )
+  const clear = () => update({ q: "", project: "all", status: "all" })
+  const filtered = Boolean(
+    search.q || search.project !== "all" || search.status !== "all",
+  )
+  const rows = (wells.data ?? [])
+    .filter(
+      (well) =>
+        (search.project === "all" || well.project_id === search.project) &&
+        (search.status === "all" || well.status === search.status) &&
+        [well.name, well.rig_name, names.get(well.project_id)].some((value) =>
+          value?.toLowerCase().includes(search.q.toLowerCase()),
+        ),
+    )
+    .sort((a, b) =>
+      search.sort === "name"
+        ? a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+        : b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
+    )
+  const metrics = [
+    ["Total wells", wells.data?.length],
+    ["Active", wells.data?.filter((well) => well.status === "active").length],
+    ["Planned", wells.data?.filter((well) => well.status === "plan").length],
+    [
+      "Completed",
+      wells.data?.filter((well) => well.status === "completed").length,
+    ],
+  ] as const
+  const page = Math.min(
+    search.page,
+    Math.max(1, Math.ceil(rows.length / search.pageSize)),
+  )
+  useEffect(() => {
+    if (wells.data && page !== search.page)
+      void navigate({
+        to: "/wells",
+        search: { ...search, page },
+        replace: true,
+      })
+  }, [wells.data, page, search, navigate])
+  const open = (well: Well) =>
+    void navigate({
+      to: "/wells/$wellId",
+      params: { wellId: well.id },
+      search: { directory: search },
+    })
+  return (
+    <main className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Wells</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage your wells and track their details across projects.
+          </p>
+        </div>
+        <Button
+          className="h-10 px-4 font-medium"
+          onClick={() => setEditor("new")}
+        >
+          <PlusIcon data-icon="inline-start" />
+          New well
+        </Button>
+      </div>
+      <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {metrics.map(([name, value]) => (
+          <div
+            key={name}
+            className="min-w-0 rounded-xl border border-border bg-card px-4 py-4"
+          >
+            <dt className="text-xs text-muted-foreground">{name}</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums">
+              {wells.isPending ? (
+                <Skeleton className="h-7 w-10" />
+              ) : (
+                (value ?? "—")
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div
+        aria-busy={wells.isFetching}
+        className="mt-6 rounded-xl border border-border bg-card px-3 py-5"
+      >
+        <div className="mb-5 flex flex-wrap items-center gap-2 px-2">
+          <Input
+            aria-label="Search wells"
+            placeholder="Search wells or rigs…"
+            type="search"
+            value={search.q}
+            className="w-full sm:w-64"
+            onChange={(event) => update({ q: event.target.value })}
+          />
+          <div className="w-full sm:w-48">
+            <Choice
+              name="Filter by project"
+              value={search.project}
+              disabled={!projects.data}
+              options={[
+                { value: "all", label: "All projects" },
+                ...(projects.data ?? []).map((project) => ({
+                  value: project.id,
+                  label: project.name,
+                })),
+              ]}
+              onChange={(project) => update({ project })}
+            />
+          </div>
+          <div className="w-full sm:w-40">
+            <Choice
+              name="Filter by status"
+              value={search.status}
+              options={[
+                { value: "all", label: "All statuses" },
+                ...choices(LIFECYCLE_STATUSES),
+              ]}
+              onChange={(status) => update({ status })}
+            />
+          </div>
+          <div className="w-full sm:w-44">
+            <Choice
+              name="Sort wells"
+              value={search.sort}
+              options={[
+                { value: "newest", label: "Newest first" },
+                { value: "name", label: "Well name A–Z" },
+              ]}
+              onChange={(sort) =>
+                update({ sort: sort === "name" ? "name" : "newest" })
+              }
+            />
+          </div>
+          {filtered && (
+            <Button variant="ghost" className="h-9 px-3" onClick={clear}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+        {(wells.isError || projects.isError) && (
+          <div
+            role="alert"
+            className="mb-4 flex flex-wrap items-center gap-3 text-sm text-danger-fg"
+          >
+            <p>
+              {wells.error?.message ?? "Project names could not be loaded."}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void wells.refetch()
+                void projects.refetch()
+              }}
+            >
+              Retry
+            </Button>
+          </div>
+        )}
+        {!wells.isError && (
+          <>
+            <WellsTable
+              key={`${page}-${search.pageSize}-${search.q}-${search.project}-${search.status}-${search.sort}`}
+              data={rows.slice(
+                (page - 1) * search.pageSize,
+                page * search.pageSize,
+              )}
+              loading={wells.isPending}
+              names={names}
+              onOpen={open}
+              onEdit={setEditor}
+              onDelete={setDeletingWell}
+              directory={search}
+              empty={
+                filtered ? "No wells match your filters." : "No wells yet."
+              }
+            />
+            {!wells.isPending && (
+              <ProjectsPagination
+                itemLabel="well(s)"
+                total={rows.length}
+                page={page}
+                pageSize={search.pageSize}
+                onPageChange={(page) => update({ page })}
+                onPageSizeChange={(pageSize) => update({ pageSize })}
+              />
+            )}
+          </>
+        )}
+      </div>
+      {deletingWell && (
+        <DeleteWellDialog
+          well={deletingWell}
+          open
+          onOpenChange={(open) => {
+            if (!open) setDeletingWell(null)
+          }}
+        />
+      )}
+      {editor && (
+        <WellFormDialog
+          well={editor === "new" ? undefined : editor}
+          onClose={() => setEditor(null)}
+        />
+      )}
+    </main>
+  )
+}

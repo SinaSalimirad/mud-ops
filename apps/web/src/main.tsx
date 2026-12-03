@@ -3,7 +3,6 @@ import { RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { Toaster } from "@/components/ui/toast"
-import { ProjectFilterProvider } from "@/features/projects/project-filter"
 
 import "./index.css"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
@@ -21,13 +20,11 @@ createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <ProjectFilterProvider>
-          <Toaster>
-            <TooltipProvider>
-              <RouterProvider router={router} />
-            </TooltipProvider>
-          </Toaster>
-        </ProjectFilterProvider>
+        <Toaster>
+          <TooltipProvider>
+            <RouterProvider router={router} />
+          </TooltipProvider>
+        </Toaster>
       </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,

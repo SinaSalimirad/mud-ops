@@ -3,6 +3,8 @@ import type {
   WellboreGeometryPlannedCreate,
 } from "@mud-ops/schemas"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useWells as useWellDirectory } from "@/features/wells/data"
+import { apiUrl } from "@/lib/api"
 
 export type Well = { id: string; name: string }
 export type ActualSection = Required<WellboreGeometryCreate> & { id: string }
@@ -53,15 +55,11 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 const workspaceKey = (wellId: string | null) => ["wellbore", wellId] as const
 const workspacePath = (wellId: string) =>
-  `/api/wells/${encodeURIComponent(wellId)}/wellbore`
+  `${apiUrl}/api/wells/${encodeURIComponent(wellId)}/wellbore`
 
+// Share the canonical paginated well directory with the workspace shell.
 export function useWells() {
-  return useQuery({
-    queryKey: ["wellbore-wells"],
-    queryFn: ({ signal }) => request<Well[]>("/api/wells", { signal }),
-    retry: false,
-    staleTime: 30_000,
-  })
+  return useWellDirectory()
 }
 
 export function useWellboreData(wellId: string | null) {

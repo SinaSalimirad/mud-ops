@@ -1,9 +1,8 @@
-import { useProjects } from "../data"
-
-;("use client")
+"use client"
 
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { useProjects } from "../data"
 import { ProjectsPagination } from "./projects-pagination"
 import { ProjectsTable } from "./projects-table"
 
@@ -26,7 +25,7 @@ export function ProjectsList({ emptyMessage }: { emptyMessage: string }) {
   return (
     <div
       aria-busy={projects.isFetching}
-      className="mt-6 rounded-xl bg-card px-3 py-5"
+      className="mt-6 rounded-xl border border-border bg-card px-3 py-5"
     >
       {projects.isPending && (
         // The status is for screen readers; sighted users see the placeholder rows.

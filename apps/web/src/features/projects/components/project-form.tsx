@@ -66,7 +66,7 @@ export function ProjectForm({
       name: "field",
       label: "Field name",
       type: "text",
-      placeholder: "e.g. South Pars",
+      placeholder: "Optional · e.g. South Pars",
     },
     {
       name: "operators",
@@ -171,7 +171,9 @@ export function ProjectForm({
                 invalid={Boolean(errors[name])}
                 describedBy={errors[name] ? `${id}-${name}-error` : undefined}
                 placeholder={
-                  name === "startDate" ? "Select start date" : "Select end date"
+                  name === "startDate"
+                    ? "Select start date (optional)"
+                    : "Select end date (optional)"
                 }
               />
             ) : (
@@ -233,7 +235,7 @@ export function ProjectForm({
                 className="w-full capitalize"
                 aria-invalid={Boolean(errors[name])}
               >
-                <SelectValue />
+                <SelectValue placeholder="Optional" />
               </SelectTrigger>
               <SelectContent>
                 {options.map((option) => (

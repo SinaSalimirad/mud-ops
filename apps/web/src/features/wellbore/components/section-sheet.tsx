@@ -170,6 +170,9 @@ export function SectionSheet({
           value={options?.disabled ? "" : (values[key] ?? "")}
           onChange={(event) => setField(key, event.target.value)}
           required={!options?.optional}
+          placeholder={
+            options?.optional && !options.disabled ? "Optional" : undefined
+          }
           disabled={options?.disabled}
           maxLength={options?.text ? 32 : undefined}
           aria-invalid={Boolean(error) && !options?.disabled}

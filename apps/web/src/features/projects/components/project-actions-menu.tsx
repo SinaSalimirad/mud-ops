@@ -1,11 +1,6 @@
 "use client"
 
-import {
-  CheckIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,9 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { toast } from "@/components/ui/toast"
 import type { Project } from "../data"
-import { useProjectFilter } from "../project-filter"
 import { DeleteProjectDialog } from "./delete-project-dialog"
 import { EditProjectDialog } from "./edit-project-dialog"
 
@@ -27,7 +20,6 @@ import { EditProjectDialog } from "./edit-project-dialog"
 type OpenDialog = "edit" | "delete" | null
 
 export function ProjectActionsMenu({ project }: { project: Project }) {
-  const { projectId, setProjectId } = useProjectFilter()
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null)
 
   return (
@@ -51,21 +43,6 @@ export function ProjectActionsMenu({ project }: { project: Project }) {
           <DropdownMenuGroup>
             <DropdownMenuLabel>Project actions</DropdownMenuLabel>
           </DropdownMenuGroup>
-
-          <DropdownMenuItem
-            className="px-2 py-2"
-            disabled={projectId === project.id}
-            onClick={() => {
-              setProjectId(project.id)
-              toast.add({
-                type: "success",
-                title: `${project.name} is now the current project`,
-              })
-            }}
-          >
-            <CheckIcon />
-            Set as current
-          </DropdownMenuItem>
 
           <DropdownMenuItem
             className="px-2 py-2"

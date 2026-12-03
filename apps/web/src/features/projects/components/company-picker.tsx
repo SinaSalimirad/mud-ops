@@ -75,7 +75,7 @@ export function CompanyPicker({
           type="button"
           variant="outline"
           size="sm"
-          className="w-44 max-w-full"
+          className="max-w-full"
           disabled={busy}
           aria-invalid={invalid}
           aria-describedby={describedBy}
@@ -83,7 +83,7 @@ export function CompanyPicker({
       }
     >
       <PlusIcon />
-      {`${selected.length ? "Add" : "Find"} ${name}`}
+      {selected.length ? `Add ${name}` : `Find ${name} (optional)`}
     </PopoverTrigger>
   )
   return (
