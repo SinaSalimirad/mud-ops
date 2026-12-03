@@ -34,7 +34,7 @@ function fieldErrors(error: {
 function validateDates(value: ProjectCreate) {
   if (value.startDate && value.endDate && value.endDate < value.startDate) {
     throw new ProjectDataError("Check the project dates.", {
-      endDate: ["End date must be on or after start date."],
+      endDate: ["Finish date must be on or after start date."],
     })
   }
 }
@@ -73,15 +73,6 @@ async function request<T>(
     if (signal?.aborted || error instanceof ProjectDataError) throw error
     throw new ProjectDataError("Could not reach the Project API.")
   }
-}
-
-export function useProjects(query: { page: number; pageSize: number }) {
-  return useQuery({
-    queryKey: ["projects", query],
-    queryFn: ({ signal }) =>
-      request(() => api.api.projects.get({ query, fetch: { signal } }), signal),
-    retry: false,
-  })
 }
 
 export function useProjectOptions() {

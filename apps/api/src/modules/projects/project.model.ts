@@ -15,7 +15,7 @@ function datesInOrder(value: {
 }
 
 const dateError = {
-  message: "End date must be on or after start date.",
+  message: "Finish date must be on or after start date.",
   path: ["endDate"],
 }
 

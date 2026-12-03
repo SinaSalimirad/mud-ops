@@ -41,7 +41,10 @@ export async function withProjectErrors<T>(
       case "23514":
         // The database also checks a patched date against the unchanged date,
         // atomically, without a read/write race or overwriting omitted fields.
-        throw new ProjectError(422, "End date must be on or after start date.")
+        throw new ProjectError(
+          422,
+          "Finish date must be on or after start date.",
+        )
       default:
         throw error
     }

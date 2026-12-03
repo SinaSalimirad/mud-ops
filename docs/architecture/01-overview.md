@@ -51,8 +51,9 @@ React, TanStack Router, shadcn-style controls, Base UI and Animate UI.
   primary actions use the theme-aware foreground pair.
 - Project forms use the current schema: name, field, optional operator/contractor,
   status, currency and optional dates. Operator/contractor selections use organization UUID arrays.
-- Status pills map active to emerald, planned to sky, on hold to amber, suspended to
-  slate and completed to indigo. This domain mapping is not part of the portable contract.
+- Status pills use theme pairs: active is green (success), planned gray (neutral),
+  on hold yellow (warning), suspended red (danger), and completed blue (info).
+  This domain mapping is not part of the portable contract.
 - Dates use the shadcn Calendar/React DayPicker pattern with a Base UI Popover.
   Storage is date-only YYYY-MM-DD, independent of UTC conversion.
 - Inventory UI and its navigation/routes have been removed. Database schemas for

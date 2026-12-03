@@ -14,6 +14,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { projectsSearch } from "@/features/projects/projects-search"
 
 export function WorkspaceLayout() {
   const breadcrumb = useMatches({
@@ -21,6 +22,7 @@ export function WorkspaceLayout() {
   })
   const { "aria-current": _currentPage, ...workspaceLink } = useLinkProps({
     to: "/projects",
+    search: projectsSearch({}),
   })
 
   return (

@@ -6,6 +6,7 @@ import {
   stripSearchParams,
 } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
+import { projectsSearch } from "@/features/projects/projects-search"
 import {
   EngineeringPlaceholder,
   WellOverview,
@@ -29,7 +30,11 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/projects", replace: true })
+    throw redirect({
+      to: "/projects",
+      search: projectsSearch({}),
+      replace: true,
+    })
   },
 })
 
@@ -37,6 +42,8 @@ const projectsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/projects",
   component: ProjectsPage,
+  validateSearch: projectsSearch,
+  search: { middlewares: [stripSearchParams(projectsSearch({}))] },
   staticData: { breadcrumb: "Project" },
 })
 

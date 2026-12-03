@@ -8,17 +8,13 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-// Reference pill colors, mapped to the lifecycle values used by this project.
+// Distinct lifecycle colors use the theme's green, blue, yellow, red and gray pairs.
 const styles: Record<NonNullable<ProjectCreate["status"]>, string> = {
-  active:
-    "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300",
-  planned: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300",
-  "on hold":
-    "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300",
-  suspended:
-    "bg-slate-200 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300",
-  completed:
-    "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-300",
+  active: "bg-success-bg text-success-fg",
+  planned: "bg-neutral-bg text-neutral-fg",
+  "on hold": "bg-warning-bg text-warning-fg",
+  suspended: "bg-danger-bg text-danger-fg",
+  completed: "bg-info-bg text-info-fg",
 }
 const icons = {
   active: ActivityIcon,

@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
+import { currencyLabel } from "../currency"
 import {
   type Project,
   ProjectDataError,
@@ -88,7 +89,7 @@ export function ProjectForm({
     },
     {
       name: "endDate",
-      label: "End date",
+      label: "Finish date",
       type: "date",
       placeholder: undefined,
     },
@@ -143,73 +144,78 @@ export function ProjectForm({
       }}
     >
       <fieldset disabled={pending} className="grid gap-4 px-4 sm:grid-cols-2">
-        {fields.map(({ name, label, type, placeholder }) => (
-          <div key={name} className="flex flex-col gap-1.5">
-            <label htmlFor={`${id}-${name}`} className="text-sm font-medium">
-              {label}
-            </label>
-            {name === "contractors" || name === "operators" ? (
-              <CompanyPicker
-                name={name}
-                id={`${id}-${name}`}
-                value={value[name]}
-                initialOrganizations={project?.[name]}
-                onChange={(selection) =>
-                  setValue({ ...value, [name]: selection })
-                }
-                disabled={create.isPending || update.isPending}
-                invalid={Boolean(errors[name])}
-                describedBy={errors[name] ? `${id}-${name}-error` : undefined}
-              />
-            ) : type === "date" ? (
-              <DatePicker
-                id={`${id}-${name}`}
-                name={name}
-                value={value[name]}
-                onChange={(date) => setValue({ ...value, [name]: date })}
-                disabled={pending}
-                invalid={Boolean(errors[name])}
-                describedBy={errors[name] ? `${id}-${name}-error` : undefined}
-                placeholder={
-                  name === "startDate"
-                    ? "Select start date (optional)"
-                    : "Select end date (optional)"
-                }
-              />
-            ) : (
-              <Input
-                id={`${id}-${name}`}
-                name={name}
-                type={type}
-                placeholder={placeholder}
-                required={name === "name"}
-                maxLength={64}
-                value={value[name] ?? ""}
-                onChange={(event) =>
-                  setValue({
-                    ...value,
-                    [name]: event.target.value,
-                  })
-                }
-                aria-invalid={Boolean(errors[name])}
-                aria-describedby={
-                  errors[name] ? `${id}-${name}-error` : undefined
-                }
-              />
-            )}
-            {(name === "operators" || name === "contractors") && (
-              <p className="text-xs text-muted-foreground">
-                Organizations are saved immediately. Selections are saved with
-                this project.
-              </p>
-            )}
-            {errors[name] && (
-              <p id={`${id}-${name}-error`} className="text-sm text-danger-fg">
-                {errors[name]?.[0]}
-              </p>
-            )}
-          </div>
-        ))}
+        {fields
+          .filter((field) => field.name !== "endDate" || Boolean(project))
+          .map(({ name, label, type, placeholder }) => (
+            <div key={name} className="flex flex-col gap-1.5">
+              <label htmlFor={`${id}-${name}`} className="text-sm font-medium">
+                {label}
+              </label>
+              {name === "contractors" || name === "operators" ? (
+                <CompanyPicker
+                  name={name}
+                  id={`${id}-${name}`}
+                  value={value[name]}
+                  initialOrganizations={project?.[name]}
+                  onChange={(selection) =>
+                    setValue({ ...value, [name]: selection })
+                  }
+                  disabled={create.isPending || update.isPending}
+                  invalid={Boolean(errors[name])}
+                  describedBy={errors[name] ? `${id}-${name}-error` : undefined}
+                />
+              ) : type === "date" ? (
+                <DatePicker
+                  id={`${id}-${name}`}
+                  name={name}
+                  value={value[name]}
+                  onChange={(date) => setValue({ ...value, [name]: date })}
+                  disabled={pending}
+                  invalid={Boolean(errors[name])}
+                  describedBy={errors[name] ? `${id}-${name}-error` : undefined}
+                  placeholder={
+                    name === "startDate"
+                      ? "Select start date (optional)"
+                      : "Select finish date (optional)"
+                  }
+                />
+              ) : (
+                <Input
+                  id={`${id}-${name}`}
+                  name={name}
+                  type={type}
+                  placeholder={placeholder}
+                  required={name === "name"}
+                  maxLength={64}
+                  value={value[name] ?? ""}
+                  onChange={(event) =>
+                    setValue({
+                      ...value,
+                      [name]: event.target.value,
+                    })
+                  }
+                  aria-invalid={Boolean(errors[name])}
+                  aria-describedby={
+                    errors[name] ? `${id}-${name}-error` : undefined
+                  }
+                />
+              )}
+              {(name === "operators" || name === "contractors") && (
+                <p className="text-xs text-muted-foreground">
+                  Organizations are saved immediately. Selections are saved with
+                  this project.
+                </p>
+              )}
+              {errors[name] && (
+                <p
+                  id={`${id}-${name}-error`}
+                  className="text-sm text-danger-fg"
+                >
+                  {errors[name]?.[0]}
+                </p>
+              )}
+            </div>
+          ))}
         {(
           [
             { name: "status", label: "Status", options: LIFECYCLE_STATUSES },
@@ -225,6 +231,10 @@ export function ProjectForm({
               {label}
             </label>
             <Select
+              items={options.map((option) => ({
+                value: option,
+                label: name === "currency" ? currencyLabel(option) : option,
+              }))}
               value={value[name]}
               onValueChange={(next) => {
                 if (next) setValue({ ...value, [name]: next })
@@ -244,7 +254,7 @@ export function ProjectForm({
                     value={option}
                     className="capitalize"
                   >
-                    {option}
+                    {name === "currency" ? currencyLabel(option) : option}
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -42,12 +42,27 @@ import {
 import { label, type Well } from "../data"
 import type { DirectorySearch } from "./wells-directory"
 
+const COLUMN_WIDTHS: Record<string, number> = {
+  select: 48,
+  name: 250,
+  project_id: 190,
+  designation: 165,
+  well_type: 110,
+  rig_name: 150,
+  rig_type: 110,
+  status: 130,
+  actions: 80,
+  navigation: 52,
+}
+const MIN_TABLE_WIDTH = Object.values(COLUMN_WIDTHS).reduce(
+  (sum, width) => sum + width,
+  0,
+)
+
 const CENTERED_COLUMN_IDS = new Set(["designation", "well_type", "status"])
 
 function alignClass(columnId: string) {
   if (columnId === "select") return "w-12 pl-4 sm:pl-5"
-  if (columnId === "name") return "min-w-60"
-  if (columnId === "project_id") return "min-w-44"
   if (columnId === "actions") return "w-16"
   if (columnId === "navigation") return "w-10 pr-4 sm:pr-5"
   return CENTERED_COLUMN_IDS.has(columnId) ? "text-center" : undefined
@@ -114,7 +129,8 @@ export function WellsTable({
           </div>
           <div className="min-w-0">
             <Link
-              className="block max-w-72 rounded-sm font-semibold whitespace-normal break-words hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="block truncate rounded-sm font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title={row.original.name}
               to="/wells/$wellId"
               params={{ wellId: row.original.id }}
               search={{ directory }}
@@ -122,7 +138,12 @@ export function WellsTable({
             >
               {row.original.name}
             </Link>
-            <p className="mt-0.5 max-w-72 whitespace-normal break-words text-xs text-muted-foreground">
+            <p
+              className="mt-0.5 truncate text-xs text-muted-foreground"
+              title={[row.original.rig_name, label(row.original.rig_type)]
+                .filter(Boolean)
+                .join(" · ")}
+            >
               {[
                 row.original.rig_name || null,
                 row.original.rig_type ? label(row.original.rig_type) : null,
@@ -137,14 +158,18 @@ export function WellsTable({
     column.accessor("project_id", {
       header: "Project",
       cell: (info) => (
-        <span className="block max-w-56 whitespace-normal break-words">
+        <span className="block truncate" title={names.get(info.getValue())}>
           {names.get(info.getValue()) ?? "—"}
         </span>
       ),
     }),
     column.accessor("designation", {
       header: "Designation",
-      cell: (info) => label(info.getValue()),
+      cell: (info) => (
+        <span className="block truncate" title={label(info.getValue())}>
+          {label(info.getValue())}
+        </span>
+      ),
     }),
     column.accessor("well_type", {
       header: "Well type",
@@ -152,7 +177,11 @@ export function WellsTable({
     }),
     column.accessor("rig_name", {
       header: "Rig name",
-      cell: (info) => info.getValue() || "—",
+      cell: (info) => (
+        <span className="block truncate" title={info.getValue() ?? undefined}>
+          {info.getValue() || "—"}
+        </span>
+      ),
     }),
     column.accessor("rig_type", {
       header: "Rig type",
@@ -268,7 +297,16 @@ export function WellsTable({
           Loading wells
         </span>
       )}
-      <Table className="min-w-[1080px]" aria-busy={loading}>
+      <Table
+        className="table-fixed"
+        style={{ minWidth: MIN_TABLE_WIDTH }}
+        aria-busy={loading}
+      >
+        <colgroup>
+          {table.getAllLeafColumns().map((column) => (
+            <col key={column.id} style={{ width: COLUMN_WIDTHS[column.id] }} />
+          ))}
+        </colgroup>
         <TableHeader className="bg-muted/50">
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
