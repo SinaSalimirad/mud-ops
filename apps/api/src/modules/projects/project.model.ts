@@ -1,10 +1,8 @@
 import { LIFECYCLE_STATUSES } from "@mud-ops/constants"
-import { projectCreateSchema } from "@mud-ops/schemas"
+import { projectCreateSchema, projectResponseSchema } from "@mud-ops/schemas"
 import * as z from "zod"
 
-// Operators and contractors are not persisted by the current project table.
 const projectBody = projectCreateSchema
-  .omit({ operators: true, contractors: true })
   .extend({ status: z.enum(LIFECYCLE_STATUSES).optional() })
   .strict()
 
@@ -21,6 +19,15 @@ const dateError = {
 }
 
 export const projectModel = {
+  response: z.object({ data: projectResponseSchema }),
+  listResponse: z.object({
+    data: z.array(projectResponseSchema),
+    meta: z.object({
+      total: z.number().int(),
+      page: z.number().int(),
+      pageSize: z.number().int(),
+    }),
+  }),
   create: projectBody.refine(datesInOrder, dateError),
   update: projectBody
     .partial()

@@ -32,11 +32,17 @@ export function ProjectForm({
   onPendingChange: (pending: boolean) => void
 }) {
   const id = useId()
+  const [initialRoles] = useState(() => ({
+    operators: project?.operators ?? [],
+    contractors: project?.contractors ?? [],
+  }))
   const [value, setValue] = useState<ProjectCreate>({
     name: project?.name ?? "",
     field: project?.field ?? "",
-    operators: project?.operators ?? "",
-    contractors: project?.contractors ?? "",
+    operators: initialRoles.operators.map((organization) => organization.id),
+    contractors: initialRoles.contractors.map(
+      (organization) => organization.id,
+    ),
     status: project?.status ?? "plan",
     currency: project?.currency ?? "USD",
     startDate: project?.startDate ?? null,
@@ -97,8 +103,30 @@ export function ProjectForm({
         setErrors({})
         setMessage(undefined)
         try {
-          if (project) await update.mutateAsync({ id: project.id, body: value })
-          else await create.mutateAsync(value)
+          if (project) {
+            // Omit unchanged roles so concurrent edits to the other role survive.
+            const unchanged = (
+              ids: string[] | undefined,
+              previous: { id: string }[],
+            ) =>
+              ids?.length === previous.length &&
+              previous.every((item) => ids.includes(item.id))
+            await update.mutateAsync({
+              id: project.id,
+              body: {
+                ...value,
+                operators: unchanged(value.operators, initialRoles.operators)
+                  ? undefined
+                  : value.operators,
+                contractors: unchanged(
+                  value.contractors,
+                  initialRoles.contractors,
+                )
+                  ? undefined
+                  : value.contractors,
+              },
+            })
+          } else await create.mutateAsync(value)
           toast.add({
             type: "success",
             title: project ? "Project updated" : "Project created",
@@ -125,6 +153,7 @@ export function ProjectForm({
                 name={name}
                 id={`${id}-${name}`}
                 value={value[name]}
+                initialOrganizations={project?.[name]}
                 onChange={(selection) =>
                   setValue({ ...value, [name]: selection })
                 }
@@ -168,8 +197,8 @@ export function ProjectForm({
             )}
             {(name === "operators" || name === "contractors") && (
               <p className="text-xs text-muted-foreground">
-                Organizations are saved immediately. Project assignments are not
-                saved yet.
+                Organizations are saved immediately. Selections are saved with
+                this project.
               </p>
             )}
             {errors[name] && (

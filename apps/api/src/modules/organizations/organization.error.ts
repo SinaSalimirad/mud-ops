@@ -25,7 +25,7 @@ export async function withOrganizationErrors<T>(
       case "23503":
         throw new OrganizationError(
           409,
-          "Cannot delete a organization with dependent records.",
+          "Cannot delete an organization assigned to projects or other dependent records.",
         )
       default:
         throw error

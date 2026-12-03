@@ -14,3 +14,11 @@ export const organizationUpdateSchema = organizationCreateSchema
 
 export type OrganizationCreate = z.infer<typeof organizationCreateSchema>
 export type OrganizationUpdate = z.infer<typeof organizationUpdateSchema>
+
+export const organizationSummarySchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  avatar: z.string().nullable(),
+})
+
+export type OrganizationSummary = z.infer<typeof organizationSummarySchema>

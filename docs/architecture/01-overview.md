@@ -50,7 +50,7 @@ React, TanStack Router, shadcn-style controls, Base UI and Animate UI.
 - New project text retains the user's explicit white-text override. Most other
   primary actions use the theme-aware foreground pair.
 - Project forms use the current schema: name, field, optional operator/contractor,
-  status, currency and optional dates. Text party fields are limited to 64 characters.
+  status, currency and optional dates. Operator/contractor selections use organization UUID arrays.
 - Status pills map active to emerald, plan to sky, on hold to amber, dropped to
   slate and completed to indigo. This domain mapping is not part of the portable contract.
 - Dates use the shadcn Calendar/React DayPicker pattern with a Base UI Popover.
@@ -68,18 +68,21 @@ other projects.
 
 ### Current data mode
 
-The web application uses fictional, in-memory demo projects from
-`apps/web/src/features/projects/data.ts`. Listing, pagination, create, edit,
-delete and project selection operate locally; the frontend makes no API requests.
-Reloading the page resets project records. Shared schemas validate local form
-submissions, including operators/contractors and date order. Inventory continues
-to use its existing local sample stock records.
+Projects and organization options use the Elysia API and PostgreSQL. Inventory
+continues to use local sample records. See the repository README for API contracts,
+transaction behavior, migration safeguards and the integration-test command.
 
-### Contractor selection
+### Organization selection
 
-The project form uses a shadcn-style Empty state with an AvatarGroup instead of a
-contractor text input. Find contractors opens a searchable local demo directory;
-multiple selections show avatar initials and removable names. Existing names are
-preserved during edits. Selection is stored in the current comma-separated
-contractors field and respects its 128-character limit. No network or image
-requests are made for contractor lookup; avatars use local fallback initials.
+Both party pickers use the shared Empty/AvatarGroup presentation. Selection values
+are organization UUID arrays; names and optional avatars come from organization
+objects. Existing project response objects initialize edit selections while the
+searchable directory loads. Users can select several organizations, remove them,
+and explicitly create a directory entry from the picker. Commas in organization
+names are supported. Selections are saved with the project; creating a directory
+entry remains immediate.
+
+Project tables display names and avatars from the joined response. Organization
+mutations invalidate both organization and project queries so renames/avatar
+changes refresh dependent views. PATCH forms omit unchanged roles and send an empty
+array when the user explicitly clears a role.

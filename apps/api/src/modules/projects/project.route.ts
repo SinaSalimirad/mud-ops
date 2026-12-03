@@ -18,24 +18,29 @@ export const projectRoutes = new Elysia({ prefix: "/api/projects" })
   })
   .get("/", ({ query }) => projectService.list(query), {
     query: projectModel.list,
+    response: { 200: projectModel.listResponse },
   })
   .get(
     "/:id",
     async ({ params: { id } }) => ({ data: await projectService.get(id) }),
-    { params: projectModel.params },
+    { params: projectModel.params, response: { 200: projectModel.response } },
   )
   .post(
     "/",
     async ({ body, status }) =>
       status(201, { data: await projectService.create(body) }),
-    { body: projectModel.create },
+    { body: projectModel.create, response: { 201: projectModel.response } },
   )
   .patch(
     "/:id",
     async ({ params: { id }, body }) => ({
       data: await projectService.update(id, body),
     }),
-    { params: projectModel.params, body: projectModel.update },
+    {
+      params: projectModel.params,
+      body: projectModel.update,
+      response: { 200: projectModel.response },
+    },
   )
   .delete(
     "/:id",

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm"
 import {
   check,
   date,
@@ -7,10 +8,9 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core"
+import { sections } from "./section.schema"
 import { id, timestamps } from "./shared/columns.schema"
 import { wells } from "./well.schema"
-import { sql } from "drizzle-orm"
-import { sections } from "./section.schema"
 
 export const reports = pgTable(
   "reports",

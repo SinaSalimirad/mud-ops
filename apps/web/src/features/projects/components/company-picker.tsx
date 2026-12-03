@@ -1,3 +1,4 @@
+import type { OrganizationSummary } from "@mud-ops/schemas"
 import { Building2Icon, CheckIcon, PlusIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
@@ -17,23 +18,17 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { OrganizationAvatar } from "@/features/organizations/components/organization-avatar"
 import {
   useCreateOrganization,
   useOrganizations,
 } from "@/features/organizations/data"
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase()
-
 export function CompanyPicker({
   name,
   id,
-  value,
+  value = [],
+  initialOrganizations = [],
   onChange,
   disabled,
   invalid,
@@ -41,33 +36,36 @@ export function CompanyPicker({
 }: {
   name: "operators" | "contractors"
   id: string
-  value?: string | null
-  onChange: (value: string) => void
+  value?: string[]
+  initialOrganizations?: OrganizationSummary[]
+  onChange: (value: string[]) => void
   disabled?: boolean
   invalid?: boolean
   describedBy?: string
 }) {
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
-  const organizations = useOrganizations(open)
+  const organizations = useOrganizations(open || value.length > 0)
   const create = useCreateOrganization()
   const [creationError, setCreationError] = useState<string>()
-  const candidates = organizations.data?.map((item) => item.name) ?? []
+  const [created, setCreated] = useState<OrganizationSummary[]>([])
+  // Initial response objects keep names/avatars visible before the directory loads.
+  const directory = new Map(
+    [...initialOrganizations, ...created, ...(organizations.data ?? [])].map(
+      (organization) => [organization.id, organization],
+    ),
+  )
   const normalizedQuery = query.trim()
-  const exists = candidates.some(
-    (item) => item.toLowerCase() === normalizedQuery.toLowerCase(),
+  const exists = [...directory.values()].some(
+    (item) => item.name.toLowerCase() === normalizedQuery.toLowerCase(),
   )
   const busy = disabled || create.isPending
-  const selected = [
-    ...new Set(
-      (value ?? "")
-        .split(",")
-        .map((name) => name.trim())
-        .filter(Boolean),
-    ),
-  ]
-  const options = [...new Set([...candidates, ...selected])].filter((name) =>
-    name.toLowerCase().includes(query.trim().toLowerCase()),
+  const selectedIds = new Set(value)
+  const selected = [...directory.values()].filter((item) =>
+    selectedIds.has(item.id),
+  )
+  const options = [...directory.values()].filter((item) =>
+    item.name.toLowerCase().includes(normalizedQuery.toLowerCase()),
   )
   const trigger = (
     <PopoverTrigger
@@ -99,7 +97,14 @@ export function CompanyPicker({
         create.reset()
       }}
     >
-      <input type="hidden" name={name} value={selected.join(", ")} />
+      {value.map((organizationId) => (
+        <input
+          key={organizationId}
+          type="hidden"
+          name={name}
+          value={organizationId}
+        />
+      ))}
       {/* Keep the trigger mounted in one stable location while selections change. */}
       <Empty className="h-52 w-full justify-start gap-3 overflow-hidden p-4">
         {selected.length === 0 ? (
@@ -126,30 +131,30 @@ export function CompanyPicker({
               aria-label={`Selected ${name}`}
               className="max-w-full shrink-0 overflow-x-auto p-1"
             >
-              {selected.map((name) => (
-                <Avatar key={name} title={name} className="ring-popover!">
-                  <AvatarFallback>{initials(name)}</AvatarFallback>
-                </Avatar>
+              {selected.map((organization) => (
+                <OrganizationAvatar
+                  key={organization.id}
+                  organization={organization}
+                  className="ring-popover!"
+                />
               ))}
             </AvatarGroup>
             <div className="flex min-h-0 w-full flex-wrap justify-center gap-1.5 overflow-y-auto">
-              {selected.map((name) => (
+              {selected.map((organization) => (
                 <span
-                  key={name}
+                  key={organization.id}
                   className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"
                 >
-                  <span className="truncate" title={name}>
-                    {name}
+                  <span className="truncate" title={organization.name}>
+                    {organization.name}
                   </span>
                   <button
                     type="button"
                     disabled={busy}
-                    aria-label={`Remove ${name}`}
+                    aria-label={`Remove ${organization.name}`}
                     className="shrink-0 rounded-sm p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     onClick={() =>
-                      onChange(
-                        selected.filter((item) => item !== name).join(", "),
-                      )
+                      onChange(value.filter((item) => item !== organization.id))
                     }
                   >
                     <XIcon className="size-3" />
@@ -168,7 +173,7 @@ export function CompanyPicker({
           placeholder={`Search ${name}…`}
           value={query}
           disabled={create.isPending}
-          maxLength={128}
+          maxLength={255}
           onChange={(event) => {
             setQuery(event.target.value)
             setCreationError(undefined)
@@ -195,25 +200,23 @@ export function CompanyPicker({
           aria-label={`Available ${name}`}
           className="max-h-60 overflow-y-auto"
         >
-          {options.map((name) => {
-            const checked = selected.includes(name)
+          {options.map((organization) => {
+            const checked = selectedIds.has(organization.id)
             const next = checked
-              ? selected.filter((item) => item !== name)
-              : [...selected, name]
+              ? value.filter((item) => item !== organization.id)
+              : [...value, organization.id]
             return (
               <Button
-                key={name}
+                key={organization.id}
                 type="button"
                 variant="ghost"
                 aria-pressed={checked}
-                disabled={busy || (!checked && next.join(", ").length > 128)}
+                disabled={busy}
                 className="h-auto min-h-11 w-full justify-start gap-3 px-2 py-2 font-normal"
-                onClick={() => onChange(next.join(", "))}
+                onClick={() => onChange(next)}
               >
-                <Avatar size="sm">
-                  <AvatarFallback>{initials(name)}</AvatarFallback>
-                </Avatar>
-                <span className="flex-1 text-left">{name}</span>
+                <OrganizationAvatar organization={organization} size="sm" />
+                <span className="flex-1 text-left">{organization.name}</span>
                 {checked && <CheckIcon className="size-4" />}
               </Button>
             )
@@ -234,19 +237,14 @@ export function CompanyPicker({
             <Button
               type="button"
               variant="outline"
-              disabled={
-                busy ||
-                normalizedQuery.includes(",") ||
-                [...selected, normalizedQuery].join(", ").length > 128
-              }
+              disabled={busy}
               onClick={async () => {
                 if (busy) return
                 setCreationError(undefined)
                 try {
                   const organization = await create.mutateAsync(normalizedQuery)
-                  onChange(
-                    [...new Set([...selected, organization.name])].join(", "),
-                  )
+                  setCreated((current) => [...current, organization])
+                  onChange([...new Set([...value, organization.id])])
                   setQuery("")
                 } catch (error) {
                   setCreationError(
@@ -261,16 +259,6 @@ export function CompanyPicker({
               {create.isPending ? "Creating…" : `Create “${normalizedQuery}”`}
             </Button>
           )}
-        {normalizedQuery.includes(",") && (
-          <p className="text-xs text-muted-foreground">
-            Enter one organization name without commas.
-          </p>
-        )}
-        {[...selected, normalizedQuery].join(", ").length > 128 && (
-          <p className="text-xs text-muted-foreground">
-            Selected names must total 128 characters or fewer.
-          </p>
-        )}
         {creationError && (
           <p role="alert" className="text-sm text-danger-fg">
             {creationError}

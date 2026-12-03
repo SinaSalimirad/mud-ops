@@ -1,5 +1,6 @@
 "use client"
 
+import type { OrganizationSummary } from "@mud-ops/schemas"
 import {
   createColumnHelper,
   rowSelectionFeature,
@@ -18,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { OrganizationAvatar } from "@/features/organizations/components/organization-avatar"
 import type { Project } from "../data"
 import { ProjectActionsMenu } from "./project-actions-menu"
 
@@ -39,6 +41,24 @@ const CENTERED_COLUMN_IDS = new Set([
 function alignClass(columnId: string) {
   if (columnId === "select") return "w-10"
   return CENTERED_COLUMN_IDS.has(columnId) ? "text-center" : undefined
+}
+
+function OrganizationList({
+  organizations,
+}: {
+  organizations: OrganizationSummary[]
+}) {
+  if (!organizations.length) return EMPTY_VALUE
+  return (
+    <div className="flex flex-col gap-1.5">
+      {organizations.map((organization) => (
+        <div key={organization.id} className="flex items-center gap-2">
+          <OrganizationAvatar organization={organization} size="sm" />
+          <span>{organization.name}</span>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 const columns = columnHelper.columns([
@@ -66,11 +86,11 @@ const columns = columnHelper.columns([
   columnHelper.accessor("name", { header: "Project" }),
   columnHelper.accessor("operators", {
     header: "Operators",
-    cell: (info) => info.getValue() || EMPTY_VALUE,
+    cell: (info) => <OrganizationList organizations={info.getValue()} />,
   }),
   columnHelper.accessor("contractors", {
     header: "Contractors",
-    cell: (info) => info.getValue() || EMPTY_VALUE,
+    cell: (info) => <OrganizationList organizations={info.getValue()} />,
   }),
   columnHelper.accessor("field", {
     header: "Field",

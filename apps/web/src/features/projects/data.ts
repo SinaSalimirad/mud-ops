@@ -1,4 +1,5 @@
 import {
+  type Project,
   type ProjectCreate,
   type ProjectUpdate,
   projectCreateSchema,
@@ -7,7 +8,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 
-export type Project = ProjectCreate & { id: string }
+export type { Project } from "@mud-ops/schemas"
 export class ProjectDataError extends Error {
   fieldErrors: Record<string, string[]>
   constructor(message: string, fieldErrors: Record<string, string[]> = {}) {
@@ -56,7 +57,9 @@ async function request<T>(
           : "Unable to complete the project request."
       throw new ProjectDataError(message)
     }
-    return data as T
+    if (data === null)
+      throw new ProjectDataError("The Project API returned no data.")
+    return data
   } catch (error) {
     if (signal?.aborted || error instanceof ProjectDataError) throw error
     throw new ProjectDataError("Could not reach the Project API.")
@@ -115,10 +118,20 @@ export function useCreateProject() {
         fieldErrors(parsed.error),
       )
     validateDates(parsed.data)
-    const { name, field, currency, startDate, endDate } = parsed.data
+    const {
+      name,
+      operators,
+      contractors,
+      field,
+      currency,
+      startDate,
+      endDate,
+    } = parsed.data
     const result = await request(() =>
       api.api.projects.post({
         name,
+        operators,
+        contractors,
         field,
         currency,
         startDate,
@@ -139,10 +152,20 @@ export function useUpdateProject() {
           "Check the project details.",
           fieldErrors(parsed.error),
         )
-      const { name, field, currency, startDate, endDate } = parsed.data
+      const {
+        name,
+        operators,
+        contractors,
+        field,
+        currency,
+        startDate,
+        endDate,
+      } = parsed.data
       const result = await request(() =>
         api.api.projects({ id }).patch({
           name,
+          operators,
+          contractors,
           field,
           currency,
           startDate,
