@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { toast } from "@/components/ui/toast"
+import { notificationError, toast } from "@/components/ui/toast"
 import { currencyLabel } from "../currency"
 import {
   type Project,
@@ -103,6 +103,9 @@ export function ProjectForm({
         onPendingChange(true)
         setErrors({})
         setMessage(undefined)
+        const notificationId = toast.loading(
+          project ? "Saving project…" : "Creating project…",
+        )
         try {
           if (project) {
             // Omit unchanged roles so concurrent edits to the other role survive.
@@ -128,12 +131,25 @@ export function ProjectForm({
               },
             })
           } else await create.mutateAsync(value)
-          toast.add({
-            type: "success",
-            title: project ? "Project updated" : "Project created",
+          toast.success(project ? "Project updated" : "Project created", {
+            id: notificationId,
+            description: `${value.name} has been saved.`,
           })
           onSaved()
         } catch (error) {
+          if (
+            error instanceof ProjectDataError &&
+            Object.keys(error.fieldErrors).length
+          )
+            toast.dismiss(notificationId)
+          else
+            toast.error("Unable to save project", {
+              id: notificationId,
+              description: notificationError(
+                error,
+                "Please try saving the project again.",
+              ),
+            })
           setMessage(
             error instanceof Error ? error.message : "Unable to save project.",
           )

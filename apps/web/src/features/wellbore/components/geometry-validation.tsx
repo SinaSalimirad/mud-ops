@@ -23,7 +23,7 @@ type Issue = {
   severity: "Error" | "Advisory"
 }
 
-function findIssues(data: WorkspaceData) {
+export function findGeometryIssues(data: WorkspaceData) {
   const issues: Issue[] = []
   for (const kind of ["actual", "planned"] as const) {
     const seen = new Set<string>()
@@ -83,7 +83,7 @@ export function GeometryValidation({
   data: WorkspaceData
   onInspect: (kind: SectionKind, id: string) => void
 }) {
-  const issues = useMemo(() => findIssues(data), [data])
+  const issues = useMemo(() => findGeometryIssues(data), [data])
   if (!issues.length) {
     return (
       <div className="flex items-start gap-2 p-4">

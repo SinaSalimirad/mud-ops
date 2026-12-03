@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { toast } from "@/components/ui/toast"
+import { notificationError, toast } from "@/components/ui/toast"
 import { useDeleteWell, type Well } from "../data"
 
 export function DeleteWellDialog({
@@ -68,15 +68,28 @@ export function DeleteWellDialog({
             variant="destructive"
             className="h-10"
             disabled={deleteWell.isPending}
-            onClick={() =>
+            onClick={() => {
+              if (deleteWell.isPending) return
+              const notificationId = toast.loading("Deleting well…")
               deleteWell.mutate(well.id, {
+                onError: (error) =>
+                  toast.error("Unable to delete well", {
+                    id: notificationId,
+                    description: notificationError(
+                      error,
+                      "Please try deleting the well again.",
+                    ),
+                  }),
                 onSuccess: () => {
                   onDeleted?.()
-                  toast.add({ type: "success", title: "Well deleted" })
+                  toast.success("Well deleted", {
+                    id: notificationId,
+                    description: well.name,
+                  })
                   onOpenChange(false)
                 },
               })
-            }
+            }}
           >
             {deleteWell.isPending ? "Deleting…" : "Delete well"}
           </Button>

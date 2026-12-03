@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { toast } from "@/components/ui/toast"
+import { notificationError, toast } from "@/components/ui/toast"
 import { type Project, ProjectDataError, useDeleteProject } from "../data"
 
 import { DeleteProjectDialog } from "./delete-project-dialog"
@@ -107,6 +107,9 @@ export function DeleteProjectsDialog({
                 setError(undefined)
                 const remaining = [...selection]
                 let deleted = 0
+                const notificationId = toast.loading(
+                  "Deleting selected projects…",
+                )
                 try {
                   for (const project of selection) {
                     await deletion.mutateAsync(project.id)
@@ -115,9 +118,8 @@ export function DeleteProjectsDialog({
                     onDeleted(project.id)
                   }
                   setSelection(null)
-                  toast.add({
-                    type: "success",
-                    title: `${deleted} project(s) deleted`,
+                  toast.success(`${deleted} project(s) deleted`, {
+                    id: notificationId,
                   })
                 } catch (cause) {
                   if (
@@ -129,12 +131,18 @@ export function DeleteProjectsDialog({
                     setConfirmDependencies(true)
                     setSingleItem(remaining[0])
                     if (deleted)
-                      toast.add({
-                        type: "success",
-                        title: `${deleted} project(s) deleted. Confirm the next project separately.`,
+                      toast.success(`${deleted} project(s) deleted`, {
+                        id: notificationId,
+                        description:
+                          "The next project requires separate confirmation.",
                       })
+                    else toast.dismiss(notificationId)
                     return
                   }
+                  toast.error("Unable to delete selected projects", {
+                    id: notificationId,
+                    description: `${deleted ? `${deleted} project(s) were deleted. ` : ""}${notificationError(cause, "Please try again.")}`,
+                  })
                   setSelection(remaining)
                   setError(
                     `${deleted ? `${deleted} project(s) deleted. ` : ""}${cause instanceof Error ? cause.message : "Unable to delete projects."}`,

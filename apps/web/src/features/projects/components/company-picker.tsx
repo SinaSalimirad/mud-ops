@@ -18,6 +18,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { notificationError, toast } from "@/components/ui/toast"
 import { OrganizationAvatar } from "@/features/organizations/components/organization-avatar"
 import {
   useCreateOrganization,
@@ -241,12 +242,24 @@ export function CompanyPicker({
               onClick={async () => {
                 if (busy) return
                 setCreationError(undefined)
+                const notificationId = toast.loading("Creating organization…")
                 try {
                   const organization = await create.mutateAsync(normalizedQuery)
+                  toast.success("Organization created", {
+                    id: notificationId,
+                    description: `${organization.name} is ready to select.`,
+                  })
                   setCreated((current) => [...current, organization])
                   onChange([...new Set([...value, organization.id])])
                   setQuery("")
                 } catch (error) {
+                  toast.error("Unable to create organization", {
+                    id: notificationId,
+                    description: notificationError(
+                      error,
+                      "Please try creating the organization again.",
+                    ),
+                  })
                   setCreationError(
                     error instanceof Error
                       ? error.message

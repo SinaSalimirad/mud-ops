@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { toast } from "@/components/ui/toast"
+import { notificationError, toast } from "@/components/ui/toast"
 import { useDeleteWell, type Well } from "../data"
 
 import { DeleteWellDialog } from "./delete-well-dialog"
@@ -102,6 +102,7 @@ export function DeleteWellsDialog({
                 setError(undefined)
                 const remaining = [...selection]
                 let deleted = 0
+                const notificationId = toast.loading("Deleting selected wells…")
                 try {
                   for (const well of selection) {
                     await deletion.mutateAsync(well.id)
@@ -110,11 +111,14 @@ export function DeleteWellsDialog({
                     onDeleted(well.id)
                   }
                   setSelection(null)
-                  toast.add({
-                    type: "success",
-                    title: `${deleted} well(s) deleted`,
+                  toast.success(`${deleted} well(s) deleted`, {
+                    id: notificationId,
                   })
                 } catch (cause) {
+                  toast.error("Unable to delete selected wells", {
+                    id: notificationId,
+                    description: `${deleted ? `${deleted} well(s) were deleted. ` : ""}${notificationError(cause, "Please try again.")}`,
+                  })
                   setSelection(remaining)
                   setError(
                     `${deleted ? `${deleted} well(s) deleted. ` : ""}${cause instanceof Error ? cause.message : "Unable to delete wells."}`,

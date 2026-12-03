@@ -20,11 +20,12 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { toast } from "@/components/ui/toast"
+import { notificationError, toast } from "@/components/ui/toast"
 import { useActiveWell } from "@/features/wells/components/well-workspace"
 import { demoWellbore } from "../data"
 import { measurementText } from "../measurements"
 import {
+  GeometryRequestError,
   type GeometrySection,
   type SectionKind,
   type SectionWrite,
@@ -35,7 +36,7 @@ import {
 } from "../workspace-data"
 import { DeleteSectionDialog } from "./delete-section-dialog"
 import { GeometryTable, sectionName } from "./geometry-table"
-import { GeometryValidation } from "./geometry-validation"
+import { findGeometryIssues, GeometryValidation } from "./geometry-validation"
 import { SectionInspector } from "./section-inspector"
 import { type SectionEditor, SectionSheet } from "./section-sheet"
 
@@ -261,26 +262,111 @@ function Workspace({
   }
 
   async function save(write: SectionWrite, id?: string) {
-    const result = await mutation.mutateAsync({
-      operation: "save",
-      ...write,
-      id,
-    })
-    select(write.kind, result.id)
-    toast.add({
-      type: "success",
-      title: id ? "Section updated" : "Section added",
-    })
+    const planned = write.kind === "planned"
+    const notificationId = toast.loading(
+      planned ? "Saving planned section…" : "Saving section…",
+    )
+    try {
+      const result = await mutation.mutateAsync({
+        operation: "save",
+        ...write,
+        id,
+      })
+      select(write.kind, result.id)
+      toast.success(
+        planned
+          ? id
+            ? "Planned section updated"
+            : "Planned section added"
+          : id
+            ? "Section updated"
+            : "Section added",
+        { id: notificationId },
+      )
+      if (result.operation === "save") {
+        const next: WorkspaceData =
+          result.kind === "actual"
+            ? {
+                ...data,
+                actual: [
+                  ...data.actual.filter((section) => section.id !== result.id),
+                  result.record,
+                ],
+              }
+            : {
+                ...data,
+                planned: [
+                  ...data.planned.filter((section) => section.id !== result.id),
+                  result.record,
+                ],
+              }
+        if (
+          findGeometryIssues(next).some(
+            (issue) => issue.record.id === result.id,
+          )
+        ) {
+          toast.warning("Geometry needs review", {
+            id: `geometry-review-${data.well.id}`,
+            description:
+              "A section has geometry that needs attention. Review the Validation panel.",
+            action: {
+              label: "Review geometry",
+              onClick: () => setTab("validation"),
+            },
+          })
+        }
+      }
+    } catch (error) {
+      if (
+        error instanceof GeometryRequestError &&
+        Object.keys(error.fieldErrors).length
+      )
+        toast.dismiss(notificationId)
+      else
+        toast.error(
+          planned ? "Unable to save planned section" : "Unable to save section",
+          {
+            id: notificationId,
+            description: notificationError(
+              error,
+              "Please try saving the section again.",
+            ),
+          },
+        )
+      throw error
+    }
   }
 
   async function remove() {
     if (!deletion) return
-    await mutation.mutateAsync({
-      operation: "delete",
-      kind: deletion.kind,
-      id: deletion.record.id,
-    })
-    toast.add({ type: "success", title: "Section deleted" })
+    const planned = deletion.kind === "planned"
+    const notificationId = toast.loading(
+      planned ? "Deleting planned section…" : "Deleting section…",
+    )
+    try {
+      await mutation.mutateAsync({
+        operation: "delete",
+        kind: deletion.kind,
+        id: deletion.record.id,
+      })
+      toast.success(planned ? "Planned section deleted" : "Section deleted", {
+        id: notificationId,
+      })
+    } catch (error) {
+      toast.error(
+        planned
+          ? "Unable to delete planned section"
+          : "Unable to delete section",
+        {
+          id: notificationId,
+          description: notificationError(
+            error,
+            "Please try deleting the section again.",
+          ),
+        },
+      )
+      throw error
+    }
   }
 
   const tableProps = {

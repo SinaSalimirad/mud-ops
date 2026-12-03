@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { toast } from "@/components/ui/toast"
+import { notificationError, toast } from "@/components/ui/toast"
 import { useProjectOptions } from "@/features/projects/data"
 import { label, useSaveWell, type Well } from "../data"
 
@@ -194,15 +194,24 @@ function WellForm({
         }
         setErrors({})
         onPending(true)
+        const notificationId = toast.loading(
+          well ? "Saving well…" : "Creating well…",
+        )
         try {
           await save.mutateAsync(parsed.data)
-          toast.add({
-            type: "success",
-            title: well ? "Well updated" : "Well added",
+          toast.success(well ? "Well updated" : "Well created", {
+            id: notificationId,
+            description: `${parsed.data.name} has been saved.`,
           })
           onSaved()
-        } catch {
-          /* Mutation error remains visible inside the dialog. */
+        } catch (error) {
+          toast.error("Unable to save well", {
+            id: notificationId,
+            description: notificationError(
+              error,
+              "Please try saving the well again.",
+            ),
+          })
         } finally {
           onPending(false)
         }

@@ -1,17 +1,22 @@
 "use client"
 
-import { useId, useState } from "react"
+import {
+  FolderClosed,
+  LoaderCircle,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react"
+import { useEffect, useId, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { toast } from "@/components/ui/toast"
+import { notificationError, toast } from "@/components/ui/toast"
 import {
   type Project,
   ProjectDataError,
@@ -34,181 +39,254 @@ export function DeleteProjectDialog({
   confirmDependencies?: boolean
 }) {
   const id = useId()
-  const [cascade, setCascade] = useState(confirmDependencies)
+  const [forceDelete, setForceDelete] = useState(confirmDependencies)
   const [confirmation, setConfirmation] = useState("")
+  const submitting = useRef(false)
   const deletion = useDeleteProject()
   const deleteAll = useDeleteProjectAll()
-  const preview = useProjectDeletionPreview(project.id, open && cascade)
+  const resetDeletion = deletion.reset
+  const resetDeleteAll = deleteAll.reset
+  const preview = useProjectDeletionPreview(project.id, open)
   const pending = deletion.isPending || deleteAll.isPending
   const details = preview.data?.data
+  const cascade =
+    forceDelete ||
+    (details !== undefined &&
+      (details.wells > 0 ||
+        details.actualSections > 0 ||
+        details.plannedSections > 0))
   const error = cascade ? deleteAll.error : deletion.error
+  const canDelete =
+    open &&
+    !pending &&
+    !!details &&
+    !preview.isError &&
+    !preview.isFetching &&
+    details.name === project.name &&
+    confirmation === project.name
+
+  // Also reset when the parent closes the dialog or selects another project.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Open state and project identity intentionally define when confirmation must reset.
+  useEffect(() => {
+    setConfirmation("")
+    setForceDelete(confirmDependencies)
+    resetDeletion()
+    resetDeleteAll()
+  }, [
+    open,
+    project.id,
+    project.name,
+    confirmDependencies,
+    resetDeletion,
+    resetDeleteAll,
+  ])
 
   function handleOpenChange(next: boolean) {
-    if (!next && pending) return
+    if (!next && (pending || submitting.current)) return
     if (!next) {
-      deletion.reset()
-      deleteAll.reset()
-      setCascade(confirmDependencies)
+      resetDeletion()
+      resetDeleteAll()
+      setForceDelete(confirmDependencies)
       setConfirmation("")
     }
     onOpenChange(next)
   }
-  function deleted() {
-    onDeleted?.()
-    toast.add({
-      type: "success",
-      title: cascade ? "Project and all contents deleted" : "Project deleted",
+
+  async function handleDelete() {
+    if (!canDelete || submitting.current) return
+    submitting.current = true
+    const notificationId = toast.loading("Deleting project…")
+    try {
+      if (cascade) {
+        await deleteAll.mutateAsync({ id: project.id, confirmation })
+      } else {
+        await deletion.mutateAsync(project.id)
+      }
+    } catch (cause) {
+      if (
+        !cascade &&
+        cause instanceof ProjectDataError &&
+        cause.code === "PROJECT_HAS_DEPENDENCIES"
+      ) {
+        toast.dismiss(notificationId)
+        resetDeletion()
+        setConfirmation("")
+        setForceDelete(true)
+        void preview.refetch()
+      } else {
+        toast.error("Unable to delete project", {
+          id: notificationId,
+          description: notificationError(cause, "Please try again."),
+        })
+      }
+      return
+    } finally {
+      submitting.current = false
+    }
+    toast.success("Project deleted", {
+      id: notificationId,
+      description: cascade
+        ? `${project.name} and its dependent records have been permanently deleted.`
+        : `${project.name} has been permanently deleted.`,
     })
     setConfirmation("")
-    setCascade(confirmDependencies)
+    resetDeletion()
+    resetDeleteAll()
     onOpenChange(false)
+    onDeleted?.()
   }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md" showCloseButton={!pending}>
-        <DialogHeader>
-          <DialogTitle>
-            {cascade ? "Delete project and all contents" : "Delete project"}
+      <DialogContent
+        className="max-w-[480px] gap-0 overflow-y-auto py-0 shadow-sm"
+        showCloseButton={!pending}
+      >
+        <DialogHeader className="border-b py-4">
+          <DialogTitle className="text-sm wrap-anywhere">
+            Delete {project.name}
           </DialogTitle>
-          <DialogDescription>
-            {cascade ? (
-              <>
-                This project has dependent records. Deleting{" "}
-                <strong className="text-foreground">
-                  {details?.name ?? project.name}
-                </strong>{" "}
-                will also permanently delete all of its wells and actual/planned
-                wellbore sections. This cannot be undone.
-              </>
-            ) : (
-              <>
-                Delete{" "}
-                <strong className="text-foreground">{project.name}</strong>{" "}
-                permanently? This cannot be undone.
-              </>
-            )}
-          </DialogDescription>
         </DialogHeader>
-        {cascade && (
-          <div className="space-y-4 px-4">
-            {preview.isPending && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Loading project contents…
-              </p>
-            )}
-            {preview.isError && (
-              <div role="alert" className="space-y-2 text-sm text-destructive">
-                <p>{preview.error.message}</p>
-                <Button
-                  variant="outline"
-                  onClick={() => void preview.refetch()}
-                >
-                  Retry
-                </Button>
-              </div>
-            )}
-            {details && !preview.isError && (
-              <>
-                <div className="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
-                  <p className="font-semibold">This will permanently delete:</p>
-                  <ul className="mt-2 list-inside list-disc space-y-1">
-                    <li>The project and its organization assignments</li>
-                    <li>{details.wells} well(s)</li>
-                    <li>{details.actualSections} actual wellbore section(s)</li>
-                    <li>
-                      {details.plannedSections} planned wellbore section(s)
-                    </li>
-                  </ul>
-                  <p className="mt-2">Shared organizations will be kept.</p>
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor={id} className="block text-sm">
-                    Type{" "}
-                    <strong className="break-words select-all">
-                      {details.name}
-                    </strong>{" "}
-                    to confirm.
-                  </label>
-                  <Input
-                    id={id}
-                    value={confirmation}
-                    onChange={(event) => setConfirmation(event.target.value)}
-                    disabled={pending}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="Enter the exact project name"
-                    aria-describedby={`${id}-hint`}
-                  />
-                  <p
-                    id={`${id}-hint`}
-                    className="text-xs text-muted-foreground"
-                  >
-                    The name must match exactly, including capital letters and
-                    spaces.
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-        {error && (
-          <p role="alert" className="px-4 text-destructive text-sm">
-            {error.message}
+
+        <div className="flex flex-col items-center gap-3 border-b px-5 py-6 text-center">
+          <FolderClosed
+            className="size-8 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <p className="w-full text-xl font-semibold wrap-anywhere">
+            {project.name}
           </p>
-        )}
-        <DialogFooter className="flex-row justify-end">
-          <Button
-            variant="outline"
-            className="h-10"
+        </div>
+
+        <div className="space-y-4 px-5 py-5">
+          <div className="space-y-2">
+            <p className="flex items-start gap-2 font-medium text-danger-fg">
+              <TriangleAlert
+                className="mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
+              This action cannot be undone.
+            </p>
+            <DialogDescription>
+              Deleting this project will permanently remove its wells, actual
+              and planned wellbore sections, and organization assignments.
+            </DialogDescription>
+          </div>
+
+          {preview.isPending && (
+            <p
+              role="status"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <LoaderCircle
+                className="size-4 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+              Loading project contents…
+            </p>
+          )}
+          {preview.isError && (
+            <div role="alert" className="space-y-2 text-sm text-danger-fg">
+              <p>
+                {notificationError(
+                  preview.error,
+                  "Unable to load project contents.",
+                )}
+              </p>
+              <Button
+                variant="outline"
+                disabled={preview.isFetching}
+                onClick={() => void preview.refetch()}
+              >
+                {preview.isFetching ? "Loading…" : "Retry"}
+              </Button>
+            </div>
+          )}
+          {details && !preview.isError && (
+            <div className="overflow-hidden rounded-lg border">
+              <table className="w-full table-fixed text-sm">
+                <caption className="sr-only">
+                  Records that will be permanently deleted
+                </caption>
+                <tbody className="divide-y divide-border">
+                  {[
+                    ["Project", 1],
+                    ["Wells", details.wells],
+                    ["Actual wellbore sections", details.actualSections],
+                    ["Planned wellbore sections", details.plannedSections],
+                    ["Organization assignments", "All linked assignments"],
+                  ].map(([label, value]) => (
+                    <tr key={label}>
+                      <th
+                        scope="row"
+                        className="w-3/5 px-3 py-2 text-left font-normal wrap-anywhere"
+                      >
+                        {label}
+                      </th>
+                      <td className="px-3 py-2 text-right tabular-nums wrap-anywhere">
+                        {value}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="flex items-start gap-2 text-xs text-muted-foreground">
+            <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+            Shared organizations will be kept.
+          </p>
+        </div>
+
+        <div className="space-y-3 border-t px-5 py-5">
+          <label htmlFor={id} className="block text-sm wrap-anywhere">
+            To confirm, type &quot;
+            <strong className="font-semibold">{project.name}</strong>&quot; in
+            the box below
+          </label>
+          <Input
+            id={id}
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
             disabled={pending}
-            onClick={() => handleOpenChange(false)}
-          >
-            Cancel
-          </Button>
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-describedby={error ? `${id}-error` : undefined}
+          />
+          {details && details.name !== project.name && !preview.isError && (
+            <p role="alert" className="text-sm text-danger-fg">
+              This project has been renamed. Close this dialog and refresh the
+              project list before deleting.
+            </p>
+          )}
+          {error && (
+            <p
+              id={`${id}-error`}
+              role="alert"
+              className="text-sm text-danger-fg"
+            >
+              {notificationError(
+                error,
+                "Unable to delete project. Please try again.",
+              )}
+            </p>
+          )}
           <Button
             variant="destructive"
-            className="h-10"
-            disabled={
-              pending ||
-              (cascade &&
-                (!details ||
-                  preview.isError ||
-                  preview.isFetching ||
-                  confirmation !== details.name))
-            }
-            onClick={() => {
-              if (pending) return
-              if (cascade) {
-                if (!details || confirmation !== details.name) return
-                deleteAll.mutate(
-                  { id: project.id, confirmation },
-                  { onSuccess: deleted },
-                )
-              } else {
-                deletion.mutate(project.id, {
-                  onSuccess: deleted,
-                  onError: (cause) => {
-                    if (
-                      cause instanceof ProjectDataError &&
-                      cause.code === "PROJECT_HAS_DEPENDENCIES"
-                    ) {
-                      deletion.reset()
-                      setConfirmation("")
-                      setCascade(true)
-                    }
-                  },
-                })
-              }
-            }}
+            className="h-10 w-full bg-destructive text-white hover:bg-destructive/90 disabled:bg-muted disabled:text-danger-fg/70 disabled:opacity-100 dark:bg-destructive dark:text-background dark:hover:bg-destructive/90 dark:disabled:bg-muted dark:disabled:text-danger-fg/70"
+            disabled={!canDelete}
+            onClick={() => void handleDelete()}
           >
-            {pending
-              ? "Deleting…"
-              : cascade
-                ? "Delete project and all contents"
-                : "Delete project"}
+            {pending && (
+              <LoaderCircle
+                className="size-4 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            )}
+            {pending ? "Deleting project..." : "Delete this project"}
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   )

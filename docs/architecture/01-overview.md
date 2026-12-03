@@ -169,3 +169,22 @@ array when the user explicitly clears a role.
   three wells and 15 actual/15 planned sections using stable IDs without replacing
   existing records. Test files and their execution command have been removed.
   Browser verification remains unavailable.
+
+### Application notifications
+
+- One Sonner Toaster is mounted under the theme provider in `main.tsx`.
+  `components/ui/toast.tsx` configures its icons, bottom-right position, three
+  visible notifications, 12px gaps and safe viewport offsets. Its z-index of 70
+  sits above application dialogs (50) and select menus (60).
+- `lib/notifications.ts` keeps Sonner's API and supplies duration defaults:
+  success/info use four seconds; errors and warnings persist unless overridden.
+  Loading and promise lifecycle handling remain owned by Sonner. Callers can
+  supply native `action`, `description`, `id`, and `duration` options.
+- `index.css` styles native Sonner parts: neutral popover body, semantic icon
+  containers, wrapping descriptions, compact actions and a top-right close button.
+  Sonner owns live announcements, pause-on-hover, stacking and dismissal; motion
+  respects reduced-motion preferences.
+- Mutation UI owns each notification, updating one ID from loading to success or
+  error. No global mutation error handler duplicates those messages. Field errors
+  remain in forms, and the geometry Validation panel remains the persistent source
+  of engineering issues. A contextual geometry warning links to that panel.

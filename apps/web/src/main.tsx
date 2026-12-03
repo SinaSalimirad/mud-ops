@@ -20,11 +20,10 @@ createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <Toaster>
-          <TooltipProvider>
-            <RouterProvider router={router} />
-          </TooltipProvider>
-        </Toaster>
+        <TooltipProvider>
+          <RouterProvider router={router} />
+          <Toaster />
+        </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,
