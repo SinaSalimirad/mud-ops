@@ -175,3 +175,24 @@ Migration `0004_wise_morlocks.sql` registers the existing Well table definition 
 the migration workflow. If a database already has a manually created `wells`
 table, reconcile that schema/history before applying the migration; do not reset
 the database or drop the existing table.
+
+
+## Confirmed well deletion
+
+Ordinary `DELETE /api/wells/:id` remains protected by foreign keys. Dependency
+conflicts return 409 with `code: WELL_HAS_DEPENDENCIES`. The well deletion dialog
+uses `GET /api/wells/:id/deletion-preview` to show counts of actual/planned
+wellbore geometry, including zero counts.
+
+`POST /api/wells/:id/delete-all` accepts `{ "confirmation": "exact well name" }`.
+The server validates that name without trimming or changing case while holding
+an exclusive row lock on the well. Actual/planned geometry and the well are deleted in one transaction; any failure rolls back the
+operation. The project and organizations remain. Successful deletion returns 204.
+Bulk deletion never force-deletes implicitly: a dependency conflict opens the
+individual name-confirmation dialog. Other selected wells remain available for
+another explicit bulk action. No schema migration is required.
+
+The sections and daily-report modules have schema drafts but no migrations yet;
+confirmed well deletion does not query or delete those unimplemented tables.
+Any other foreign-key dependency still prevents deletion and rolls back the
+transaction rather than being bypassed.

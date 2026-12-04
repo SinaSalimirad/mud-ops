@@ -22,6 +22,7 @@ export function DatePicker({
   name,
   value,
   onChange,
+  onBlur,
   disabled,
   invalid,
   describedBy,
@@ -31,6 +32,7 @@ export function DatePicker({
   name: string
   value?: string | null
   onChange: (value: string | null) => void
+  onBlur?: () => void
   disabled?: boolean
   invalid?: boolean
   describedBy?: string
@@ -45,6 +47,7 @@ export function DatePicker({
         render={
           <Button
             id={id}
+            onBlur={onBlur}
             type="button"
             variant="outline"
             disabled={disabled}

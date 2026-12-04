@@ -212,3 +212,43 @@ array when the user explicitly clears a role.
   existing notification helpers and available HTTP status metadata.
 - The geometry workspace retains its well-specific component identity during
   refetches, preserving the viewer, camera, selection and visibility state.
+
+
+### Form state
+
+- TanStack Form (`@tanstack/react-form`) owns draft values, field metadata,
+  validation errors and submission lifecycle for project, well, actual/planned
+  geometry, organization creation and deletion confirmations (including bulk
+  confirmation actions). React Query continues to own API mutations and cache
+  invalidation; dialogs and table selection remain ordinary UI state.
+- Register editable inputs with `form.Field`, use `useStore` for reactive
+  dependencies, and guard submission with the live `form.state.isSubmitting`.
+  Custom controls forward change and blur events while retaining existing UI.
+  Do not keep a parallel `useState` copy of a form's values/errors/pending state.
+- Shared Zod schemas remain the validation source. `lib/form-errors.ts` maps their
+  issues into TanStack Form's field/form errors. Validate on submit and revalidate
+  changed values after the first attempt. Parse successful values again at the
+  mutation boundary so numeric conversions, null behavior and trimmed text match
+  the API contracts. Server field errors remain attached to the current draft.
+- Failed async submissions set form errors and reject to preserve TanStack Form's
+  failure state; event handlers consume that rejection after the existing inline
+  feedback and mutation-owned Sonner notification handle it. Input values remain
+  available for retry. Nested organization creation uses a button action and
+  guarded Enter handling rather than nesting HTML forms.
+- Destructive name confirmation compares the exact original string, including
+  case and whitespace. The server remains responsible for authorization and
+  deletion safeguards; migrating the form must not relax those checks.
+
+
+### Project creation from a well
+
+- The well form's searchable Project picker reuses its existing project-options
+  query and supports explicit creation from a typed name, following the
+  organization pickers. Creation uses TanStack Form, the shared project name
+  schema and the existing create mutation. New projects start Planned with currency unspecified,
+  matching the standalone creation form defaults.
+- After success, the returned project is retained in the options cache and selected
+  for the well. The well draft remains intact. Project creation is immediate;
+  saving or cancelling the well is a separate operation. While creation is pending,
+  duplicate submission and dismissal are disabled. Failures keep the typed name
+  and previous well selection available for retry.

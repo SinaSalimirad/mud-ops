@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useForm, useStore } from "@tanstack/react-form"
 import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,27 +24,32 @@ export function DeleteSectionDialog({
   onClose: () => void
   onDelete: () => Promise<void>
 }) {
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState("")
-  const deleting = useRef(false)
+  const form = useForm({
+    defaultValues: {},
+    onSubmit: async ({ formApi }) => {
+      formApi.setErrorMap({ onSubmit: undefined })
+      try {
+        await onDelete()
+        onClose()
+      } catch (error) {
+        formApi.setErrorMap({
+          onSubmit: {
+            form: notificationError(error, "The section could not be deleted."),
+            fields: {},
+          },
+        })
+        throw error
+      }
+    },
+  })
+  const pending = useStore(form.store, (state) => state.isSubmitting)
+  const error = useStore(form.store, (state) =>
+    typeof state.errorMap.onSubmit === "string"
+      ? state.errorMap.onSubmit
+      : undefined,
+  )
   const close = () => {
-    if (!deleting.current) onClose()
-  }
-
-  async function remove() {
-    if (deleting.current) return
-    deleting.current = true
-    setPending(true)
-    setError("")
-    try {
-      await onDelete()
-      onClose()
-    } catch (reason) {
-      setError(notificationError(reason, "The section could not be deleted."))
-    } finally {
-      deleting.current = false
-      setPending(false)
-    }
+    if (!form.state.isSubmitting) onClose()
   }
 
   return (
@@ -81,7 +86,12 @@ export function DeleteSectionDialog({
             type="button"
             variant="destructive"
             disabled={pending}
-            onClick={() => void remove()}
+            onClick={() => {
+              if (!form.state.isSubmitting) {
+                form.setErrorMap({ onSubmit: undefined })
+                void form.handleSubmit().catch(() => {})
+              }
+            }}
           >
             {pending && <LoadingIndicator />}
             {pending ? "Deleting section..." : "Delete Section"}

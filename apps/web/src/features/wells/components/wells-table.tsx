@@ -59,7 +59,12 @@ const MIN_TABLE_WIDTH = Object.values(COLUMN_WIDTHS).reduce(
   0,
 )
 
-const CENTERED_COLUMN_IDS = new Set(["designation", "well_type", "status"])
+const CENTERED_COLUMN_IDS = new Set([
+  "designation",
+  "well_type",
+  "rig_name",
+  "status",
+])
 
 function alignClass(columnId: string) {
   if (columnId === "select") return "w-12 pl-4 sm:pl-5"

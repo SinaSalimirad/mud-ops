@@ -140,8 +140,11 @@ const columns = columnHelper.columns([
   columnHelper.accessor("field", {
     header: "Field",
     cell: (info) => (
-      <span className="block truncate" title={info.getValue() ?? undefined}>
-        {info.getValue() ?? EMPTY_VALUE}
+      <span
+        className="block truncate"
+        title={info.getValue()?.trim() || undefined}
+      >
+        {info.getValue()?.trim() || EMPTY_VALUE}
       </span>
     ),
   }),

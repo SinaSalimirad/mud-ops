@@ -36,6 +36,42 @@ export const wellService = {
       }),
     )
   },
+  deletionPreview(id: string) {
+    return withWellErrors(() =>
+      db.transaction(
+        async (tx) => {
+          wellModel.params.parse({ id })
+          const well = await wellQuery.findById(id, tx)
+          if (!well) throw new WellError(404, "Well not found.")
+          return {
+            id: well.id,
+            name: well.name,
+            ...(await wellQuery.deletionCounts(id, tx)),
+          }
+        },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
+      ),
+    )
+  },
+  deleteAll(id: string, input: unknown) {
+    return withWellErrors(
+      () =>
+        db.transaction(async (tx) => {
+          wellModel.params.parse({ id })
+          const { confirmation } = wellModel.deleteAll.parse(input)
+          const well = await wellQuery.lock(id, tx)
+          if (!well) throw new WellError(404, "Well not found.")
+          if (confirmation !== well.name)
+            throw new WellError(
+              422,
+              "Type the exact well name to confirm deletion.",
+              "WELL_NAME_MISMATCH",
+            )
+          await wellQuery.deleteAll(id, tx)
+        }),
+      "delete",
+    )
+  },
   async delete(id: string) {
     const well = await withWellErrors(() => {
       const params = wellModel.params.parse({ id })

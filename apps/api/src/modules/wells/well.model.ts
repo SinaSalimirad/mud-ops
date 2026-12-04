@@ -7,6 +7,15 @@ import {
 import * as z from "zod"
 
 export const wellModel = {
+  deleteAll: z.strictObject({ confirmation: z.string().min(1).max(64) }),
+  deletionPreview: z.object({
+    data: z.object({
+      id: z.uuid(),
+      name: z.string(),
+      actualSections: z.number().int(),
+      plannedSections: z.number().int(),
+    }),
+  }),
   create: wellCreateSchema,
   update: wellUpdateSchema,
   params: z.strictObject({ id: z.uuid() }),

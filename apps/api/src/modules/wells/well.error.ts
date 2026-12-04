@@ -1,12 +1,14 @@
 import { ZodError } from "zod"
 
 export class WellError extends Error {
+  reason?: string
   status: 404 | 409 | 422
 
-  constructor(status: 404 | 409 | 422, message: string) {
+  constructor(status: 404 | 409 | 422, message: string, reason?: string) {
     super(message)
     this.name = "WellError"
     this.status = status
+    this.reason = reason
   }
 }
 
@@ -32,7 +34,11 @@ export async function withWellErrors<T>(
     switch (databaseCode(error)) {
       case "23503":
         throw action === "delete"
-          ? new WellError(409, "Cannot delete a well with dependent records.")
+          ? new WellError(
+              409,
+              "Cannot delete a well with dependent records.",
+              "WELL_HAS_DEPENDENCIES",
+            )
           : new WellError(422, "The selected project does not exist.")
       case "23505":
         throw new WellError(

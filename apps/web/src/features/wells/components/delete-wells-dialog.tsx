@@ -1,5 +1,6 @@
+import { useForm, useStore } from "@tanstack/react-form"
 import { Trash2Icon } from "lucide-react"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { notificationError, toast } from "@/components/ui/toast"
-import { useDeleteWell, type Well } from "../data"
+import { useDeleteWell, type Well, WellRequestError } from "../data"
 
 import { DeleteWellDialog } from "./delete-well-dialog"
 
@@ -22,16 +23,71 @@ export function DeleteWellsDialog({
   wells: Well[]
   onDeleted: (id: string) => void
 }) {
+  const [confirmDependencies, setConfirmDependencies] = useState(false)
   const [singleItem, setSingleItem] = useState<Well | null>(null)
   const [selection, setSelection] = useState<Well[] | null>(null)
-  const submitting = useRef(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
   const deletion = useDeleteWell()
+  const form = useForm({
+    defaultValues: {},
+    onSubmit: async ({ formApi }) => {
+      if (!selection?.length) return
+      formApi.setErrorMap({ onSubmit: undefined })
+      const remaining = [...selection]
+      let deleted = 0
+      const notificationId = toast.loading("Deleting selected wells…")
+      try {
+        for (const well of selection) {
+          await deletion.mutateAsync(well.id)
+          remaining.shift()
+          deleted++
+          onDeleted(well.id)
+        }
+        setSelection(null)
+        toast.success(`${deleted} well(s) deleted`, {
+          id: notificationId,
+        })
+      } catch (cause) {
+        if (
+          cause instanceof WellRequestError &&
+          cause.code === "WELL_HAS_DEPENDENCIES" &&
+          remaining[0]
+        ) {
+          setSelection(null)
+          setConfirmDependencies(true)
+          setSingleItem(remaining[0])
+          if (deleted)
+            toast.success(`${deleted} well(s) deleted`, {
+              id: notificationId,
+              description: "The next well requires separate confirmation.",
+            })
+          else toast.dismiss(notificationId)
+          return
+        }
+        toast.error("Unable to delete selected wells", {
+          id: notificationId,
+          description: `${deleted ? `${deleted} well(s) were deleted. ` : ""}${notificationError(cause, "Please try again.")}`,
+        })
+        setSelection(remaining)
+        formApi.setErrorMap({
+          onSubmit: {
+            form: `${deleted ? `${deleted} well(s) deleted. ` : ""}${notificationError(cause, "Unable to delete wells.")}`,
+            fields: {},
+          },
+        })
+        throw cause
+      }
+    },
+  })
+  const pending = useStore(form.store, (state) => state.isSubmitting)
+  const error = useStore(form.store, (state) =>
+    typeof state.errorMap.onSubmit === "string"
+      ? state.errorMap.onSubmit
+      : undefined,
+  )
   const close = () => {
-    if (pending) return
+    if (form.state.isSubmitting) return
     setSelection(null)
-    setError(undefined)
+    form.reset()
   }
   return (
     <>
@@ -40,7 +96,8 @@ export function DeleteWellsDialog({
           variant="destructive"
           className="h-10 px-4 font-bold"
           onClick={() => {
-            setError(undefined)
+            form.reset()
+            setConfirmDependencies(false)
             if (wells.length === 1) setSingleItem(wells[0])
             else setSelection([...wells])
           }}
@@ -52,6 +109,7 @@ export function DeleteWellsDialog({
       {singleItem && (
         <DeleteWellDialog
           well={singleItem}
+          confirmDependencies={confirmDependencies}
           open
           onOpenChange={(open) => {
             if (!open) setSingleItem(null)
@@ -70,7 +128,8 @@ export function DeleteWellsDialog({
             <DialogTitle>Delete selected wells</DialogTitle>
             <DialogDescription>
               Permanently delete {selection?.length} selected well(s)? This
-              cannot be undone. Wells with related records cannot be deleted.
+              cannot be undone. Wells with related records require separate
+              confirmation by name.
             </DialogDescription>
           </DialogHeader>
           <ul className="max-h-40 overflow-y-auto px-4 text-sm">
@@ -98,37 +157,10 @@ export function DeleteWellsDialog({
               variant="destructive"
               className="h-10"
               disabled={pending || !selection?.length}
-              onClick={async () => {
-                if (pending || submitting.current || !selection?.length) return
-                submitting.current = true
-                setPending(true)
-                setError(undefined)
-                const remaining = [...selection]
-                let deleted = 0
-                const notificationId = toast.loading("Deleting selected wells…")
-                try {
-                  for (const well of selection) {
-                    await deletion.mutateAsync(well.id)
-                    remaining.shift()
-                    deleted++
-                    onDeleted(well.id)
-                  }
-                  setSelection(null)
-                  toast.success(`${deleted} well(s) deleted`, {
-                    id: notificationId,
-                  })
-                } catch (cause) {
-                  toast.error("Unable to delete selected wells", {
-                    id: notificationId,
-                    description: `${deleted ? `${deleted} well(s) were deleted. ` : ""}${notificationError(cause, "Please try again.")}`,
-                  })
-                  setSelection(remaining)
-                  setError(
-                    `${deleted ? `${deleted} well(s) deleted. ` : ""}${notificationError(cause, "Unable to delete wells.")}`,
-                  )
-                } finally {
-                  submitting.current = false
-                  setPending(false)
+              onClick={() => {
+                if (!form.state.isSubmitting && selection?.length) {
+                  form.setErrorMap({ onSubmit: undefined })
+                  void form.handleSubmit().catch(() => {})
                 }
               }}
             >

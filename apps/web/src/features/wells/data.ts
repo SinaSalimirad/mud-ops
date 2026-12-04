@@ -4,6 +4,7 @@ import { api } from "@/lib/api"
 
 export type { Well } from "@mud-ops/schemas"
 export class WellRequestError extends Error {
+  code?: string
   status?: number
   constructor(message: string, status?: number) {
     super(message)
@@ -13,7 +14,7 @@ export class WellRequestError extends Error {
 function checkRequestError(error: { status: number; value: unknown } | null) {
   if (error) {
     const value = error.value
-    throw new WellRequestError(
+    const failure = new WellRequestError(
       typeof value === "object" &&
         value !== null &&
         "message" in value &&
@@ -22,6 +23,14 @@ function checkRequestError(error: { status: number; value: unknown } | null) {
         : "Unable to complete the well request.",
       error.status,
     )
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      "code" in value &&
+      typeof value.code === "string"
+    )
+      failure.code = value.code
+    throw failure
   }
 }
 async function request<T>(
@@ -106,4 +115,45 @@ export function label(value: string | null | undefined) {
         .replaceAll("_", " ")
         .replace(/\b\w/g, (letter) => letter.toUpperCase())
     : "—"
+}
+
+export function useWellDeletionPreview(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["wells", id, "deletion-preview"],
+    enabled,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      request(() =>
+        api.api.wells({ id })["deletion-preview"].get({ fetch: { signal } }),
+      ),
+  })
+}
+export function useDeleteWellAll() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      confirmation,
+    }: {
+      id: string
+      confirmation: string
+    }) => {
+      const { error } = await api.api
+        .wells({ id })
+        ["delete-all"].post({ confirmation })
+      checkRequestError(error)
+    },
+    onSuccess: async (_, { id }) => {
+      await Promise.all([
+        client.cancelQueries({ queryKey: ["wells", id] }),
+        client.cancelQueries({ queryKey: ["wellbore", id] }),
+      ])
+      client.removeQueries({ queryKey: ["wells", id] })
+      client.removeQueries({ queryKey: ["wellbore", id] })
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["wells", "directory"] }),
+        client.invalidateQueries({ queryKey: ["projects"] }),
+      ])
+    },
+  })
 }

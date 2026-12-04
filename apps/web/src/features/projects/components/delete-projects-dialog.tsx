@@ -1,5 +1,6 @@
+import { useForm, useStore } from "@tanstack/react-form"
 import { Trash2Icon } from "lucide-react"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,14 +26,68 @@ export function DeleteProjectsDialog({
   const [confirmDependencies, setConfirmDependencies] = useState(false)
   const [singleItem, setSingleItem] = useState<Project | null>(null)
   const [selection, setSelection] = useState<Project[] | null>(null)
-  const submitting = useRef(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
   const deletion = useDeleteProject()
+  const form = useForm({
+    defaultValues: {},
+    onSubmit: async ({ formApi }) => {
+      if (!selection?.length) return
+      formApi.setErrorMap({ onSubmit: undefined })
+      const remaining = [...selection]
+      let deleted = 0
+      const notificationId = toast.loading("Deleting selected projects…")
+      try {
+        for (const project of selection) {
+          await deletion.mutateAsync(project.id)
+          remaining.shift()
+          deleted++
+          onDeleted(project.id)
+        }
+        setSelection(null)
+        toast.success(`${deleted} project(s) deleted`, {
+          id: notificationId,
+        })
+      } catch (cause) {
+        if (
+          cause instanceof ProjectDataError &&
+          cause.code === "PROJECT_HAS_DEPENDENCIES" &&
+          remaining[0]
+        ) {
+          setSelection(null)
+          setConfirmDependencies(true)
+          setSingleItem(remaining[0])
+          if (deleted)
+            toast.success(`${deleted} project(s) deleted`, {
+              id: notificationId,
+              description: "The next project requires separate confirmation.",
+            })
+          else toast.dismiss(notificationId)
+          return
+        }
+        toast.error("Unable to delete selected projects", {
+          id: notificationId,
+          description: `${deleted ? `${deleted} project(s) were deleted. ` : ""}${notificationError(cause, "Please try again.")}`,
+        })
+        setSelection(remaining)
+        formApi.setErrorMap({
+          onSubmit: {
+            form: `${deleted ? `${deleted} project(s) deleted. ` : ""}${notificationError(cause, "Unable to delete projects.")}`,
+            fields: {},
+          },
+        })
+        throw cause
+      }
+    },
+  })
+  const pending = useStore(form.store, (state) => state.isSubmitting)
+  const error = useStore(form.store, (state) =>
+    typeof state.errorMap.onSubmit === "string"
+      ? state.errorMap.onSubmit
+      : undefined,
+  )
   const close = () => {
-    if (pending) return
+    if (form.state.isSubmitting) return
     setSelection(null)
-    setError(undefined)
+    form.reset()
   }
   return (
     <>
@@ -41,7 +96,7 @@ export function DeleteProjectsDialog({
           variant="destructive"
           className="h-10 px-4 font-bold"
           onClick={() => {
-            setError(undefined)
+            form.reset()
             setConfirmDependencies(false)
             if (projects.length === 1) setSingleItem(projects[0])
             else setSelection([...projects])
@@ -103,56 +158,10 @@ export function DeleteProjectsDialog({
               variant="destructive"
               className="h-10"
               disabled={pending || !selection?.length}
-              onClick={async () => {
-                if (pending || submitting.current || !selection?.length) return
-                submitting.current = true
-                setPending(true)
-                setError(undefined)
-                const remaining = [...selection]
-                let deleted = 0
-                const notificationId = toast.loading(
-                  "Deleting selected projects…",
-                )
-                try {
-                  for (const project of selection) {
-                    await deletion.mutateAsync(project.id)
-                    remaining.shift()
-                    deleted++
-                    onDeleted(project.id)
-                  }
-                  setSelection(null)
-                  toast.success(`${deleted} project(s) deleted`, {
-                    id: notificationId,
-                  })
-                } catch (cause) {
-                  if (
-                    cause instanceof ProjectDataError &&
-                    cause.code === "PROJECT_HAS_DEPENDENCIES" &&
-                    remaining[0]
-                  ) {
-                    setSelection(null)
-                    setConfirmDependencies(true)
-                    setSingleItem(remaining[0])
-                    if (deleted)
-                      toast.success(`${deleted} project(s) deleted`, {
-                        id: notificationId,
-                        description:
-                          "The next project requires separate confirmation.",
-                      })
-                    else toast.dismiss(notificationId)
-                    return
-                  }
-                  toast.error("Unable to delete selected projects", {
-                    id: notificationId,
-                    description: `${deleted ? `${deleted} project(s) were deleted. ` : ""}${notificationError(cause, "Please try again.")}`,
-                  })
-                  setSelection(remaining)
-                  setError(
-                    `${deleted ? `${deleted} project(s) deleted. ` : ""}${notificationError(cause, "Unable to delete projects.")}`,
-                  )
-                } finally {
-                  submitting.current = false
-                  setPending(false)
+              onClick={() => {
+                if (!form.state.isSubmitting && selection?.length) {
+                  form.setErrorMap({ onSubmit: undefined })
+                  void form.handleSubmit().catch(() => {})
                 }
               }}
             >

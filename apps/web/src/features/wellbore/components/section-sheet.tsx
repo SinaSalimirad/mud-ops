@@ -3,7 +3,8 @@ import {
   wellboreGeometryCreateSchema,
   wellboreGeometryPlannedCreateSchema,
 } from "@mud-ops/schemas"
-import { type FormEvent, useId, useRef, useState } from "react"
+import { useForm, useStore } from "@tanstack/react-form"
+import { useId } from "react"
 import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -23,6 +24,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import {
+  fieldErrors as getFieldErrors,
+  validationErrors,
+} from "@/lib/form-errors"
 import { notificationError } from "@/lib/notifications"
 import { difference, measurementText } from "../measurements"
 import {
@@ -38,6 +43,19 @@ export type SectionEditor = {
   mode: "add" | "edit" | "duplicate"
 }
 
+type SectionValues = {
+  section_type: string
+  top_md_m: string
+  bottom_md_m: string
+  od_inch: string
+  bore_diameter_inch: string
+  linear_weight_lb_ft: string
+  grade: string
+  section_size_inch: string
+  casing_size_inch: string
+  section_td_m: string
+  noCasing: boolean
+}
 const actualFields = wellboreGeometryCreateSchema.shape
 
 export function SectionSheet({
@@ -52,26 +70,100 @@ export function SectionSheet({
   onClose: () => void
 }) {
   const formId = useId()
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      Object.entries(editor.record ?? {}).map(([key, value]) => [
-        key,
-        String(value ?? ""),
-      ]),
-    ),
-  )
-  const [noCasing, setNoCasing] = useState(() =>
-    editor.record && "casing_size_inch" in editor.record
-      ? editor.record.casing_size_inch === null
-      : false,
-  )
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
-  const [message, setMessage] = useState("")
-  const [pending, setPending] = useState(false)
-  const submitting = useRef(false)
   const actual = editor.kind === "actual"
-  const openHole = values.section_type === "Open Hole"
   const editing = editor.mode === "edit"
+  const initial = Object.fromEntries(
+    Object.entries(editor.record ?? {}).map(([key, value]) => [
+      key,
+      String(value ?? ""),
+    ]),
+  )
+  function parseSection(values: SectionValues) {
+    const nullable = (key: keyof SectionValues) =>
+      String(values[key]).trim() ? values[key] : null
+    const openHole = values.section_type === "Open Hole"
+    return actual
+      ? wellboreGeometryCreateSchema.safeParse({
+          well_id: wellId,
+          section_type: values.section_type,
+          top_md_m: values.top_md_m,
+          bottom_md_m: values.bottom_md_m,
+          bore_diameter_inch: values.bore_diameter_inch,
+          od_inch: openHole ? null : nullable("od_inch"),
+          linear_weight_lb_ft: openHole
+            ? null
+            : nullable("linear_weight_lb_ft"),
+          grade: openHole ? null : nullable("grade"),
+        })
+      : wellboreGeometryPlannedCreateSchema.safeParse({
+          well_id: wellId,
+          section_size_inch: values.section_size_inch,
+          casing_size_inch: values.noCasing
+            ? null
+            : nullable("casing_size_inch"),
+          section_td_m: values.section_td_m,
+        })
+  }
+  const form = useForm({
+    defaultValues: {
+      section_type: initial.section_type ?? "",
+      top_md_m: initial.top_md_m ?? "",
+      bottom_md_m: initial.bottom_md_m ?? "",
+      bore_diameter_inch: initial.bore_diameter_inch ?? "",
+      od_inch: initial.od_inch ?? "",
+      linear_weight_lb_ft: initial.linear_weight_lb_ft ?? "",
+      grade: initial.grade ?? "",
+      section_size_inch: initial.section_size_inch ?? "",
+      casing_size_inch: initial.casing_size_inch ?? "",
+      section_td_m: initial.section_td_m ?? "",
+      noCasing: Boolean(
+        editor.record &&
+          "casing_size_inch" in editor.record &&
+          editor.record.casing_size_inch === null,
+      ),
+    },
+    validators: {
+      onSubmit: ({ value }) => validationErrors(parseSection(value)),
+      onChange: ({ value, formApi }) =>
+        formApi.state.submissionAttempts
+          ? validationErrors(parseSection(value))
+          : undefined,
+    },
+    onSubmit: async ({ value, formApi }) => {
+      const parsed = parseSection(value)
+      if (!parsed.success) return
+      try {
+        const id = editing ? editor.record?.id : undefined
+        await onSave(
+          "section_type" in parsed.data
+            ? { kind: "actual", body: parsed.data }
+            : { kind: "planned", body: parsed.data },
+          id,
+        )
+        onClose()
+      } catch (error) {
+        formApi.setErrorMap({
+          onSubmit: {
+            form: notificationError(error, "The section could not be saved."),
+            fields:
+              error instanceof GeometryRequestError ? error.fieldErrors : {},
+          },
+        })
+        throw error
+      }
+    },
+  })
+  const values = useStore(form.store, (state) => state.values)
+  const noCasing = values.noCasing
+  const openHole = values.section_type === "Open Hole"
+  const pending = useStore(form.store, (state) => state.isSubmitting)
+  const fieldErrors = getFieldErrors(
+    useStore(form.store, (state) => state.fieldMeta),
+  )
+  const message = useStore(
+    form.store,
+    (state) => state.errorMap.onSubmit ?? state.errorMap.onChange,
+  )
   const title = actual
     ? editing
       ? "Edit Wellbore Section"
@@ -80,16 +172,16 @@ export function SectionSheet({
       ? "Edit Planned Section"
       : "Add Planned Section"
 
-  function setField(key: string, value: string) {
-    setValues((previous) => ({ ...previous, [key]: value }))
-    setFieldErrors(({ [key]: _previousError, ...otherErrors }) => otherErrors)
+  function setField(
+    key: Exclude<keyof SectionValues, "noCasing">,
+    value: string,
+  ) {
+    form.setFieldValue(key, value)
   }
-
   function close() {
-    if (!submitting.current) onClose()
+    if (!form.state.isSubmitting) onClose()
   }
 
-  const nullable = (key: string) => (values[key]?.trim() ? values[key] : null)
   const depthLength = difference(
     actualFields.bottom_md_m.safeParse(values.bottom_md_m).data,
     actualFields.top_md_m.safeParse(values.top_md_m).data,
@@ -99,91 +191,45 @@ export function SectionSheet({
     actualFields.bore_diameter_inch.safeParse(values.bore_diameter_inch).data,
   )
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (submitting.current) return
-    setMessage("")
-    const parsed = actual
-      ? wellboreGeometryCreateSchema.safeParse({
-          well_id: wellId,
-          section_type: values.section_type,
-          top_md_m: values.top_md_m ?? "",
-          bottom_md_m: values.bottom_md_m ?? "",
-          bore_diameter_inch: values.bore_diameter_inch ?? "",
-          od_inch: openHole ? null : nullable("od_inch"),
-          linear_weight_lb_ft: openHole
-            ? null
-            : nullable("linear_weight_lb_ft"),
-          grade: openHole ? null : nullable("grade"),
-        })
-      : wellboreGeometryPlannedCreateSchema.safeParse({
-          well_id: wellId,
-          section_size_inch: values.section_size_inch ?? "",
-          casing_size_inch: noCasing ? null : nullable("casing_size_inch"),
-          section_td_m: values.section_td_m ?? "",
-        })
-    if (!parsed.success) {
-      setFieldErrors(parsed.error.flatten().fieldErrors)
-      setMessage("Check the highlighted fields.")
-      return
-    }
-
-    setFieldErrors({})
-    submitting.current = true
-    setPending(true)
-    try {
-      const id = editing ? editor.record?.id : undefined
-      await onSave(
-        "section_type" in parsed.data
-          ? { kind: "actual", body: parsed.data }
-          : { kind: "planned", body: parsed.data },
-        id,
-      )
-      onClose()
-    } catch (error) {
-      if (error instanceof GeometryRequestError)
-        setFieldErrors(error.fieldErrors)
-      setMessage(notificationError(error, "The section could not be saved."))
-    } finally {
-      submitting.current = false
-      setPending(false)
-    }
-  }
-
   function field(
-    key: string,
+    key: Exclude<keyof SectionValues, "noCasing">,
     label: string,
     options?: { optional?: boolean; text?: boolean; disabled?: boolean },
   ) {
     const inputId = `${formId}-${key}`
     const error = fieldErrors[key]?.[0]
     return (
-      <div className="grid gap-1.5">
-        <label htmlFor={inputId} className="font-medium">
-          {label}
-        </label>
-        <Input
-          id={inputId}
-          inputMode={options?.text ? "text" : "decimal"}
-          value={options?.disabled ? "" : (values[key] ?? "")}
-          onChange={(event) => setField(key, event.target.value)}
-          required={!options?.optional}
-          placeholder={
-            options?.optional && !options.disabled ? "Optional" : undefined
-          }
-          disabled={options?.disabled}
-          maxLength={options?.text ? 32 : undefined}
-          aria-invalid={Boolean(error) && !options?.disabled}
-          aria-describedby={
-            error && !options?.disabled ? `${inputId}-error` : undefined
-          }
-        />
-        {error && !options?.disabled && (
-          <p id={`${inputId}-error`} className="text-xs text-danger-fg">
-            {error}
-          </p>
+      <form.Field name={key}>
+        {(control) => (
+          <div className="grid gap-1.5">
+            <label htmlFor={inputId} className="font-medium">
+              {label}
+            </label>
+            <Input
+              id={inputId}
+              inputMode={options?.text ? "text" : "decimal"}
+              value={options?.disabled ? "" : (values[key] ?? "")}
+              onChange={(event) => control.handleChange(event.target.value)}
+              onBlur={control.handleBlur}
+              required={!options?.optional}
+              placeholder={
+                options?.optional && !options.disabled ? "Optional" : undefined
+              }
+              disabled={options?.disabled}
+              maxLength={options?.text ? 32 : undefined}
+              aria-invalid={Boolean(error) && !options?.disabled}
+              aria-describedby={
+                error && !options?.disabled ? `${inputId}-error` : undefined
+              }
+            />
+            {error && !options?.disabled && (
+              <p id={`${inputId}-error`} className="text-xs text-danger-fg">
+                {error}
+              </p>
+            )}
+          </div>
         )}
-      </div>
+      </form.Field>
     )
   }
 
@@ -210,54 +256,67 @@ export function SectionSheet({
         </SheetHeader>
         <form
           className="flex min-h-0 flex-1 flex-col"
-          onSubmit={submit}
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            if (!pending && !form.state.isSubmitting)
+              void form.handleSubmit().catch(() => {})
+          }}
           noValidate
         >
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
             <fieldset disabled={pending} className="grid gap-4">
               {actual ? (
                 <>
-                  <div className="grid gap-1.5">
-                    <label htmlFor={`${formId}-type`} className="font-medium">
-                      Section Type
-                    </label>
-                    <Select
-                      value={values.section_type || null}
-                      onValueChange={(value) => {
-                        if (value) setField("section_type", value)
-                      }}
-                    >
-                      <SelectTrigger
-                        id={`${formId}-type`}
-                        className="w-full"
-                        disabled={pending}
-                        aria-required="true"
-                        aria-invalid={Boolean(fieldErrors.section_type)}
-                        aria-describedby={
-                          fieldErrors.section_type
-                            ? `${formId}-type-error`
-                            : undefined
-                        }
-                      >
-                        <SelectValue placeholder="Choose a section type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {WELLBORE_SECTION_TYPE.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {fieldErrors.section_type && (
-                      <p
-                        id={`${formId}-type-error`}
-                        className="text-xs text-danger-fg"
-                      >
-                        Choose a section type.
-                      </p>
+                  <form.Field name="section_type">
+                    {(control) => (
+                      <div className="grid gap-1.5">
+                        <label
+                          htmlFor={`${formId}-type`}
+                          className="font-medium"
+                        >
+                          Section Type
+                        </label>
+                        <Select
+                          value={values.section_type || null}
+                          onValueChange={(value) => {
+                            if (value) setField("section_type", value)
+                          }}
+                        >
+                          <SelectTrigger
+                            onBlur={control.handleBlur}
+                            id={`${formId}-type`}
+                            className="w-full"
+                            disabled={pending}
+                            aria-required="true"
+                            aria-invalid={Boolean(fieldErrors.section_type)}
+                            aria-describedby={
+                              fieldErrors.section_type
+                                ? `${formId}-type-error`
+                                : undefined
+                            }
+                          >
+                            <SelectValue placeholder="Choose a section type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {WELLBORE_SECTION_TYPE.map((type) => (
+                              <SelectItem key={type} value={type}>
+                                {type}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {fieldErrors.section_type && (
+                          <p
+                            id={`${formId}-type-error`}
+                            className="text-xs text-danger-fg"
+                          >
+                            Choose a section type.
+                          </p>
+                        )}
+                      </div>
                     )}
-                  </div>
+                  </form.Field>
                   <div className="grid grid-cols-2 gap-3">
                     {field("top_md_m", "Top MD (m)")}
                     {field("bottom_md_m", "Bottom MD (m)")}
@@ -308,21 +367,26 @@ export function SectionSheet({
                     optional: true,
                     disabled: noCasing,
                   })}
-                  <label
-                    htmlFor={`${formId}-no-casing`}
-                    className="flex items-center gap-2"
-                  >
-                    <Checkbox
-                      id={`${formId}-no-casing`}
-                      aria-labelledby={`${formId}-no-casing-label`}
-                      checked={noCasing}
-                      onCheckedChange={setNoCasing}
-                      disabled={pending}
-                    />
-                    <span id={`${formId}-no-casing-label`}>
-                      No Casing Planned
-                    </span>
-                  </label>
+                  <form.Field name="noCasing">
+                    {(control) => (
+                      <label
+                        htmlFor={`${formId}-no-casing`}
+                        className="flex items-center gap-2"
+                      >
+                        <Checkbox
+                          id={`${formId}-no-casing`}
+                          aria-labelledby={`${formId}-no-casing-label`}
+                          checked={noCasing}
+                          onCheckedChange={control.handleChange}
+                          onBlur={control.handleBlur}
+                          disabled={pending}
+                        />
+                        <span id={`${formId}-no-casing-label`}>
+                          No Casing Planned
+                        </span>
+                      </label>
+                    )}
+                  </form.Field>
                   {field("section_td_m", "Section TD (m)")}
                 </>
               )}

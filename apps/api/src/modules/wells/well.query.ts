@@ -2,6 +2,10 @@ import type { Well } from "@mud-ops/schemas"
 import { and, count, desc, eq } from "drizzle-orm"
 import { db, type Transaction } from "../../db"
 import { wells } from "../../db/schemas/well.schema"
+import {
+  wellboreGeometries,
+  wellboreGeometryPlanned,
+} from "../../db/schemas/wellbore.schema"
 import type { WellCreate, WellList, WellUpdate } from "./well.model"
 
 function response(row: typeof wells.$inferSelect): Well {
@@ -40,8 +44,12 @@ export const wellQuery = {
     )
   },
 
-  async findById(id: string) {
-    const [row] = await db.select().from(wells).where(eq(wells.id, id)).limit(1)
+  async findById(id: string, executor: typeof db | Transaction = db) {
+    const [row] = await executor
+      .select()
+      .from(wells)
+      .where(eq(wells.id, id))
+      .limit(1)
     return row ? response(row) : undefined
   },
 
@@ -68,6 +76,31 @@ export const wellQuery = {
       .where(eq(wells.id, id))
       .returning()
     return row ? response(row) : undefined
+  },
+
+  async deletionCounts(id: string, tx: Transaction) {
+    const [actual] = await tx
+      .select({ total: count() })
+      .from(wellboreGeometries)
+      .where(eq(wellboreGeometries.well_id, id))
+    const [planned] = await tx
+      .select({ total: count() })
+      .from(wellboreGeometryPlanned)
+      .where(eq(wellboreGeometryPlanned.well_id, id))
+    return {
+      actualSections: actual?.total ?? 0,
+      plannedSections: planned?.total ?? 0,
+    }
+  },
+  async deleteAll(id: string, tx: Transaction) {
+    // The service holds the parent FOR UPDATE lock, blocking new child inserts.
+    await tx
+      .delete(wellboreGeometries)
+      .where(eq(wellboreGeometries.well_id, id))
+    await tx
+      .delete(wellboreGeometryPlanned)
+      .where(eq(wellboreGeometryPlanned.well_id, id))
+    await tx.delete(wells).where(eq(wells.id, id))
   },
 
   async delete(id: string) {

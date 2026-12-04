@@ -1,6 +1,10 @@
-import type { OrganizationSummary } from "@mud-ops/schemas"
+import {
+  type OrganizationSummary,
+  organizationCreateSchema,
+} from "@mud-ops/schemas"
+import { useForm, useStore } from "@tanstack/react-form"
 import { Building2Icon, CheckIcon, PlusIcon, XIcon } from "lucide-react"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import {
   InlineQueryError,
   LoadingIndicator,
@@ -30,6 +34,7 @@ import {
   useCreateOrganization,
   useOrganizations,
 } from "@/features/organizations/data"
+import { fieldErrors, validationErrors } from "@/lib/form-errors"
 import { queryErrorDescription } from "@/lib/notifications"
 
 export function CompanyPicker({
@@ -38,6 +43,7 @@ export function CompanyPicker({
   value = [],
   initialOrganizations = [],
   onChange,
+  onBlur,
   disabled,
   invalid,
   describedBy,
@@ -47,17 +53,73 @@ export function CompanyPicker({
   value?: string[]
   initialOrganizations?: OrganizationSummary[]
   onChange: (value: string[]) => void
+  onBlur?: () => void
   disabled?: boolean
   invalid?: boolean
   describedBy?: string
 }) {
-  const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
   const organizations = useOrganizations(open || value.length > 0)
-  const creating = useRef(false)
   const create = useCreateOrganization()
-  const [creationError, setCreationError] = useState<string>()
   const [created, setCreated] = useState<OrganizationSummary[]>([])
+  const form = useForm({
+    defaultValues: { name: "" },
+    validators: {
+      onSubmit: ({ value }) =>
+        validationErrors(organizationCreateSchema.safeParse(value)),
+      onChange: ({ value, formApi }) =>
+        formApi.state.submissionAttempts
+          ? validationErrors(organizationCreateSchema.safeParse(value))
+          : undefined,
+    },
+    onSubmit: async ({ value: input, formApi }) => {
+      if (disabled || !organizations.isSuccess || organizations.isFetching)
+        return
+      const normalizedQuery = input.name.trim()
+      if (
+        !normalizedQuery ||
+        [...directory.values()].some(
+          (item) => item.name.toLowerCase() === normalizedQuery.toLowerCase(),
+        )
+      )
+        return
+      const notificationId = toast.loading("Creating organization…")
+      try {
+        const organization = await create.mutateAsync(normalizedQuery)
+        toast.success("Organization created", {
+          id: notificationId,
+          description: `${organization.name} is ready to select.`,
+        })
+        setCreated((current) => [...current, organization])
+        onChange([...new Set([...value, organization.id])])
+        formApi.reset()
+      } catch (error) {
+        toast.error("Unable to create organization", {
+          id: notificationId,
+          description: notificationError(
+            error,
+            "Please try creating the organization again.",
+          ),
+        })
+        formApi.setErrorMap({
+          onSubmit: {
+            form: notificationError(error, "Unable to create organization."),
+            fields: {},
+          },
+        })
+        throw error
+      }
+    },
+  })
+  const query = useStore(form.store, (state) => state.values.name)
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
+  const creationError = useStore(
+    form.store,
+    (state) => state.errorMap.onSubmit ?? state.errorMap.onChange,
+  )
+  const nameError = fieldErrors(
+    useStore(form.store, (state) => state.fieldMeta),
+  ).name?.[0]
   // Initial response objects keep names/avatars visible before the directory loads.
   const directory = new Map(
     [...initialOrganizations, ...created, ...(organizations.data ?? [])].map(
@@ -68,7 +130,7 @@ export function CompanyPicker({
   const exists = [...directory.values()].some(
     (item) => item.name.toLowerCase() === normalizedQuery.toLowerCase(),
   )
-  const busy = disabled || create.isPending
+  const busy = disabled || create.isPending || isSubmitting
   const selectedIds = new Set(value)
   const selected = [...directory.values()].filter((item) =>
     selectedIds.has(item.id),
@@ -81,6 +143,7 @@ export function CompanyPicker({
       render={
         <Button
           id={id}
+          onBlur={onBlur}
           type="button"
           variant="outline"
           size="sm"
@@ -99,10 +162,9 @@ export function CompanyPicker({
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (create.isPending) return
+        if (form.state.isSubmitting || create.isPending) return
         setOpen(next)
-        setQuery("")
-        setCreationError(undefined)
+        form.reset()
         create.reset()
       }}
     >
@@ -177,17 +239,38 @@ export function CompanyPicker({
       </Empty>
       <PopoverContent align="start" className="max-w-[calc(100vw-2rem)] gap-2">
         <PopoverTitle>Find {name}</PopoverTitle>
-        <Input
-          aria-label={`Search ${name}`}
-          placeholder={`Search ${name}…`}
-          value={query}
-          disabled={create.isPending}
-          maxLength={255}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setCreationError(undefined)
-          }}
-        />
+        <form.Field name="name">
+          {(field) => (
+            <Input
+              aria-label={`Search ${name}`}
+              placeholder={`Search ${name}…`}
+              value={query}
+              disabled={create.isPending || isSubmitting}
+              maxLength={255}
+              onChange={(event) => field.handleChange(event.target.value)}
+              onBlur={field.handleBlur}
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={
+                creationError || nameError ? `${id}-creation-error` : undefined
+              }
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  if (
+                    !busy &&
+                    normalizedQuery &&
+                    !exists &&
+                    organizations.isSuccess &&
+                    !organizations.isFetching &&
+                    !form.state.isSubmitting
+                  )
+                    void form.handleSubmit().catch(() => {})
+                }
+              }}
+            />
+          )}
+        </form.Field>
         {organizations.isPending && organizations.errorUpdatedAt === 0 && (
           <div
             role="status"
@@ -275,43 +358,22 @@ export function CompanyPicker({
               type="button"
               variant="outline"
               disabled={busy}
-              onClick={async () => {
-                if (busy || creating.current) return
-                creating.current = true
-                setCreationError(undefined)
-                const notificationId = toast.loading("Creating organization…")
-                try {
-                  const organization = await create.mutateAsync(normalizedQuery)
-                  toast.success("Organization created", {
-                    id: notificationId,
-                    description: `${organization.name} is ready to select.`,
-                  })
-                  setCreated((current) => [...current, organization])
-                  onChange([...new Set([...value, organization.id])])
-                  setQuery("")
-                } catch (error) {
-                  toast.error("Unable to create organization", {
-                    id: notificationId,
-                    description: notificationError(
-                      error,
-                      "Please try creating the organization again.",
-                    ),
-                  })
-                  setCreationError(
-                    notificationError(error, "Unable to create organization."),
-                  )
-                } finally {
-                  creating.current = false
-                }
+              onClick={() => {
+                if (!busy && !form.state.isSubmitting)
+                  void form.handleSubmit().catch(() => {})
               }}
             >
               {create.isPending ? <LoadingIndicator /> : <PlusIcon />}
               {create.isPending ? "Creating…" : `Create “${normalizedQuery}”`}
             </Button>
           )}
-        {creationError && (
-          <p role="alert" className="text-sm text-danger-fg">
-            {creationError}
+        {(creationError || nameError) && (
+          <p
+            id={`${id}-creation-error`}
+            role="alert"
+            className="text-sm text-danger-fg"
+          >
+            {creationError ?? nameError}
           </p>
         )}
       </PopoverContent>

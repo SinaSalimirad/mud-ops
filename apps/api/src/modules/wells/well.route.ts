@@ -7,7 +7,10 @@ export const wellRoutes = new Elysia({ prefix: "/api/wells" })
   .error({ WELL: WellError })
   .onError(({ code, error, status }) => {
     if (code === "WELL") {
-      return status(error.status, { message: error.message })
+      return status(error.status, {
+        message: error.message,
+        code: error.reason,
+      })
     }
     if (code === "UNKNOWN") {
       console.error("Well request failed", error)
@@ -41,6 +44,21 @@ export const wellRoutes = new Elysia({ prefix: "/api/wells" })
       body: wellModel.update,
       response: { 200: wellModel.response },
     },
+  )
+  .get(
+    "/:id/deletion-preview",
+    async ({ params }) => ({
+      data: await wellService.deletionPreview(params.id),
+    }),
+    { params: wellModel.params, response: { 200: wellModel.deletionPreview } },
+  )
+  .post(
+    "/:id/delete-all",
+    async ({ params, body, status }) => {
+      await wellService.deleteAll(params.id, body)
+      return status(204, undefined)
+    },
+    { params: wellModel.params, body: wellModel.deleteAll },
   )
   .delete(
     "/:id",

@@ -361,16 +361,19 @@ export function WellsDirectory() {
               )
             }
             action={
-              <Button
-                variant="outline"
-                onClick={
-                  filtered && wells.data?.length
-                    ? clear
-                    : () => setEditor("new")
-                }
-              >
-                {filtered && wells.data?.length ? "Clear filters" : "New well"}
-              </Button>
+              filtered && wells.data?.length ? (
+                <Button variant="outline" onClick={clear}>
+                  Clear filters
+                </Button>
+              ) : (
+                <Button
+                  className="h-10 px-4 font-medium text-white"
+                  onClick={() => setEditor("new")}
+                >
+                  <PlusIcon data-icon="inline-start" />
+                  New well
+                </Button>
+              )
             }
           />
         ) : (

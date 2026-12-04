@@ -1,12 +1,13 @@
 "use client"
 
+import { useForm, useStore } from "@tanstack/react-form"
 import {
   FolderClosed,
   LoaderCircle,
   ShieldCheck,
   TriangleAlert,
 } from "lucide-react"
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -40,14 +41,12 @@ export function DeleteProjectDialog({
 }) {
   const id = useId()
   const [forceDelete, setForceDelete] = useState(confirmDependencies)
-  const [confirmation, setConfirmation] = useState("")
-  const submitting = useRef(false)
   const deletion = useDeleteProject()
   const deleteAll = useDeleteProjectAll()
   const resetDeletion = deletion.reset
   const resetDeleteAll = deleteAll.reset
   const preview = useProjectDeletionPreview(project.id, open)
-  const pending = deletion.isPending || deleteAll.isPending
+  const mutationPending = deletion.isPending || deleteAll.isPending
   const details = preview.data?.data
   const cascade =
     forceDelete ||
@@ -56,6 +55,25 @@ export function DeleteProjectDialog({
         details.actualSections > 0 ||
         details.plannedSections > 0))
   const error = cascade ? deleteAll.error : deletion.error
+  const form = useForm({
+    defaultValues: { confirmation: "" },
+    validators: {
+      onSubmit: ({ value }) =>
+        value.confirmation === project.name
+          ? undefined
+          : "Type the exact name to confirm deletion.",
+    },
+    onSubmit: async ({ value }) => {
+      await handleDelete(value.confirmation)
+    },
+  })
+  const resetForm = form.reset
+  const confirmation = useStore(
+    form.store,
+    (state) => state.values.confirmation,
+  )
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
+  const pending = mutationPending || isSubmitting
   const canDelete =
     open &&
     !pending &&
@@ -68,7 +86,7 @@ export function DeleteProjectDialog({
   // Also reset when the parent closes the dialog or selects another project.
   // biome-ignore lint/correctness/useExhaustiveDependencies: Open state and project identity intentionally define when confirmation must reset.
   useEffect(() => {
-    setConfirmation("")
+    resetForm()
     setForceDelete(confirmDependencies)
     resetDeletion()
     resetDeleteAll()
@@ -79,22 +97,31 @@ export function DeleteProjectDialog({
     confirmDependencies,
     resetDeletion,
     resetDeleteAll,
+    resetForm,
   ])
 
   function handleOpenChange(next: boolean) {
-    if (!next && (pending || submitting.current)) return
+    if (!next && (pending || form.state.isSubmitting)) return
     if (!next) {
       resetDeletion()
       resetDeleteAll()
       setForceDelete(confirmDependencies)
-      setConfirmation("")
+      resetForm()
     }
     onOpenChange(next)
   }
 
-  async function handleDelete() {
-    if (!canDelete || submitting.current) return
-    submitting.current = true
+  async function handleDelete(confirmation: string) {
+    if (
+      !open ||
+      mutationPending ||
+      !details ||
+      preview.isError ||
+      preview.isFetching ||
+      details.name !== project.name ||
+      confirmation !== project.name
+    )
+      return
     const notificationId = toast.loading("Deleting project…")
     try {
       if (cascade) {
@@ -110,7 +137,7 @@ export function DeleteProjectDialog({
       ) {
         toast.dismiss(notificationId)
         resetDeletion()
-        setConfirmation("")
+        resetForm()
         setForceDelete(true)
         void preview.refetch({ cancelRefetch: false })
       } else {
@@ -119,9 +146,7 @@ export function DeleteProjectDialog({
           description: notificationError(cause, "Please try again."),
         })
       }
-      return
-    } finally {
-      submitting.current = false
+      throw cause
     }
     toast.success("Project deleted", {
       id: notificationId,
@@ -129,7 +154,7 @@ export function DeleteProjectDialog({
         ? `${project.name} and its dependent records have been permanently deleted.`
         : `${project.name} has been permanently deleted.`,
     })
-    setConfirmation("")
+    resetForm()
     resetDeletion()
     resetDeleteAll()
     onOpenChange(false)
@@ -238,22 +263,35 @@ export function DeleteProjectDialog({
           </p>
         </div>
 
-        <div className="space-y-3 border-t px-5 py-5">
+        <form
+          className="space-y-3 border-t px-5 py-5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            if (canDelete && !form.state.isSubmitting)
+              void form.handleSubmit().catch(() => {})
+          }}
+        >
           <label htmlFor={id} className="block text-sm wrap-anywhere">
             To confirm, type &quot;
             <strong className="font-semibold">{project.name}</strong>&quot; in
             the box below
           </label>
-          <Input
-            id={id}
-            value={confirmation}
-            onChange={(event) => setConfirmation(event.target.value)}
-            disabled={pending}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            aria-describedby={error ? `${id}-error` : undefined}
-          />
+          <form.Field name="confirmation">
+            {(field) => (
+              <Input
+                id={id}
+                value={confirmation}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+                disabled={pending}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby={error ? `${id}-error` : undefined}
+              />
+            )}
+          </form.Field>
           {details && details.name !== project.name && !preview.isError && (
             <p role="alert" className="text-sm text-danger-fg">
               This project has been renamed. Close this dialog and refresh the
@@ -276,7 +314,7 @@ export function DeleteProjectDialog({
             variant="destructive"
             className="h-10 w-full bg-destructive text-white hover:bg-destructive/90 disabled:bg-muted disabled:text-danger-fg/70 disabled:opacity-100 dark:bg-destructive dark:text-background dark:hover:bg-destructive/90 dark:disabled:bg-muted dark:disabled:text-danger-fg/70"
             disabled={!canDelete}
-            onClick={() => void handleDelete()}
+            type="submit"
           >
             {pending && (
               <LoaderCircle
@@ -286,7 +324,7 @@ export function DeleteProjectDialog({
             )}
             {pending ? "Deleting project..." : "Delete this project"}
           </Button>
-        </div>
+        </form>
       </DialogContent>
     </Dialog>
   )
