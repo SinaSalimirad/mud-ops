@@ -1,9 +1,11 @@
 import { logixlysia } from "logixlysia"
+import { geoEnricher, traceparentEnricher } from 'logixlysia/enrichers'
 
 export const logging = logixlysia({
   config: {
     showStartupMessage: true,
     startupMessageFormat: "simple",
+    enrichers: [traceparentEnricher(), geoEnricher()],
 
     logFilePath: "./logs/production.log",
     logRotation: {
