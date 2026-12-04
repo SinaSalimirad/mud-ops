@@ -89,8 +89,26 @@ export function useSaveWell(well?: Well) {
       return result.data
     },
     onSuccess: async (saved) => {
-      client.setQueryData(["wells", saved.id], saved)
-      await client.invalidateQueries({ queryKey: ["wells", "directory"] })
+      const detailKey = ["wells", saved.id] as const
+      const directoryKey = ["wells", "directory"] as const
+      // An older read must not replace the record confirmed by this save.
+      await Promise.all([
+        client.cancelQueries({ queryKey: detailKey, exact: true }),
+        client.cancelQueries({ queryKey: directoryKey, exact: true }),
+      ])
+      client.setQueryData<Well>(detailKey, saved)
+      client.setQueryData<Well[]>(directoryKey, (previous) => {
+        if (!previous) return previous
+        return previous.some(({ id }) => id === saved.id)
+          ? previous.map((record) => (record.id === saved.id ? saved : record))
+          : [saved, ...previous]
+      })
+      // Refresh both consumers; General information and the workspace header
+      // subscribe to the detail query, while directory rows use the list query.
+      await Promise.all([
+        client.invalidateQueries({ queryKey: detailKey, exact: true }),
+        client.invalidateQueries({ queryKey: directoryKey, exact: true }),
+      ])
     },
   })
 }

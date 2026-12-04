@@ -190,12 +190,12 @@ export function WellWorkspace() {
           />
         )}
         {navigation}
-        <div key={well.id} className="min-w-0">
+        <div key={`well-module:${well.id}`} className="min-w-0">
           <Outlet />
         </div>
         {editing && (
           <WellFormDialog
-            key={well.id}
+            key={`well-editor:${well.id}`}
             well={well}
             onClose={() => setEditing(false)}
           />
