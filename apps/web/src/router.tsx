@@ -19,6 +19,7 @@ import {
   WellsDirectory,
 } from "@/features/wells/components/wells-directory"
 import { WorkspaceLayout } from "@/layout/workspace-layout"
+import { DataPage } from "@/page/data-page"
 import { NotFoundPage } from "@/page/not-found-page"
 import { ProjectsPage } from "@/page/projects-page"
 
@@ -46,6 +47,13 @@ const projectsRoute = createRoute({
   validateSearch: projectsSearch,
   search: { middlewares: [stripSearchParams(projectsSearch({}))] },
   staticData: { breadcrumb: "Project" },
+})
+
+const dataRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/data",
+  component: DataPage,
+  staticData: { breadcrumb: "Data" },
 })
 
 const wellboreRoute = createRoute({
@@ -151,6 +159,7 @@ export const router = createRouter({
     ]),
     indexRoute,
     projectsRoute,
+    dataRoute,
     wellboreRoute,
   ]),
 })
