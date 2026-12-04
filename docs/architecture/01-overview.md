@@ -251,3 +251,59 @@ array when the user explicitly clears a role.
   saving or cancelling the well is a separate operation. While creation is pending,
   duplicate submission and dismissal are disabled. Failures keep the typed name
   and previous well selection available for retry.
+
+
+### Engineering well overview
+
+- The shared well header and route-based navigation remain; the duplicate context
+  strip was removed. Overview composes four compact engineering metrics, wellbore
+  geometry, general information and module availability from the active well.
+- `components/overview/well-overview.tsx` reuses the existing well-scoped Wellbore
+  query. Actual TD is the maximum actual bottom MD, planned TD the maximum planned
+  section TD, and actual count includes all sections. Empty geometry has no depth;
+  it is not reported as zero or confused with current drilled depth.
+- `wellbore/components/schematic-2d/` contains a pure SVG layout and read-only
+  renderer with independent depth/radial scaling, actual top/bottom intervals,
+  concentric hatched pipe walls, shoes, open-hole formation marks, a depth ruler
+  and spaced annotations. Colors reuse the existing viewer palette. Section IDs
+  synchronize pointer/focus highlighting with the section summary. The overview
+  does not import Three.js or change the lazy full Wellbore workspace.
+- Actual/planned geometry currently share one API response and query; failures
+  are localized to that source while well details remain visible. Cached geometry
+  survives refresh failures with a warning. Pending queries show skeletons, and
+  successful empty actual data offers the existing Configure wellbore route.
+- Wellbore availability reflects its actual/planned records. Other engineering
+  routes remain placeholders and are labeled Not implemented. Latest daily report
+  is Not available: no report dates, counts or other module data are fabricated.
+
+
+Overview visual sizing uses an approximately 59/41 desktop split with stretched
+card alignment and a 63/37 internal split above 720px of wellbore-card width.
+Summary cards have an 88px minimum height; card headings use 18px and supporting
+text 13px. The SVG uses a compact 520-unit viewBox, at least 390 units of plotted
+MD, proportional radial exaggeration and non-scaling boundary strokes. Ruler
+intervals adapt to plotted height; annotation rows stay spaced and long details
+wrap without reducing the engineering font size. General information is an
+unruled definition list. Visual comparison remains unverified: no reference image
+accompanied the text refinement request, and browser access was unavailable.
+
+
+The overview schematic uses a monotonic radial display transform: tubular wall
+regions receive more display space and annular gaps are compressed within the
+same envelope. Boundary order and measured-depth positions remain unchanged;
+engineering values and annotations still use the stored dimensions. The schematic
+footer explicitly discloses radial and wall-thickness exaggeration. This
+presentation transform is confined to the SVG and does not affect the 3D viewer.
+
+
+The compact overview now collapses annular display gaps so neighboring tubular
+walls touch. Measured depths and stored diameters remain unchanged. Per-record
+outline/hatch accents are derived from the existing light/dark viewer palette
+and reused in the section list; these distinguish records without assigning new
+casing classifications. The schematic footer discloses collapsed annular gaps.
+
+
+Open Hole is drawn with nominal bore boundaries and short outward formation
+marks, without pipe walls, casing shoes or an outer diameter. These marks are
+schematic symbols rather than measured bore roughness; the stored bore diameter
+and measured-depth interval remain authoritative.

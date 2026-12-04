@@ -6,7 +6,7 @@ import {
   useParams,
   useSearch,
 } from "@tanstack/react-router"
-import { ArrowLeftIcon, ArrowRightIcon, PencilIcon } from "lucide-react"
+import { ArrowLeftIcon, PencilIcon } from "lucide-react"
 import { createContext, useContext, useState } from "react"
 import { Rig } from "@/components/icons/rig"
 import {
@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { useProjectOptions } from "@/features/projects/data"
 import { queryErrorDescription } from "@/lib/notifications"
-import { label, useWell, useWells, type Well, WellRequestError } from "../data"
+import { useWell, useWells, type Well, WellRequestError } from "../data"
 import { wellModules } from "../modules"
 import { Choice, WellFormDialog } from "./well-form-dialog"
 
@@ -131,23 +131,6 @@ export function WellWorkspace() {
             </Button>
           </div>
         </header>
-        <dl
-          className="grid grid-cols-2 rounded-xl border bg-card sm:grid-cols-4"
-          aria-busy={!failed}
-        >
-          {["Project", "Rig", "Designation", "Well type"].map((name) => (
-            <div key={name} className="min-w-0 px-4 py-3">
-              <dt className="text-xs text-muted-foreground">{name}</dt>
-              <dd className="mt-1 text-sm font-medium">
-                {failed ? (
-                  "—"
-                ) : (
-                  <Skeleton aria-hidden="true" className="h-5 w-24" />
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
         {navigation}
         {failed ? (
           <DataTableErrorState
@@ -175,12 +158,6 @@ export function WellWorkspace() {
   }
   const well = query.data
   const project = projectNames.get(well.project_id) ?? "—"
-  const info = [
-    ["Project", project],
-    ["Rig", well.rig_name || "—"],
-    ["Designation", label(well.designation)],
-    ["Well type", label(well.well_type)],
-  ]
   return (
     <WellContext.Provider
       key={well.id}
@@ -274,14 +251,6 @@ export function WellWorkspace() {
             }}
           />
         )}
-        <dl className="grid grid-cols-2 rounded-xl border bg-card sm:grid-cols-4">
-          {info.map(([name, value]) => (
-            <div key={name} className="min-w-0 px-4 py-3">
-              <dt className="text-xs text-muted-foreground">{name}</dt>
-              <dd className="mt-1 break-words text-sm font-medium">{value}</dd>
-            </div>
-          ))}
-        </dl>
         {navigation}
         <div key={well.id} className="min-w-0">
           <Outlet />
@@ -297,77 +266,8 @@ export function WellWorkspace() {
     </WellContext.Provider>
   )
 }
-export function WellOverview() {
-  const { well, project, edit } = useActiveWell()
-  const search = useSearch({ from: "/wells/$wellId" })
-  const info = [
-    ["Well name", well.name],
-    ["Project", project],
-    ["Designation", label(well.designation)],
-    ["Well type", label(well.well_type)],
-    ["Rig name", well.rig_name || "—"],
-    ["Rig type", label(well.rig_type)],
-    ["Status", label(well.status)],
-    ...(well.rig_type === "offshore"
-      ? [
-          [
-            "Water depth",
-            well.water_depth == null ? "—" : String(well.water_depth),
-          ],
-        ]
-      : []),
-  ]
-  return (
-    <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
-      <section className="rounded-xl border bg-card p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-semibold">General information</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Well identity and operating context.
-            </p>
-          </div>
-          <Button variant="ghost" size="sm" onClick={edit}>
-            <PencilIcon />
-            Edit
-          </Button>
-        </div>
-        <dl className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-          {info.map(([name, value]) => (
-            <div className="min-w-0" key={name}>
-              <dt className="text-xs text-muted-foreground">{name}</dt>
-              <dd className="mt-1 break-words text-sm font-medium">
-                {name === "Status" ? (
-                  <StatusBadge status={well.status} />
-                ) : (
-                  value
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <section className="rounded-xl border bg-card p-5">
-        <h2 className="mb-3 font-semibold">Engineering modules</h2>
-        <div className="divide-y">
-          {wellModules.slice(1).map((module) => (
-            <Link
-              key={module.path}
-              to={module.path}
-              params={{ wellId: well.id }}
-              search={search}
-              className="flex items-center gap-3 rounded py-3 text-sm hover:bg-muted focus-visible:outline-ring"
-            >
-              <module.icon className="size-4 text-muted-foreground" />
-              <span className="flex-1">{module.label}</span>
-              <ArrowRightIcon className="size-4 text-muted-foreground" />
-            </Link>
-          ))}
-        </div>
-      </section>
-    </div>
-  )
-}
+export { WellOverview } from "./overview/well-overview"
+
 export function EngineeringPlaceholder() {
   const path = useLocation({ select: (location) => location.pathname })
   const { well } = useActiveWell()
