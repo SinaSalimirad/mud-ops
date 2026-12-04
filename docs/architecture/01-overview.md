@@ -304,3 +304,69 @@ The shared well header no longer contains the well switcher or Edit well button,
 including its loading state. It no longer fetches the well directory for a
 switcher. Edit remains available in Overview's General information card; the
 All wells link and route-based module navigation are preserved.
+
+### Dedicated Wellbore overview workspace
+
+- `/wells/:wellId/wellbore` now opens the engineering Overview. It retains the
+  parent well header/navigation and uses the URL well UUID for queries, writes,
+  and its compact well switcher. Component identity resets presentation state
+  across wells. Internal navigation scrolls to existing overview sections or
+  switches the drawing mode; Compare is explicitly unavailable. No separate
+  Actual, Planned, Compare, Validation, or Workflow routes were introduced.
+- `wellbore/components/overview/` composes the summary strip, visualization,
+  saved-depth/section summaries, inline inspector, display controls, and actual
+  and planned tables. `deriveGeometry` owns overview totals, signed TD difference,
+  deterministic ordering, and the existing schema/duplicate advisory results.
+  Visibility never changes engineering summaries or validation input.
+- One local discriminated selection identifies actual/planned database records;
+  creation is separate local state. The existing `SectionSheet` form can render
+  inline, retaining TanStack Form, shared Zod schemas, Open Hole normalization,
+  field/server feedback, reset, and mutation pending behavior. Local record changes
+  confirm draft dismissal; TanStack Router's existing blocker and browser unload
+  confirmation protect route/well changes. Drafts never become saved geometry
+  until the existing mutation confirms persistence and updates the query cache.
+- Overview SVG options support selection, per-ID visibility, annotations,
+  centerline and depth grid. Its optional spaced radial transform allocates a
+  preferred 12-unit hatched material width and retains annular gaps and bore
+  space, shrinking the display widths within the available radial envelope.
+  The general Well Overview keeps its existing compact transform. Stored
+  measurements and Three.js geometry are unchanged.
+- Three.js still loads only after requesting 3D. Its existing scene, camera,
+  fullscreen and demand rendering are reused. Once loaded, it stays mounted
+  across drawing-mode changes to retain camera state. Depth/grid controls and
+  section visibility share overview presentation state. Direct 3D record picking
+  is not supported by the existing line renderer.
+- Actual and planned records remain one canonical response/query. Initial failure
+  affects both datasets under the existing API contract; localized panels offer
+  retry, and refetch failures preserve valid cached data. Independent source
+  failures would require a future API/query contract change.
+- No automated tests were added or run for this change. Manual visual review
+  could not run because the browser host was unavailable; the referenced approved
+  HTML and screenshot were absent from the supplied attachment/local downloads.
+  Exact reference fidelity and interactive browser behavior remain unverified.
+
+The general Well Overview now reuses `WellboreVisualizationCard` from the dedicated
+workspace, including its 2D/3D selector, spaced hatched SVG, signed depth difference,
+and selectable actual section summary. On desktop, the card occupies the wider left column; General information
+and Engineering data stack in the right column. Narrow screens stack the columns. Both views
+use `deriveGeometry` and the existing well-scoped query; Three.js remains lazy
+until 3D is requested. This supersedes the earlier general-overview compact
+transform, 59/41 outer grid, and SVG-only description above.
+
+
+The schematic uses a nested mechanical cross-section style with neutral hatched
+material, strong colored bore edges, square stepped end symbols, and lightly
+filled rough open-hole edges. Each independent Top/Bottom MD interval is retained,
+including liner laps. End symbols stay within their own MD interval and available
+annular display clearance; they do not represent measured couplings or changes to
+stored OD. Leaders remain straight and badges retain the stored section type.
+No wall-intersection engine or overlap warnings are part of this visual change.
+
+Tubular drafting details distinguish square conductor collars, bevelled casing
+shoes, and stepped liner heads with a head seam. These remain schematic symbols,
+not measured hardware. Head and shoe clearance are calculated over their own MD
+windows, with a display gap retained beside neighboring walls. Tubular material
+uses denser alternating hatch directions and a subtle section-colored bore band.
+The Open Hole profile and its depth/radial mapping remain unchanged in this
+refinement. A static SVG preview using the existing sample geometry was visually
+reviewed; this is not browser verification of the full application.

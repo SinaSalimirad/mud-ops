@@ -1,10 +1,11 @@
 // biome-ignore-all lint/a11y/useSemanticElements: Interactive SVG groups cannot be HTML buttons; each supports focus, Enter and Space.
 import type { CSSProperties } from "react"
 import { useId } from "react"
-import { diameterText, measurementText } from "../../measurements"
+import { measurementText } from "../../measurements"
 import { viewerPalette } from "../../viewer-3d/palette"
 import type { ActualSection } from "../../workspace-data"
-import { openHoleFormationPath, schematicLayout } from "./layout"
+import { openHoleProfile, schematicLayout, tubularWallProfile } from "./layout"
+import { sectionAnnotation } from "./section-annotation"
 
 export function sectionColorStyle(
   type: ActualSection["section_type"],
@@ -24,20 +25,33 @@ export function WellboreSchematic2D({
   sections,
   highlightedSectionId,
   onSectionHover,
+  onSectionSelect,
+  hiddenSectionIds,
+  showDepthLabels = true,
+  showCenterline = true,
+  showGrid = false,
+  preserveAnnularGaps = false,
 }: {
   sections: readonly ActualSection[]
+  onSectionSelect?: (id: string) => void
+  hiddenSectionIds?: ReadonlySet<string>
+  showDepthLabels?: boolean
+  showCenterline?: boolean
+  showGrid?: boolean
+  preserveAnnularGaps?: boolean
   highlightedSectionId?: string | null
   onSectionHover?: (id: string | null) => void
 }) {
   const prefix = useId().replace(/:/g, "")
   if (!sections.length) return null
-  const layout = schematicLayout(sections)
+  const layout = schematicLayout(sections, preserveAnnularGaps)
   const cx = 176
   return (
     <div className="max-h-[560px] overflow-auto">
       <svg
         viewBox={`0 0 520 ${layout.height}`}
         className="mx-auto block w-full min-w-[480px] max-w-[520px]"
+        fontWeight="700"
         role="group"
         aria-labelledby={`${prefix}-title ${prefix}-description`}
       >
@@ -45,7 +59,9 @@ export function WellboreSchematic2D({
         <desc id={`${prefix}-description`}>
           Actual concentric tubular walls and open-hole boundaries, positioned
           by measured depth. Radial dimensions and wall thickness are
-          exaggerated for readability; this is not a directional trajectory.
+          exaggerated for readability. Stepped ends and rough open-hole edges
+          are schematic symbols, not additional stored dimensions. This is not a
+          directional trajectory.
         </desc>
         <text x="12" y="17" className="fill-foreground-secondary text-[12px]">
           Depth (m)
@@ -61,6 +77,16 @@ export function WellboreSchematic2D({
         />
         {layout.ticks.map((depth) => (
           <g key={depth}>
+            {showGrid && (
+              <line
+                x1="64"
+                x2="288"
+                y1={layout.depthY(depth)}
+                y2={layout.depthY(depth)}
+                className="stroke-border"
+                strokeDasharray="2 5"
+              />
+            )}
             <line
               x1="53"
               x2="63"
@@ -71,6 +97,7 @@ export function WellboreSchematic2D({
               vectorEffect="non-scaling-stroke"
             />
             <text
+              visibility={showDepthLabels ? "visible" : "hidden"}
               x="47"
               y={layout.depthY(depth) + 4}
               textAnchor="end"
@@ -88,6 +115,7 @@ export function WellboreSchematic2D({
           className="stroke-muted-foreground"
         />
         <line
+          visibility={showCenterline ? "visible" : "hidden"}
           x1={cx}
           x2={cx}
           y1="25"
@@ -95,146 +123,206 @@ export function WellboreSchematic2D({
           strokeDasharray="5 4"
           className="stroke-muted-foreground"
         />
-        {layout.sections.map((section, index) => {
-          const y = layout.depthY(section.top_md_m),
-            bottom = layout.depthY(section.bottom_md_m)
-          const inner = layout.radiusX(section.bore_diameter_inch)
-          const outer =
-            section.od_inch === null ? null : layout.radiusX(section.od_inch)
-          const open = section.section_type === "Open Hole"
-          const labelY = layout.labelYs[index]
-          const anchorY = layout.depthY(layout.annotationDepths[index])
-          const anchorX = cx + (open ? inner : (outer ?? inner))
-          const highlight = highlightedSectionId === section.id
-          const patternId = `${prefix}-${section.id}`
-          const diameterLabel = `Ø ${diameterText(open ? section.bore_diameter_inch : section.od_inch)} in`
-          const intervalLabel = `${measurementText(section.top_md_m)}–${measurementText(section.bottom_md_m, "m")}`
-          const detailsLabel = `${diameterLabel} · ${intervalLabel}`
-          return (
-            <g
-              key={section.id}
-              role="button"
-              tabIndex={0}
-              onFocus={() => onSectionHover?.(section.id)}
-              onBlur={() => onSectionHover?.(null)}
-              onClick={() => onSectionHover?.(section.id)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault()
-                  onSectionHover?.(section.id)
+        {layout.sections
+          .map((section, index) => ({ section, index }))
+          // Render the selected record last so another wall cannot obscure it.
+          .sort(
+            (a, b) =>
+              Number(a.section.id === highlightedSectionId) -
+              Number(b.section.id === highlightedSectionId),
+          )
+          .map(({ section, index }) => {
+            const y = layout.depthY(section.top_md_m),
+              bottom = layout.depthY(section.bottom_md_m)
+            const inner = layout.radiusX(section.bore_diameter_inch)
+            const outer =
+              section.od_inch === null ? null : layout.radiusX(section.od_inch)
+            const open = section.section_type === "Open Hole"
+            const openProfile = open
+              ? openHoleProfile(cx, inner, y, bottom)
+              : null
+            const labelY = layout.labelYs[index]
+            const anchorY = layout.depthY(layout.annotationDepths[index])
+            const anchorX = cx + (open ? inner : (outer ?? inner))
+            const highlight = highlightedSectionId === section.id
+            const patternId = `${prefix}-${section.id}`
+            const annotation = sectionAnnotation(section)
+            return (
+              <g
+                key={section.id}
+                display={hiddenSectionIds?.has(section.id) ? "none" : undefined}
+                aria-pressed={highlight}
+                role="button"
+                tabIndex={0}
+                onFocus={() => onSectionHover?.(section.id)}
+                onBlur={() => onSectionHover?.(null)}
+                onClick={() =>
+                  onSectionSelect
+                    ? onSectionSelect(section.id)
+                    : onSectionHover?.(section.id)
                 }
-              }}
-              aria-label={`${section.section_type}, ${measurementText(section.top_md_m)} to ${measurementText(section.bottom_md_m, "m")}`}
-              style={sectionColorStyle(section.section_type, index)}
-              className={sectionColorClass}
-              onMouseEnter={() => onSectionHover?.(section.id)}
-              onMouseLeave={() => onSectionHover?.(null)}
-            >
-              <title>
-                {section.section_type}: {measurementText(section.top_md_m)}–
-                {measurementText(section.bottom_md_m, "m")}
-              </title>
-              <defs>
-                <pattern
-                  id={patternId}
-                  width="5"
-                  height="5"
-                  patternUnits="userSpaceOnUse"
-                  patternTransform="rotate(45)"
-                >
-                  <line
-                    x1="0"
-                    x2="0"
-                    y1="0"
-                    y2="5"
-                    stroke="currentColor"
-                    vectorEffect="non-scaling-stroke"
-                    strokeWidth="0.8"
-                  />
-                </pattern>
-              </defs>
-              {open ? (
-                <g fill="none" stroke="currentColor">
-                  <path
-                    d={`M ${cx - inner} ${y} V ${bottom} M ${cx + inner} ${y} V ${bottom}`}
-                    vectorEffect="non-scaling-stroke"
-                    strokeWidth={highlight ? 2.2 : 1.4}
-                  />
-                  <path
-                    d={openHoleFormationPath(cx, inner, y, bottom)}
-                    vectorEffect="non-scaling-stroke"
-                    strokeWidth={highlight ? 1.5 : 1}
-                    strokeLinecap="round"
-                    opacity={highlight ? 1 : 0.8}
-                  />
-                </g>
-              ) : (
-                outer !== null &&
-                [-1, 1].map((side) => (
-                  <g key={side}>
-                    <rect
-                      x={side === -1 ? cx - outer : cx + inner}
-                      y={y}
-                      width={outer - inner}
-                      height={bottom - y}
-                      fill={`url(#${patternId})`}
-                      stroke="currentColor"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault()
+                    if (onSectionSelect) onSectionSelect(section.id)
+                    else onSectionHover?.(section.id)
+                  }
+                }}
+                aria-label={`${section.section_type}, ${measurementText(section.top_md_m)} to ${measurementText(section.bottom_md_m, "m")}`}
+                style={sectionColorStyle(section.section_type, index)}
+                className={sectionColorClass}
+                onMouseEnter={() => onSectionHover?.(section.id)}
+                onMouseLeave={() => onSectionHover?.(null)}
+              >
+                <title>{`${section.section_type}: ${measurementText(section.top_md_m)}–${measurementText(section.bottom_md_m, "m")}`}</title>
+                <defs>
+                  <pattern
+                    id={patternId}
+                    width="6"
+                    height="6"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform={`rotate(${index % 2 === 0 ? 45 : -45})`}
+                  >
+                    <line
+                      x1="0"
+                      x2="0"
+                      y1="0"
+                      y2="6"
+                      className="stroke-foreground-secondary"
                       vectorEffect="non-scaling-stroke"
-                      strokeWidth={highlight ? 2 : 1.25}
+                      strokeWidth="0.85"
+                    />
+                  </pattern>
+                </defs>
+                {openProfile ? (
+                  <g>
+                    <path
+                      d={openProfile.area}
+                      fill="currentColor"
+                      fillOpacity="0.13"
                     />
                     <path
-                      d={`M ${cx + side * inner} ${bottom} L ${cx + side * (outer + 4)} ${bottom} L ${cx + side * outer} ${bottom - 6}`}
+                      d={openProfile.edges}
                       fill="none"
-                      stroke="currentColor"
+                      className="stroke-foreground-secondary"
                       vectorEffect="non-scaling-stroke"
-                      strokeWidth="1.5"
+                      strokeWidth={highlight ? 2.2 : 1.5}
                     />
                   </g>
-                ))
-              )}
-              <path
-                d={`M ${anchorX} ${anchorY} C ${anchorX + 14} ${anchorY - 8}, 291 ${labelY - 8}, 306 ${labelY - 8}`}
-                fill="none"
-                className="stroke-foreground-secondary"
-                vectorEffect="non-scaling-stroke"
-                strokeWidth={highlight ? 1.6 : 1.1}
-                opacity={1}
-              />
-              <circle
-                cx={anchorX}
-                cy={anchorY}
-                r={highlight ? 4 : 3.5}
-                className="fill-foreground-secondary stroke-card"
-                strokeWidth="1.2"
-              />
-              <text
-                x="314"
-                y={labelY - 3}
-                className="fill-foreground"
-                fontSize="13.5"
-                fontWeight={highlight ? 700 : 600}
-              >
-                {section.section_type}
-              </text>
-              <text
-                x="314"
-                y={labelY + 13}
-                className="fill-foreground-secondary text-[12px]"
-              >
-                {detailsLabel.length > 32 ? (
-                  <>
-                    <tspan x="314">{diameterLabel}</tspan>
-                    <tspan x="314" dy="14">
-                      {intervalLabel}
-                    </tspan>
-                  </>
                 ) : (
-                  detailsLabel
+                  outer !== null &&
+                  [-1, 1].map((side) => {
+                    const profile = tubularWallProfile(
+                      section,
+                      layout.sections,
+                      layout.radiusX,
+                      layout.depthY,
+                      cx,
+                      side,
+                    )
+                    return (
+                      <g key={side}>
+                        <path d={profile.wall} className="fill-card" />
+                        <path
+                          d={profile.wall}
+                          fill="currentColor"
+                          fillOpacity={highlight ? 0.13 : 0.06}
+                        />
+                        <path
+                          d={profile.wall}
+                          fill={`url(#${patternId})`}
+                          className="stroke-foreground-secondary"
+                          vectorEffect="non-scaling-stroke"
+                          strokeWidth={highlight ? 2 : 1.5}
+                          strokeLinejoin="miter"
+                        />
+                        <path
+                          d={profile.boreBand}
+                          fill="currentColor"
+                          fillOpacity="0.24"
+                        />
+                        {profile.seams && (
+                          <path
+                            d={profile.seams}
+                            fill="none"
+                            className="stroke-foreground-secondary"
+                            vectorEffect="non-scaling-stroke"
+                            strokeWidth="1.2"
+                          />
+                        )}
+                        <path
+                          d={profile.boreEdge}
+                          fill="none"
+                          stroke="currentColor"
+                          vectorEffect="non-scaling-stroke"
+                          strokeWidth={highlight ? 3 : 2.2}
+                          strokeLinejoin="miter"
+                        />
+                      </g>
+                    )
+                  })
                 )}
-              </text>
-            </g>
-          )
-        })}
+                <g visibility={showDepthLabels ? "visible" : "hidden"}>
+                  <path
+                    d={`M ${anchorX} ${anchorY} L 306 ${labelY - 8}`}
+                    fill="none"
+                    stroke="currentColor"
+                    vectorEffect="non-scaling-stroke"
+                    strokeWidth={highlight ? 1.8 : 1.4}
+                    opacity={1}
+                  />
+                  <circle
+                    cx={anchorX}
+                    cy={anchorY}
+                    r={highlight ? 4 : 3.5}
+                    fill="currentColor"
+                    className="stroke-card"
+                    strokeWidth="1.2"
+                  />
+                  <rect
+                    x="314"
+                    y={labelY - 21}
+                    width={section.section_type.length * 8 + 20}
+                    height="26"
+                    rx="7"
+                    fill="currentColor"
+                    fillOpacity="0.2"
+                    stroke="currentColor"
+                    strokeOpacity="0.65"
+                  />
+                  <text
+                    x="324"
+                    y={labelY - 3}
+                    className="fill-current"
+                    fontSize="14"
+                    fontWeight="700"
+                  >
+                    {section.section_type}
+                  </text>
+                  <text
+                    x="314"
+                    y={labelY + 22}
+                    className="fill-foreground-secondary"
+                    fontSize="13"
+                  >
+                    {annotation.md}
+                  </text>
+                  <text
+                    x="314"
+                    y={labelY + 40}
+                    className="fill-foreground-secondary"
+                    fontSize="13"
+                  >
+                    {annotation.lines.map((line, lineIndex) => (
+                      <tspan key={line} x="314" dy={lineIndex === 0 ? 0 : 17}>
+                        {line}
+                      </tspan>
+                    ))}
+                  </text>
+                </g>
+              </g>
+            )
+          })}
       </svg>
     </div>
   )

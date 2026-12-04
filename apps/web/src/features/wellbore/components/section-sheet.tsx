@@ -4,7 +4,8 @@ import {
   wellboreGeometryPlannedCreateSchema,
 } from "@mud-ops/schemas"
 import { useForm, useStore } from "@tanstack/react-form"
-import { useId } from "react"
+import { useBlocker } from "@tanstack/react-router"
+import { useEffect, useId } from "react"
 import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -20,7 +21,6 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
@@ -63,7 +63,11 @@ export function SectionSheet({
   wellId,
   onSave,
   onClose,
+  inline = false,
+  onDraftStateChange,
 }: {
+  inline?: boolean
+  onDraftStateChange?: (dirty: boolean, pending: boolean) => void
   editor: SectionEditor
   wellId: string
   onSave: (write: SectionWrite, id?: string) => Promise<void>
@@ -124,8 +128,9 @@ export function SectionSheet({
     },
     validators: {
       onSubmit: ({ value }) => validationErrors(parseSection(value)),
+      onBlur: ({ value }) => validationErrors(parseSection(value)),
       onChange: ({ value, formApi }) =>
-        formApi.state.submissionAttempts
+        inline || formApi.state.submissionAttempts
           ? validationErrors(parseSection(value))
           : undefined,
     },
@@ -140,7 +145,8 @@ export function SectionSheet({
             : { kind: "planned", body: parsed.data },
           id,
         )
-        onClose()
+        formApi.reset(value)
+        if (!inline) onClose()
       } catch (error) {
         formApi.setErrorMap({
           onSubmit: {
@@ -157,6 +163,17 @@ export function SectionSheet({
   const noCasing = values.noCasing
   const openHole = values.section_type === "Open Hole"
   const pending = useStore(form.store, (state) => state.isSubmitting)
+  const dirty = useStore(form.store, (state) => state.isDirty)
+  useEffect(() => {
+    onDraftStateChange?.(dirty, pending)
+    return () => onDraftStateChange?.(false, false)
+  }, [dirty, pending, onDraftStateChange])
+  useBlocker({
+    disabled: !inline || (!dirty && !pending),
+    enableBeforeUnload: inline && (dirty || pending),
+    shouldBlockFn: () =>
+      pending || !window.confirm("Discard unsaved section changes?"),
+  })
   const fieldErrors = getFieldErrors(
     useStore(form.store, (state) => state.fieldMeta),
   )
@@ -179,7 +196,11 @@ export function SectionSheet({
     form.setFieldValue(key, value)
   }
   function close() {
-    if (!form.state.isSubmitting) onClose()
+    if (
+      !form.state.isSubmitting &&
+      (!dirty || window.confirm("Discard unsaved section changes?"))
+    )
+      onClose()
   }
 
   const depthLength = difference(
@@ -204,6 +225,7 @@ export function SectionSheet({
           <div className="grid gap-1.5">
             <label htmlFor={inputId} className="font-medium">
               {label}
+              {!options?.optional && " *"}
             </label>
             <Input
               id={inputId}
@@ -233,6 +255,172 @@ export function SectionSheet({
     )
   }
 
+  const content = (
+    <form
+      className="flex min-h-0 flex-1 flex-col text-[13px]"
+      onSubmit={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        if (!pending && !form.state.isSubmitting)
+          void form.handleSubmit().catch(() => {})
+      }}
+      noValidate
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+        <fieldset disabled={pending} className="grid gap-3">
+          {actual ? (
+            <>
+              <form.Field name="section_type">
+                {(control) => (
+                  <div className="grid gap-1.5">
+                    <label htmlFor={`${formId}-type`} className="font-medium">
+                      Section type *
+                    </label>
+                    <Select
+                      value={values.section_type || null}
+                      onValueChange={(value) => {
+                        if (value) setField("section_type", value)
+                      }}
+                    >
+                      <SelectTrigger
+                        onBlur={control.handleBlur}
+                        id={`${formId}-type`}
+                        className="w-full"
+                        disabled={pending}
+                        aria-required="true"
+                        aria-invalid={Boolean(fieldErrors.section_type)}
+                        aria-describedby={
+                          fieldErrors.section_type
+                            ? `${formId}-type-error`
+                            : undefined
+                        }
+                      >
+                        <SelectValue placeholder="Choose a section type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {WELLBORE_SECTION_TYPE.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {fieldErrors.section_type && (
+                      <p
+                        id={`${formId}-type-error`}
+                        className="text-xs text-danger-fg"
+                      >
+                        Choose a section type.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </form.Field>
+              <div className="grid grid-cols-2 gap-3">
+                {field("top_md_m", "Top MD (m)")}
+                {field("bottom_md_m", "Bottom MD (m)")}
+              </div>
+              {!inline && (
+                <Calculated
+                  label="Section Length"
+                  value={measurementText(depthLength, "m")}
+                />
+              )}
+              <div
+                className={openHole ? "grid gap-3" : "grid grid-cols-2 gap-3"}
+              >
+                {!openHole && field("od_inch", "Outer Diameter (in)")}
+                {field("bore_diameter_inch", "Bore diameter (in)")}
+              </div>
+              {!openHole && (
+                <>
+                  {!inline && (
+                    <Calculated
+                      label="Wall Thickness"
+                      value={measurementText(
+                        diameterDifference === null
+                          ? null
+                          : diameterDifference / 2,
+                        "in",
+                        true,
+                      )}
+                    />
+                  )}
+                  <div className="grid grid-cols-2 gap-3">
+                    {field("linear_weight_lb_ft", "Linear Weight (lb/ft)", {
+                      optional: true,
+                    })}
+                    {field("grade", "Grade", {
+                      optional: true,
+                      text: true,
+                    })}
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              {field("section_size_inch", "Hole Section Size (in)")}
+              {field("casing_size_inch", "Casing Size (in)", {
+                optional: true,
+                disabled: noCasing,
+              })}
+              <form.Field name="noCasing">
+                {(control) => (
+                  <label
+                    htmlFor={`${formId}-no-casing`}
+                    className="flex items-center gap-2"
+                  >
+                    <Checkbox
+                      id={`${formId}-no-casing`}
+                      aria-labelledby={`${formId}-no-casing-label`}
+                      checked={noCasing}
+                      onCheckedChange={control.handleChange}
+                      onBlur={control.handleBlur}
+                      disabled={pending}
+                    />
+                    <span id={`${formId}-no-casing-label`}>
+                      No Casing Planned
+                    </span>
+                  </label>
+                )}
+              </form.Field>
+              {field("section_td_m", "Section TD (m)")}
+            </>
+          )}
+        </fieldset>
+        {message && (
+          <p role="alert" className="mt-4 text-sm text-danger-fg">
+            {message}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-border p-3">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => (inline ? form.reset() : close())}
+          disabled={pending}
+        >
+          {inline ? "Reset" : "Cancel"}
+        </Button>
+        <Button
+          type="submit"
+          disabled={
+            pending || !parseSection(values).success || (editing && !dirty)
+          }
+        >
+          {pending && <LoadingIndicator />}
+          {pending
+            ? "Saving section..."
+            : editing
+              ? "Save changes"
+              : "Add section"}
+        </Button>
+      </div>
+    </form>
+  )
+  if (inline) return content
   return (
     <Sheet
       open
@@ -247,177 +435,10 @@ export function SectionSheet({
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>
-            {editor.mode === "duplicate"
-              ? "Review the copied measurements before adding a new section."
-              : actual
-                ? "Enter the measured interval and section dimensions."
-                : "Enter the planned hole size, casing size, and section TD."}
+            Enter the section dimensions and measured depth.
           </SheetDescription>
         </SheetHeader>
-        <form
-          className="flex min-h-0 flex-1 flex-col"
-          onSubmit={(event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            if (!pending && !form.state.isSubmitting)
-              void form.handleSubmit().catch(() => {})
-          }}
-          noValidate
-        >
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-            <fieldset disabled={pending} className="grid gap-4">
-              {actual ? (
-                <>
-                  <form.Field name="section_type">
-                    {(control) => (
-                      <div className="grid gap-1.5">
-                        <label
-                          htmlFor={`${formId}-type`}
-                          className="font-medium"
-                        >
-                          Section Type
-                        </label>
-                        <Select
-                          value={values.section_type || null}
-                          onValueChange={(value) => {
-                            if (value) setField("section_type", value)
-                          }}
-                        >
-                          <SelectTrigger
-                            onBlur={control.handleBlur}
-                            id={`${formId}-type`}
-                            className="w-full"
-                            disabled={pending}
-                            aria-required="true"
-                            aria-invalid={Boolean(fieldErrors.section_type)}
-                            aria-describedby={
-                              fieldErrors.section_type
-                                ? `${formId}-type-error`
-                                : undefined
-                            }
-                          >
-                            <SelectValue placeholder="Choose a section type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {WELLBORE_SECTION_TYPE.map((type) => (
-                              <SelectItem key={type} value={type}>
-                                {type}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {fieldErrors.section_type && (
-                          <p
-                            id={`${formId}-type-error`}
-                            className="text-xs text-danger-fg"
-                          >
-                            Choose a section type.
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </form.Field>
-                  <div className="grid grid-cols-2 gap-3">
-                    {field("top_md_m", "Top MD (m)")}
-                    {field("bottom_md_m", "Bottom MD (m)")}
-                  </div>
-                  <Calculated
-                    label="Section Length"
-                    value={measurementText(depthLength, "m")}
-                  />
-                  <div
-                    className={
-                      openHole ? "grid gap-3" : "grid grid-cols-2 gap-3"
-                    }
-                  >
-                    {!openHole && field("od_inch", "Outer Diameter (in)")}
-                    {field(
-                      "bore_diameter_inch",
-                      openHole ? "Hole Diameter (in)" : "Inner Diameter (in)",
-                    )}
-                  </div>
-                  {!openHole && (
-                    <>
-                      <Calculated
-                        label="Wall Thickness"
-                        value={measurementText(
-                          diameterDifference === null
-                            ? null
-                            : diameterDifference / 2,
-                          "in",
-                          true,
-                        )}
-                      />
-                      <div className="grid grid-cols-2 gap-3">
-                        {field("linear_weight_lb_ft", "Linear Weight (lb/ft)", {
-                          optional: true,
-                        })}
-                        {field("grade", "Grade", {
-                          optional: true,
-                          text: true,
-                        })}
-                      </div>
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  {field("section_size_inch", "Hole Section Size (in)")}
-                  {field("casing_size_inch", "Casing Size (in)", {
-                    optional: true,
-                    disabled: noCasing,
-                  })}
-                  <form.Field name="noCasing">
-                    {(control) => (
-                      <label
-                        htmlFor={`${formId}-no-casing`}
-                        className="flex items-center gap-2"
-                      >
-                        <Checkbox
-                          id={`${formId}-no-casing`}
-                          aria-labelledby={`${formId}-no-casing-label`}
-                          checked={noCasing}
-                          onCheckedChange={control.handleChange}
-                          onBlur={control.handleBlur}
-                          disabled={pending}
-                        />
-                        <span id={`${formId}-no-casing-label`}>
-                          No Casing Planned
-                        </span>
-                      </label>
-                    )}
-                  </form.Field>
-                  {field("section_td_m", "Section TD (m)")}
-                </>
-              )}
-            </fieldset>
-            {message && (
-              <p role="alert" className="mt-4 text-sm text-danger-fg">
-                {message}
-              </p>
-            )}
-          </div>
-          <SheetFooter className="flex-row justify-end border-t border-border">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={close}
-              disabled={pending}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <LoadingIndicator />}
-              {pending
-                ? "Saving section..."
-                : editing
-                  ? "Save Changes"
-                  : actual
-                    ? "Add Section"
-                    : "Add Planned Section"}
-            </Button>
-          </SheetFooter>
-        </form>
+        {content}
       </SheetContent>
     </Sheet>
   )

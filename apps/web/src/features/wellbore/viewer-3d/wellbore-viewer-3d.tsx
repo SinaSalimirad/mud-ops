@@ -45,7 +45,15 @@ export default function WellboreViewer3D({
   hiddenSectionIds,
   setSectionVisible,
   setAllVisible,
+  displaySettings,
+  onDepthLabelsChange,
+  onGridChange,
+  embedded = false,
 }: {
+  displaySettings?: { depthLabels: boolean; grid: boolean }
+  onDepthLabelsChange?: (visible: boolean) => void
+  onGridChange?: (visible: boolean) => void
+  embedded?: boolean
   records: readonly WellboreGeometryRecord[]
   hiddenSectionIds: ReadonlySet<string>
   setSectionVisible: (id: string, visible: boolean) => void
@@ -63,7 +71,9 @@ export default function WellboreViewer3D({
     return { model: createDisplayGeometry(sections), invalidCount }
   }, [records])
   const sectionTypes = new Set(model?.sections.map(({ type }) => type))
-  const [showDepthLabels, setShowDepthLabels] = useState(true)
+  const [localDepthLabels, setLocalDepthLabels] = useState(true)
+  const showDepthLabels = displaySettings?.depthLabels ?? localDepthLabels
+  const setShowDepthLabels = onDepthLabelsChange ?? setLocalDepthLabels
   const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
@@ -87,12 +97,14 @@ export default function WellboreViewer3D({
       className={
         expanded
           ? "fixed inset-0 z-40 flex min-h-0 flex-col overflow-hidden bg-card"
-          : "overflow-hidden rounded-xl border border-border bg-card"
+          : embedded
+            ? "overflow-hidden bg-card"
+            : "overflow-hidden rounded-xl border border-border bg-card"
       }
     >
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div>
-          <h2 id={headingId} className="text-xl font-semibold">
+          <h2 id={headingId} className="text-base font-semibold">
             3D Cutaway
           </h2>
           <p className="text-xs text-muted-foreground">Actual geometry</p>
@@ -121,6 +133,8 @@ export default function WellboreViewer3D({
           showDepthLabels={showDepthLabels}
           setShowDepthLabels={setShowDepthLabels}
           expanded={expanded}
+          grid={displaySettings?.grid}
+          onGridChange={onGridChange}
         />
       ) : (
         <ViewerMessage>
@@ -186,7 +200,11 @@ function Viewport({
   setAllVisible,
   showDepthLabels,
   setShowDepthLabels,
+  grid,
+  onGridChange,
 }: {
+  grid?: boolean
+  onGridChange?: (visible: boolean) => void
   model: DisplayGeometry
   palette: ViewerPalette
   expanded: boolean
@@ -200,7 +218,9 @@ function Viewport({
   const labelsRef = useRef<HTMLDivElement>(null)
   const depthLabelsRef = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
-  const [showGrid, setShowGrid] = useState(true)
+  const [localGrid, setLocalGrid] = useState(true)
+  const showGrid = grid ?? localGrid
+  const setShowGrid = onGridChange ?? setLocalGrid
   const [showOrientationAxes, setShowOrientationAxes] = useState(true)
   const helpId = useId()
   const depthToggleId = useId()
@@ -251,7 +271,7 @@ function Viewport({
               label="Ground grid"
               icon={Grid3x3Icon}
               pressed={showGrid}
-              onClick={() => setShowGrid((visible) => !visible)}
+              onClick={() => setShowGrid(!showGrid)}
             />
             <ViewportButton
               label="Orientation axes"

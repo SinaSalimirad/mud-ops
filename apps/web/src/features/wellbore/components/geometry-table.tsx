@@ -27,6 +27,11 @@ import {
 } from "@/components/ui/table"
 import { diameterText, measurementText } from "../measurements"
 import type { GeometrySection, SectionKind } from "../workspace-data"
+import { sortSections } from "./schematic-2d/layout"
+import {
+  sectionColorClass,
+  sectionColorStyle,
+} from "./schematic-2d/wellbore-schematic-2d"
 import type { SectionEditor } from "./section-sheet"
 
 export function sectionName(section: GeometrySection) {
@@ -42,11 +47,13 @@ export const actualHeadings = [
   "Bottom MD (m)",
   "OD (in)",
   "Bore Diameter (in)",
+  "Weight (lb/ft)",
+  "Grade",
   "Actions",
 ]
 const plannedHeadings = [
-  "Hole Section Size (in)",
-  "Casing Size (in)",
+  "Hole size (in)",
+  "Casing OD (in)",
   "Section TD (m)",
   "Actions",
 ]
@@ -77,6 +84,13 @@ export function GeometryTable({
   onDelete: (record: GeometrySection, kind: SectionKind) => void
 }) {
   const actual = kind === "actual"
+  const actualSections = records.filter(
+    (record): record is import("../workspace-data").ActualSection =>
+      "section_type" in record,
+  )
+  const colorIndices = new Map(
+    sortSections(actualSections).map((record, index) => [record.id, index]),
+  )
   const headings = actual ? actualHeadings : plannedHeadings
   const addLabel = actual ? "Add Section" : "Add Planned Section"
 
@@ -171,7 +185,7 @@ export function GeometryTable({
                 <>
                   <TableCell>
                     <Checkbox
-                      aria-label={`Show ${name} in 3D`}
+                      aria-label={`Show ${name} in visualization`}
                       checked={!hiddenIds.has(record.id)}
                       onCheckedChange={(visible) =>
                         onVisibility(record.id, visible)
@@ -184,7 +198,17 @@ export function GeometryTable({
                       label={name}
                       onSelect={() => onSelect(record.id)}
                     >
-                      {record.section_type}
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          style={sectionColorStyle(
+                            record.section_type,
+                            colorIndices.get(record.id),
+                          )}
+                          className={`size-2 shrink-0 rounded-full bg-current ${sectionColorClass}`}
+                        />
+                        {record.section_type}
+                      </span>
                     </SelectRecord>
                   </TableCell>
                   <TableCell>{measurementText(record.top_md_m)}</TableCell>
@@ -193,6 +217,10 @@ export function GeometryTable({
                   <TableCell>
                     {diameterText(record.bore_diameter_inch)}
                   </TableCell>
+                  <TableCell>
+                    {measurementText(record.linear_weight_lb_ft)}
+                  </TableCell>
+                  <TableCell>{record.grade || "—"}</TableCell>
                 </>
               ) : (
                 <>
@@ -265,7 +293,7 @@ function SelectRecord({
   selected: boolean
   label: string
   onSelect: () => void
-  children: string
+  children: import("react").ReactNode
 }) {
   return (
     <Button

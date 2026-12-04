@@ -52,6 +52,7 @@ import {
 import { DeleteSectionDialog } from "./delete-section-dialog"
 import { actualHeadings, GeometryTable, sectionName } from "./geometry-table"
 import { findGeometryIssues, GeometryValidation } from "./geometry-validation"
+import { WellboreOverview } from "./overview/wellbore-overview"
 import { SectionInspector } from "./section-inspector"
 import { type SectionEditor, SectionSheet } from "./section-sheet"
 
@@ -62,51 +63,7 @@ const tabClassName =
 
 export function ScopedWellboreWorkspace() {
   const { well } = useActiveWell()
-  const workspace = useWellboreData(well.id)
-  if (!workspace.data || workspace.data.well.id !== well.id) {
-    const failed = workspace.isError || workspace.errorUpdatedAt > 0
-    return (
-      <div className="min-w-0">
-        <WorkspaceHeader />
-        <Summary loading={!failed} />
-        {failed ? (
-          <DataTableErrorState
-            className="mt-4 rounded-xl border bg-card"
-            title="Unable to load wellbore geometry"
-            description={queryErrorDescription(
-              workspace.error,
-              "Actual and planned geometry could not be loaded for this well.",
-            )}
-            isRetrying={workspace.isFetching}
-            onRetry={() => {
-              if (!workspace.isFetching)
-                void workspace.refetch({ cancelRefetch: false })
-            }}
-          />
-        ) : (
-          <WorkspaceSkeleton />
-        )}
-      </div>
-    )
-  }
-  return (
-    <Workspace
-      key={well.id}
-      data={workspace.data}
-      readOnly={false}
-      wellControl={null}
-      refreshError={
-        workspace.isRefetchError
-          ? "Unable to refresh wellbore geometry"
-          : undefined
-      }
-      refreshing={workspace.isFetching}
-      onRetry={() => {
-        if (!workspace.isFetching)
-          void workspace.refetch({ cancelRefetch: false })
-      }}
-    />
-  )
+  return <WellboreOverview key={well.id} wellId={well.id} />
 }
 
 export function WellboreWorkspace() {

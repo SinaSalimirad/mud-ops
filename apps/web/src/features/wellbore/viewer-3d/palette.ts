@@ -9,20 +9,20 @@ export type ViewerPalette = {
 export const viewerPalette: Record<"light" | "dark", ViewerPalette> = {
   light: {
     sections: {
-      Conductor: "#596777",
-      Casing: "#2b6591",
-      Liner: "#247464",
-      "Open Hole": "#93642e",
+      Conductor: "#475569",
+      Casing: "#1565c0",
+      Liner: "#087f5b",
+      "Open Hole": "#b45309",
     },
     reference: "#736e66",
     grid: "#d8d6d3",
   },
   dark: {
     sections: {
-      Conductor: "#a9b5c3",
-      Casing: "#78b4e2",
-      Liner: "#65bcaa",
-      "Open Hole": "#d4a467",
+      Conductor: "#cbd5e1",
+      Casing: "#60a5fa",
+      Liner: "#34d399",
+      "Open Hole": "#fbbf24",
     },
     reference: "#a5a096",
     grid: "#3d3b38",
