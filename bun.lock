@@ -71,6 +71,12 @@
         "vite": "^8",
       },
     },
+    "packages/calcs": {
+      "name": "@mud-ops/calcs",
+      "dependencies": {
+        "@mud-ops/constants": "workspace:*",
+      },
+    },
     "packages/constants": {
       "name": "@mud-ops/constants",
     },
@@ -270,6 +276,8 @@
     "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.4.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.4.0", "zod": "^4.2.0" } }, "sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q=="],
 
     "@monogrid/gainmap-js": ["@monogrid/gainmap-js@3.7.4", "", { "dependencies": { "promise-worker-transferable": "^1.0.4" }, "peerDependencies": { "three": ">= 0.159.0" } }, "sha512-amEI/GnQq82VMienU1UQIz/gBGL3Y+F4Z1lVrSI8F0OsVOPw20TLc2aNh3gFC9RQmcsvGQl+lNfb5r/EBeIVrA=="],
+
+    "@mud-ops/calcs": ["@mud-ops/calcs@workspace:packages/calcs"],
 
     "@mud-ops/constants": ["@mud-ops/constants@workspace:packages/constants"],
 
