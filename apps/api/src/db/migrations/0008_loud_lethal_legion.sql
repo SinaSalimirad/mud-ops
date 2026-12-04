@@ -1,0 +1,1 @@
+ALTER TABLE "wellbore_geometry_planned" ADD COLUMN "section_type" "wellbore_section_type" NOT NULL;

@@ -280,28 +280,46 @@ export async function seed() {
         .returning({ id: wellboreGeometries.id })
       actualCount += actual.length
       const plans = [
-        { section_size_inch: 36, casing_size_inch: 30, section_td_m: 220 },
-        { section_size_inch: 26, casing_size_inch: 20, section_td_m: 1050 },
         {
+          section_type: "Conductor",
+          section_size_inch: 36,
+          casing_size_inch: 30,
+          section_td_m: 220,
+        },
+        {
+          section_type: "Casing",
+          section_size_inch: 26,
+          casing_size_inch: 20,
+          section_td_m: 1050,
+        },
+        {
+          section_type: "Casing",
           section_size_inch: 17.5,
           casing_size_inch: 13.375,
           section_td_m: 2180,
         },
         {
+          section_type: "Liner",
           section_size_inch: 12.25,
           casing_size_inch: 9.625,
           section_td_m: 3050,
         },
-        { section_size_inch: 8.5, casing_size_inch: null, section_td_m: 3500 },
-      ]
+        {
+          section_type: "Open Hole",
+          section_size_inch: 8.5,
+          casing_size_inch: null,
+          section_td_m: 3500,
+        },
+      ] as const
       const planned = await tx
         .insert(wellboreGeometryPlanned)
         .values(
-          plans.map((record, row) => ({
+          plans.map(({ section_type, ...record }, row) => ({
             ...wellboreGeometryPlannedCreateSchema.parse({
               ...record,
               well_id,
             }),
+            section_type,
             id: `a10dd004-0000-4000-800${index}-${String(row + 1).padStart(12, "0")}`,
           })),
         )
