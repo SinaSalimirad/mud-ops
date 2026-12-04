@@ -218,9 +218,8 @@ array when the user explicitly clears a role.
 
 - TanStack Form (`@tanstack/react-form`) owns draft values, field metadata,
   validation errors and submission lifecycle for project, well, actual/planned
-  geometry, organization creation and deletion confirmations (including bulk
-  confirmation actions). React Query continues to own API mutations and cache
-  invalidation; dialogs and table selection remain ordinary UI state.
+  geometry, organization creation and individual deletion confirmations.
+  React Query continues to own API mutations and cache invalidation; dialogs and table selection remain ordinary UI state.
 - Register editable inputs with `form.Field`, use `useStore` for reactive
   dependencies, and guard submission with the live `form.state.isSubmitting`.
   Custom controls forward change and blur events while retaining existing UI.

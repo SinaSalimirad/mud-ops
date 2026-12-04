@@ -31,16 +31,14 @@ export function DeleteProjectDialog({
   open,
   onOpenChange,
   onDeleted,
-  confirmDependencies = false,
 }: {
   project: Project
   open: boolean
   onDeleted?: () => void
   onOpenChange: (open: boolean) => void
-  confirmDependencies?: boolean
 }) {
   const id = useId()
-  const [forceDelete, setForceDelete] = useState(confirmDependencies)
+  const [forceDelete, setForceDelete] = useState(false)
   const deletion = useDeleteProject()
   const deleteAll = useDeleteProjectAll()
   const resetDeletion = deletion.reset
@@ -87,25 +85,17 @@ export function DeleteProjectDialog({
   // biome-ignore lint/correctness/useExhaustiveDependencies: Open state and project identity intentionally define when confirmation must reset.
   useEffect(() => {
     resetForm()
-    setForceDelete(confirmDependencies)
+    setForceDelete(false)
     resetDeletion()
     resetDeleteAll()
-  }, [
-    open,
-    project.id,
-    project.name,
-    confirmDependencies,
-    resetDeletion,
-    resetDeleteAll,
-    resetForm,
-  ])
+  }, [open, project.id, project.name, resetDeletion, resetDeleteAll, resetForm])
 
   function handleOpenChange(next: boolean) {
     if (!next && (pending || form.state.isSubmitting)) return
     if (!next) {
       resetDeletion()
       resetDeleteAll()
-      setForceDelete(confirmDependencies)
+      setForceDelete(false)
       resetForm()
     }
     onOpenChange(next)

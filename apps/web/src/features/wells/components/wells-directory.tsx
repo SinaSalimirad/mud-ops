@@ -26,7 +26,6 @@ import { useProjectOptions } from "@/features/projects/data"
 import { queryErrorDescription } from "@/lib/notifications"
 import { useWells, type Well } from "../data"
 import { DeleteWellDialog } from "./delete-well-dialog"
-import { DeleteWellsDialog } from "./delete-wells-dialog"
 import { Choice, choices, WellFormDialog } from "./well-form-dialog"
 import { WellsTable } from "./wells-table"
 
@@ -208,15 +207,6 @@ export function WellsDirectory() {
             </div>
           </div>
           {wells.isFetching && !unavailable && <RefreshingIndicator />}
-          <DeleteWellsDialog
-            wells={selectedWells}
-            onDeleted={(id) =>
-              setSelection((current) => ({
-                ...current,
-                wells: current.wells.filter((well) => well.id !== id),
-              }))
-            }
-          />
         </header>
         <fieldset
           aria-label="Well directory filters"

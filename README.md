@@ -138,8 +138,8 @@ organizations remain. Any failure rolls back the transaction. This endpoint uses
 the application's existing access model; name confirmation is an additional
 confirmation step, not authentication or authorization.
 
-Bulk deletion stops at a dependent project and requests this confirmation for
-that project individually; confirmation never applies to other selected projects.
+Projects are deleted individually from their row action menus. Table selection
+checkboxes remain available; there is no bulk deletion action.
 
 ## Well API
 
@@ -188,9 +188,9 @@ wellbore geometry, including zero counts.
 The server validates that name without trimming or changing case while holding
 an exclusive row lock on the well. Actual/planned geometry and the well are deleted in one transaction; any failure rolls back the
 operation. The project and organizations remain. Successful deletion returns 204.
-Bulk deletion never force-deletes implicitly: a dependency conflict opens the
-individual name-confirmation dialog. Other selected wells remain available for
-another explicit bulk action. No schema migration is required.
+Wells are deleted individually from their row action menus. Table selection
+checkboxes remain available; there is no bulk deletion action. No schema
+migration is required.
 
 The sections and daily-report modules have schema drafts but no migrations yet;
 confirmed well deletion does not query or delete those unimplemented tables.

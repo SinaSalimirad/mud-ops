@@ -12,7 +12,7 @@ import {
   SearchX,
   XIcon,
 } from "lucide-react"
-import { type ReactNode, useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import {
   DataTableEmptyState,
   DataTableErrorState,
@@ -33,12 +33,10 @@ import { ProjectsTable } from "./projects-table"
 
 // Project list loading, error, table and pagination.
 export function ProjectsList({
-  actions,
   emptyMessage,
   selectedProjects,
   onSelectionChange,
 }: {
-  actions?: ReactNode
   emptyMessage: string
   selectedProjects: Project[]
   onSelectionChange: (projects: Project[]) => void
@@ -152,7 +150,6 @@ export function ProjectsList({
           </div>
         </div>
         {projects.isFetching && !unavailable && <RefreshingIndicator />}
-        {actions}
       </header>
       <fieldset
         aria-label="Project directory filters"

@@ -27,16 +27,14 @@ export function DeleteWellDialog({
   open,
   onOpenChange,
   onDeleted,
-  confirmDependencies = false,
 }: {
   well: Well
   open: boolean
   onDeleted?: () => void
   onOpenChange: (open: boolean) => void
-  confirmDependencies?: boolean
 }) {
   const id = useId()
-  const [forceDelete, setForceDelete] = useState(confirmDependencies)
+  const [forceDelete, setForceDelete] = useState(false)
   const deletion = useDeleteWell()
   const deleteAll = useDeleteWellAll()
   const resetDeletion = deletion.reset
@@ -81,25 +79,17 @@ export function DeleteWellDialog({
   // biome-ignore lint/correctness/useExhaustiveDependencies: Open state and well identity intentionally define when confirmation must reset.
   useEffect(() => {
     resetForm()
-    setForceDelete(confirmDependencies)
+    setForceDelete(false)
     resetDeletion()
     resetDeleteAll()
-  }, [
-    open,
-    well.id,
-    well.name,
-    confirmDependencies,
-    resetDeletion,
-    resetDeleteAll,
-    resetForm,
-  ])
+  }, [open, well.id, well.name, resetDeletion, resetDeleteAll, resetForm])
 
   function handleOpenChange(next: boolean) {
     if (!next && (pending || form.state.isSubmitting)) return
     if (!next) {
       resetDeletion()
       resetDeleteAll()
-      setForceDelete(confirmDependencies)
+      setForceDelete(false)
       resetForm()
     }
     onOpenChange(next)
