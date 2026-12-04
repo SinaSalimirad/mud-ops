@@ -192,7 +192,6 @@ array when the user explicitly clears a role.
   remain in forms, and the geometry Validation panel remains the persistent source
   of engineering issues. A contextual geometry warning links to that panel.
 
-
 ### Query feedback
 
 - Shared feedback lives in `components/shared/`: query alerts and centered error/
@@ -212,7 +211,6 @@ array when the user explicitly clears a role.
   existing notification helpers and available HTTP status metadata.
 - The geometry workspace retains its well-specific component identity during
   refetches, preserving the viewer, camera, selection and visibility state.
-
 
 ### Form state
 
@@ -238,7 +236,6 @@ array when the user explicitly clears a role.
   case and whitespace. The server remains responsible for authorization and
   deletion safeguards; migrating the form must not relax those checks.
 
-
 ### Project creation from a well
 
 - The well form's searchable Project picker reuses its existing project-options
@@ -251,7 +248,6 @@ array when the user explicitly clears a role.
   saving or cancelling the well is a separate operation. While creation is pending,
   duplicate submission and dismissal are disabled. Failures keep the typed name
   and previous well selection available for retry.
-
 
 ### Engineering well overview
 
@@ -276,7 +272,6 @@ array when the user explicitly clears a role.
   routes remain placeholders and are labeled Not implemented. Latest daily report
   is Not available: no report dates, counts or other module data are fabricated.
 
-
 Overview visual sizing uses an approximately 59/41 desktop split with stretched
 card alignment and a 63/37 internal split above 720px of wellbore-card width.
 Summary cards have an 88px minimum height; card headings use 18px and supporting
@@ -287,7 +282,6 @@ wrap without reducing the engineering font size. General information is an
 unruled definition list. Visual comparison remains unverified: no reference image
 accompanied the text refinement request, and browser access was unavailable.
 
-
 The overview schematic uses a monotonic radial display transform: tubular wall
 regions receive more display space and annular gaps are compressed within the
 same envelope. Boundary order and measured-depth positions remain unchanged;
@@ -295,19 +289,16 @@ engineering values and annotations still use the stored dimensions. The schemati
 footer explicitly discloses radial and wall-thickness exaggeration. This
 presentation transform is confined to the SVG and does not affect the 3D viewer.
 
-
 The compact overview now collapses annular display gaps so neighboring tubular
 walls touch. Measured depths and stored diameters remain unchanged. Per-record
 outline/hatch accents are derived from the existing light/dark viewer palette
 and reused in the section list; these distinguish records without assigning new
 casing classifications. The schematic footer discloses collapsed annular gaps.
 
-
 Open Hole is drawn with nominal bore boundaries and short outward formation
 marks, without pipe walls, casing shoes or an outer diameter. These marks are
 schematic symbols rather than measured bore roughness; the stored bore diameter
 and measured-depth interval remain authoritative.
-
 
 The shared well header no longer contains the well switcher or Edit well button,
 including its loading state. It no longer fetches the well directory for a

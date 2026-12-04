@@ -176,7 +176,6 @@ the migration workflow. If a database already has a manually created `wells`
 table, reconcile that schema/history before applying the migration; do not reset
 the database or drop the existing table.
 
-
 ## Confirmed well deletion
 
 Ordinary `DELETE /api/wells/:id` remains protected by foreign keys. Dependency

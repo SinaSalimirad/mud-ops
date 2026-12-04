@@ -3,7 +3,7 @@ import { logixlysia } from "logixlysia"
 export const logging = logixlysia({
   config: {
     showStartupMessage: true,
-    startupMessageFormat: 'simple',
+    startupMessageFormat: "simple",
 
     logFilePath: "./logs/production.log",
     logRotation: {
