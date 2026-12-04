@@ -171,8 +171,10 @@ export function SectionSheet({
   useBlocker({
     disabled: !inline || (!dirty && !pending),
     enableBeforeUnload: inline && (dirty || pending),
-    shouldBlockFn: () =>
-      pending || !window.confirm("Discard unsaved section changes?"),
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname === next.pathname
+        ? false
+        : pending || !window.confirm("Discard unsaved section changes?"),
   })
   const fieldErrors = getFieldErrors(
     useStore(form.store, (state) => state.fieldMeta),

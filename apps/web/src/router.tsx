@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
 import { projectsSearch } from "@/features/projects/projects-search"
+import { wellboreSearch } from "@/features/wellbore/navigation"
 import {
   EngineeringPlaceholder,
   WellOverview,
@@ -96,6 +97,8 @@ const ScopedWellbore = lazy(() =>
 const scopedWellboreRoute = createRoute({
   getParentRoute: () => wellRoute,
   path: "wellbore",
+  validateSearch: wellboreSearch,
+  search: { middlewares: [stripSearchParams({ view: "overview" })] },
   component: () => (
     <Suspense fallback={<WorkspaceSkeleton />}>
       <ScopedWellbore />

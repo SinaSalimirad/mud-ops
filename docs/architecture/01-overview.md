@@ -377,3 +377,33 @@ the maximum Bottom MD of their type; Total depth uses the maximum across all
 actual geometry. Surface casing TD uses the
 maximum Casing Bottom MD, following the corrected display convention; this does not add a stored casing classification.
 Missing section types display an em dash.
+
+Wellbore internal navigation now has an Actual Geometry view. It shows the existing
+actual table beside the shared inline inspector, using the same queries, CRUD,
+selection and draft state as Overview. Switching views retains unsaved drafts and
+keeps the visualization mounted to preserve its camera and presentation settings.
+Other internal actions retain their existing Overview sections.
+
+The Workspace sidebar has a collapsible Wells group with a single Wellbore
+child using the Layers icon. Wellbore has no sidebar children; its view navigation
+remains inside the module. Wells links to the directory and its separate chevron
+toggles the group. The Wellbore child opens the active well's workspace, or the
+directory to choose a well when no well UUID is in the route. Internal views
+remain URL-backed and preserve drafts during presentation-only navigation.
+
+The Wells sidebar disclosure uses the installed Animate UI Base UI Collapsible
+primitive (`Root`, `Trigger`, `Panel`) with a 250ms transition. The root renders the
+existing sidebar list item; the trigger composes with its centered menu action.
+The panel owns animated mounting/unmounting and its trigger/panel accessibility
+relationship. Wells remains a directory link, and Wellbore remains a leaf item.
+
+The Actual Geometry tab is currently an empty workspace at the user's request
+for a fresh design. Its previous table/inspector composition is removed from
+that view. Overview's shared geometry tools, persistence and stored records are
+retained; this UI reset does not delete engineering data.
+
+The Actual Geometry rebuild now starts with the shared Wellbore visualization
+card at full width, including its schematic/cutaway, depth summary and actual
+section list. The same mounted card and presentation state serve Overview and
+Actual; switching 2D/3D inside Actual stays on that tab. The previous Actual table
+and inspector are still absent from that view. Creation uses Overview's inspector.

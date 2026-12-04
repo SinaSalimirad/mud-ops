@@ -136,7 +136,7 @@ export function WellOverview() {
             <Link
               to={wellModules[1].path}
               params={{ wellId: well.id }}
-              search={search}
+              search={{ ...search, view: "overview" }}
               aria-label="More wellbore details"
               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-bold outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -159,7 +159,7 @@ export function WellOverview() {
             <Link
               to={wellModules[1].path}
               params={{ wellId: well.id }}
-              search={search}
+              search={{ ...search, view: "overview" }}
               className="rounded-md border px-3 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring"
             >
               Configure wellbore

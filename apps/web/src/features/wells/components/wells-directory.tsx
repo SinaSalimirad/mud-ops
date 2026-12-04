@@ -92,12 +92,21 @@ export function WellsDirectory() {
         : b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
     )
   const metrics = [
-    ["Total wells", wells.data?.length],
-    ["Active", wells.data?.filter((well) => well.status === "active").length],
-    ["Planned", wells.data?.filter((well) => well.status === "planned").length],
+    ["Total wells", wells.data?.length, "border-l-primary"],
+    [
+      "Active",
+      wells.data?.filter((well) => well.status === "active").length,
+      "border-l-success-solid",
+    ],
+    [
+      "Planned",
+      wells.data?.filter((well) => well.status === "planned").length,
+      "border-l-neutral-solid",
+    ],
     [
       "Completed",
       wells.data?.filter((well) => well.status === "completed").length,
+      "border-l-info-solid",
     ],
   ] as const
   const page = Math.min(

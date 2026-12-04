@@ -42,6 +42,7 @@ import { toast } from "@/components/ui/toast"
 import { useActiveWell } from "@/features/wells/components/well-workspace"
 import { notificationError } from "@/lib/notifications"
 import { diameterText, measurementText } from "../../measurements"
+import { type WellboreView, wellboreViews } from "../../navigation"
 import {
   type GeometrySection,
   type SectionKind,
@@ -73,13 +74,21 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
   const { well } = useActiveWell()
   const wells = useWells()
   const navigate = useNavigate()
-  const search = useSearch({ from: "/wells/$wellId" })
+  const search = useSearch({ from: "/wells/$wellId/wellbore" })
   const query = useWellboreData(wellId)
   const data = query.data?.well.id === wellId ? query.data : undefined
   const loading = !data && query.isPending && query.errorUpdatedAt === 0
   const failed = !data && !loading
   const geometry = useMemo(() => deriveGeometry(data), [data])
   const { actual, planned, actualTD, plannedTD } = geometry
+  const activeView = search.view === "actual" ? "actual" : "overview"
+  const openView = (view: WellboreView) => {
+    void navigate({
+      to: "/wells/$wellId/wellbore",
+      params: { wellId },
+      search: { ...search, view },
+    })
+  }
   const [selection, setSelection] = useState<Selection>(null)
   const [creation, setCreation] = useState<SectionEditor | null>(null)
   const [editorVersion, setEditorVersion] = useState(0)
@@ -102,6 +111,21 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
   const visualizationRef = useRef<HTMLElement>(null)
   const inspectorRef = useRef<HTMLElement>(null)
   const reviewRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (search.view === "schematic") setMode("2d")
+    if (search.view === "cutaway") {
+      setMode("3d")
+      setLoaded3D(true)
+    }
+    if (search.view === "validation") setReviewOpen(true)
+    const frame = requestAnimationFrame(() => {
+      if (search.view === "planned")
+        plannedRef.current?.scrollIntoView({ block: "start" })
+      if (search.view === "validation")
+        reviewRef.current?.scrollIntoView({ block: "nearest" })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [search.view])
   const mutation = useSectionMutation(wellId)
   const selectedRecord =
     selection &&
@@ -150,10 +174,13 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
       setCreation(next)
       setEditorVersion((version) => version + 1)
     } else return
-    inspectorRef.current?.scrollIntoView({
-      block: "nearest",
-      behavior: "instant",
-    })
+    if (activeView === "actual") openView("overview")
+    requestAnimationFrame(() =>
+      inspectorRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "instant",
+      }),
+    )
   }
   const setVisibility = useCallback((id: string, visible: boolean) => {
     setHiddenIds((previous) => {
@@ -166,6 +193,8 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
   function changeMode(value: "2d" | "3d") {
     if (value === "3d") setLoaded3D(true)
     setMode(value)
+    if (activeView !== "actual")
+      openView(value === "3d" ? "cutaway" : "schematic")
   }
   function retry() {
     if (!query.isFetching) void query.refetch({ cancelRefetch: false })
@@ -255,6 +284,28 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
     </Button>
   )
 
+  const actualGeometryTable = (
+    <section
+      ref={actualRef}
+      className="min-w-0 overflow-hidden rounded-xl border bg-card"
+    >
+      <CardHeading title="Actual geometry" action={add("actual")} />
+      {loading ? (
+        <TableLoading actual />
+      ) : failed ? (
+        errorPanel("actual geometry")
+      ) : (
+        <GeometryTable
+          {...tableProps}
+          kind="actual"
+          records={actual}
+          selectedId={selection?.kind === "actual" ? selection.id : null}
+          onSelect={(id) => select("actual", id)}
+        />
+      )}
+    </section>
+  )
+
   return (
     <div className="@container min-w-0 space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -293,67 +344,25 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
         aria-label="Wellbore views"
         className="flex max-w-full items-center gap-1 overflow-x-auto border-b pb-2"
       >
-        <Button
-          size="sm"
-          variant="secondary"
-          aria-current="page"
-          onClick={() =>
-            visualizationRef.current?.scrollIntoView({ block: "nearest" })
-          }
-        >
-          Overview
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => actualRef.current?.scrollIntoView({ block: "start" })}
-        >
-          Actual Geometry
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => plannedRef.current?.scrollIntoView({ block: "start" })}
-        >
-          Planned Geometry
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            changeMode("2d")
-            visualizationRef.current?.scrollIntoView({ block: "nearest" })
-          }}
-        >
-          2D Schematic
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            changeMode("3d")
-            visualizationRef.current?.scrollIntoView({ block: "nearest" })
-          }}
-        >
-          3D Cutaway
-        </Button>
-        <span title="Compare is not implemented" className="shrink-0">
-          <Button size="sm" variant="ghost" disabled>
-            Compare
+        {wellboreViews.map((item) => (
+          <Button
+            key={item.value}
+            size="sm"
+            variant={search.view === item.value ? "secondary" : "ghost"}
+            aria-current={search.view === item.value ? "page" : undefined}
+            disabled={item.value === "compare"}
+            title={
+              item.value === "compare"
+                ? "Compare is not implemented"
+                : undefined
+            }
+            onClick={() => {
+              if (item.value !== "compare") openView(item.value)
+            }}
+          >
+            {item.label}
           </Button>
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            setReviewOpen(true)
-            requestAnimationFrame(() =>
-              reviewRef.current?.scrollIntoView({ block: "nearest" }),
-            )
-          }}
-        >
-          Validation
-        </Button>
+        ))}
       </nav>
       <dl className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 @min-[850px]:grid-cols-4">
         {metrics.map(({ label, value, icon: Icon }) => (
@@ -384,199 +393,196 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
           onRetry={retry}
         />
       )}
-      <div className={workspaceGrid}>
-        <WellboreVisualizationCard
-          containerRef={visualizationRef}
-          geometry={geometry}
-          loading={loading}
-          failed={failed}
-          error={errorPanel("actual geometry")}
-          emptyAction={add("actual")}
-          selectedSectionId={selection?.kind === "actual" ? selection.id : null}
-          onSelect={(id) => select("actual", id)}
-          hiddenIds={hiddenIds}
-          setVisibility={setVisibility}
-          setAllVisible={(visible) =>
-            setHiddenIds(
-              visible ? new Set() : new Set(actual.map(({ id }) => id)),
-            )
-          }
-          mode={mode}
-          loaded3D={loaded3D}
-          changeMode={changeMode}
-          depthLabels={depthLabels}
-          centerline={centerline}
-          grid={grid}
-          setDepthLabels={setDepthLabels}
-          setGrid={setGrid}
-        />
-        <div className="min-w-0 space-y-4">
+      <div>
+        <div className={activeView === "actual" ? "min-w-0" : workspaceGrid}>
+          <div className="min-w-0">
+            <div>
+              <WellboreVisualizationCard
+                containerRef={visualizationRef}
+                geometry={geometry}
+                loading={loading}
+                failed={failed}
+                error={errorPanel("actual geometry")}
+                emptyAction={add("actual")}
+                selectedSectionId={
+                  selection?.kind === "actual" ? selection.id : null
+                }
+                onSelect={(id) => select("actual", id)}
+                hiddenIds={hiddenIds}
+                setVisibility={setVisibility}
+                setAllVisible={(visible) =>
+                  setHiddenIds(
+                    visible ? new Set() : new Set(actual.map(({ id }) => id)),
+                  )
+                }
+                mode={mode}
+                loaded3D={loaded3D}
+                changeMode={changeMode}
+                depthLabels={depthLabels}
+                centerline={centerline}
+                grid={grid}
+                setDepthLabels={setDepthLabels}
+                setGrid={setGrid}
+              />
+            </div>
+          </div>
+          <div hidden={activeView !== "overview"} className="min-w-0 space-y-4">
+            <section
+              ref={inspectorRef}
+              className="min-w-0 overflow-hidden rounded-xl border bg-card"
+            >
+              <CardHeading
+                title="Section inspector"
+                action={
+                  editor && (
+                    <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
+                      {editor.kind === "actual" ? "Actual" : "Planned"}
+                      {editor.mode !== "edit" && " · New"}
+                    </span>
+                  )
+                }
+              />
+              {loading ? (
+                <div className="space-y-3 p-4">
+                  <Skeleton className="h-9" />
+                  {["depth", "diameter", "material"].map((key) => (
+                    <div key={key} className="grid grid-cols-2 gap-3">
+                      <Skeleton className="h-14" />
+                      <Skeleton className="h-14" />
+                    </div>
+                  ))}
+                </div>
+              ) : editor ? (
+                <div className="pt-4">
+                  <SectionSheet
+                    key={`${editor.kind}:${editor.mode}:${editor.record?.id ?? "new"}:${editorVersion}`}
+                    inline
+                    editor={editor}
+                    wellId={wellId}
+                    onSave={save}
+                    onClose={() => {
+                      setCreation(null)
+                      setSelection(null)
+                    }}
+                    onDraftStateChange={onDraftStateChange}
+                  />
+                </div>
+              ) : (
+                <div className="space-y-4 p-4 text-[13px]">
+                  <p className="text-muted-foreground">
+                    Select an actual or planned section to inspect and edit its
+                    saved geometry.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {add("actual")}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={!data || mutation.isPending}
+                      onClick={() =>
+                        startEditor({ kind: "planned", mode: "add" })
+                      }
+                    >
+                      Add planned section
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </section>
+            <section
+              hidden={activeView !== "overview"}
+              className="min-w-0 overflow-hidden rounded-xl border bg-card"
+            >
+              <CardHeading title="Visualization controls" />
+              <div className="grid gap-4 p-4 sm:grid-cols-2 @min-[1100px]:grid-cols-1 @min-[1300px]:grid-cols-2">
+                <div className="min-w-0 space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Section visibility
+                  </p>
+                  {loading ? (
+                    <Skeleton className="h-28" />
+                  ) : (
+                    actual.map((record, index) => (
+                      <Toggle
+                        key={record.id}
+                        label={`${record.section_type} · ${diameterText(record.od_inch ?? record.bore_diameter_inch)} in`}
+                        checked={!hiddenIds.has(record.id)}
+                        onChange={(visible) =>
+                          setVisibility(record.id, visible)
+                        }
+                      >
+                        <ColorDot type={record.section_type} index={index} />
+                      </Toggle>
+                    ))
+                  )}
+                  {!loading && !actual.length && (
+                    <p className="text-xs text-muted-foreground">
+                      {failed
+                        ? "Geometry unavailable."
+                        : "No sections to display."}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Display settings
+                  </p>
+                  <Toggle
+                    label="Depth labels"
+                    checked={depthLabels}
+                    onChange={setDepthLabels}
+                  />
+                  {mode === "2d" && (
+                    <Toggle
+                      label="Centerline"
+                      checked={centerline}
+                      onChange={setCenterline}
+                    />
+                  )}
+                  <Toggle
+                    label={mode === "2d" ? "Depth grid" : "Ground grid"}
+                    checked={grid}
+                    onChange={setGrid}
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
+                    <span>View mode</span>
+                    <ModeSelector mode={mode} onChange={changeMode} />
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+      <div hidden={activeView !== "overview"}>
+        <div className={workspaceGrid}>
+          {activeView === "overview" && actualGeometryTable}
           <section
-            ref={inspectorRef}
+            ref={plannedRef}
             className="min-w-0 overflow-hidden rounded-xl border bg-card"
           >
             <CardHeading
-              title="Section inspector"
-              action={
-                editor && (
-                  <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
-                    {editor.kind === "actual" ? "Actual" : "Planned"}
-                    {editor.mode !== "edit" && " · New"}
-                  </span>
-                )
-              }
+              title="Planned geometry"
+              description="Planned section preview"
+              action={add("planned")}
             />
             {loading ? (
-              <div className="space-y-3 p-4">
-                <Skeleton className="h-9" />
-                {["depth", "diameter", "material"].map((key) => (
-                  <div key={key} className="grid grid-cols-2 gap-3">
-                    <Skeleton className="h-14" />
-                    <Skeleton className="h-14" />
-                  </div>
-                ))}
-              </div>
-            ) : editor ? (
-              <div className="pt-4">
-                <SectionSheet
-                  key={`${editor.kind}:${editor.mode}:${editor.record?.id ?? "new"}:${editorVersion}`}
-                  inline
-                  editor={editor}
-                  wellId={wellId}
-                  onSave={save}
-                  onClose={() => {
-                    setCreation(null)
-                    setSelection(null)
-                  }}
-                  onDraftStateChange={onDraftStateChange}
-                />
-              </div>
+              <TableLoading />
+            ) : failed ? (
+              errorPanel("planned geometry")
             ) : (
-              <div className="space-y-4 p-4 text-[13px]">
-                <p className="text-muted-foreground">
-                  Select an actual or planned section to inspect and edit its
-                  saved geometry.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {add("actual")}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={!data || mutation.isPending}
-                    onClick={() =>
-                      startEditor({ kind: "planned", mode: "add" })
-                    }
-                  >
-                    Add planned section
-                  </Button>
-                </div>
-              </div>
+              <GeometryTable
+                {...tableProps}
+                kind="planned"
+                records={planned}
+                selectedId={selection?.kind === "planned" ? selection.id : null}
+                onSelect={(id) => select("planned", id)}
+              />
             )}
-          </section>
-          <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
-            <CardHeading title="Visualization controls" />
-            <div className="grid gap-4 p-4 sm:grid-cols-2 @min-[1100px]:grid-cols-1 @min-[1300px]:grid-cols-2">
-              <div className="min-w-0 space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Section visibility
-                </p>
-                {loading ? (
-                  <Skeleton className="h-28" />
-                ) : (
-                  actual.map((record, index) => (
-                    <Toggle
-                      key={record.id}
-                      label={`${record.section_type} · ${diameterText(record.od_inch ?? record.bore_diameter_inch)} in`}
-                      checked={!hiddenIds.has(record.id)}
-                      onChange={(visible) => setVisibility(record.id, visible)}
-                    >
-                      <ColorDot type={record.section_type} index={index} />
-                    </Toggle>
-                  ))
-                )}
-                {!loading && !actual.length && (
-                  <p className="text-xs text-muted-foreground">
-                    {failed
-                      ? "Geometry unavailable."
-                      : "No sections to display."}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Display settings
-                </p>
-                <Toggle
-                  label="Depth labels"
-                  checked={depthLabels}
-                  onChange={setDepthLabels}
-                />
-                {mode === "2d" && (
-                  <Toggle
-                    label="Centerline"
-                    checked={centerline}
-                    onChange={setCenterline}
-                  />
-                )}
-                <Toggle
-                  label={mode === "2d" ? "Depth grid" : "Ground grid"}
-                  checked={grid}
-                  onChange={setGrid}
-                />
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
-                  <span>View mode</span>
-                  <ModeSelector mode={mode} onChange={changeMode} />
-                </div>
-              </div>
-            </div>
           </section>
         </div>
       </div>
-      <div className={workspaceGrid}>
-        <section
-          ref={actualRef}
-          className="min-w-0 overflow-hidden rounded-xl border bg-card"
-        >
-          <CardHeading title="Actual geometry" action={add("actual")} />
-          {loading ? (
-            <TableLoading actual />
-          ) : failed ? (
-            errorPanel("actual geometry")
-          ) : (
-            <GeometryTable
-              {...tableProps}
-              kind="actual"
-              records={actual}
-              selectedId={selection?.kind === "actual" ? selection.id : null}
-              onSelect={(id) => select("actual", id)}
-            />
-          )}
-        </section>
-        <section
-          ref={plannedRef}
-          className="min-w-0 overflow-hidden rounded-xl border bg-card"
-        >
-          <CardHeading
-            title="Planned geometry"
-            description="Planned section preview"
-            action={add("planned")}
-          />
-          {loading ? (
-            <TableLoading />
-          ) : failed ? (
-            errorPanel("planned geometry")
-          ) : (
-            <GeometryTable
-              {...tableProps}
-              kind="planned"
-              records={planned}
-              selectedId={selection?.kind === "planned" ? selection.id : null}
-              onSelect={(id) => select("planned", id)}
-            />
-          )}
-        </section>
-      </div>
-      {reviewOpen && (
+      {reviewOpen && activeView === "overview" && (
         <section ref={reviewRef} className="min-w-0 rounded-xl border bg-card">
           <CardHeading
             title="Geometry review"
@@ -585,7 +591,10 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setReviewOpen(false)}
+                onClick={() => {
+                  setReviewOpen(false)
+                  openView("overview")
+                }}
               >
                 Close
               </Button>
