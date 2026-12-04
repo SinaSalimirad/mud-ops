@@ -6,15 +6,24 @@ import {
   FolderIcon,
   PlusIcon,
   SearchIcon,
+  SearchX,
   XIcon,
 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Rig } from "@/components/icons/rig"
+import {
+  DataTableEmptyState,
+  DataTableErrorState,
+  InlineQueryError,
+  RefreshingIndicator,
+} from "@/components/shared/query-feedback"
+import { SummaryCards } from "@/components/shared/summary-cards"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ProjectsPagination } from "@/features/projects/components/projects-pagination"
 import { useProjectOptions } from "@/features/projects/data"
+import { queryErrorDescription } from "@/lib/notifications"
 import { useWells, type Well } from "../data"
 import { DeleteWellDialog } from "./delete-well-dialog"
 import { DeleteWellsDialog } from "./delete-wells-dialog"
@@ -50,6 +59,8 @@ export function WellsDirectory() {
   const navigate = useNavigate()
   const wells = useWells()
   const projects = useProjectOptions()
+  const unavailable = wells.data === undefined
+  const failed = unavailable && (wells.isError || wells.errorUpdatedAt > 0)
   const [editor, setEditor] = useState<Well | "new" | null>(null)
   const [deletingWell, setDeletingWell] = useState<Well | null>(null)
   const update = (patch: Partial<DirectorySearch>) =>
@@ -153,23 +164,32 @@ export function WellsDirectory() {
           New well
         </Button>
       </div>
-      <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {metrics.map(([name, value]) => (
-          <div
-            key={name}
-            className="min-w-0 rounded-xl border border-border bg-card px-4 py-4"
-          >
-            <dt className="text-xs text-muted-foreground">{name}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums">
-              {wells.isPending ? (
-                <Skeleton className="h-7 w-10" />
-              ) : (
-                (value ?? "—")
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <div className="mt-6 space-y-3">
+        <SummaryCards
+          metrics={metrics}
+          label="Well summary"
+          loading={unavailable && !failed}
+        />
+        {(wells.isError || failed) && (
+          <InlineQueryError
+            title={
+              unavailable
+                ? "Unable to load well summary"
+                : "Unable to refresh well summary"
+            }
+            description={
+              unavailable
+                ? "Well metrics could not be loaded."
+                : "Previously loaded metrics are still displayed."
+            }
+            isRetrying={wells.isFetching}
+            onRetry={() => {
+              if (!wells.isFetching)
+                void wells.refetch({ cancelRefetch: false })
+            }}
+          />
+        )}
+      </div>
       <div
         aria-busy={wells.isFetching}
         className="mt-6 min-w-0 overflow-hidden rounded-xl border border-border bg-card"
@@ -187,6 +207,7 @@ export function WellsDirectory() {
               </p>
             </div>
           </div>
+          {wells.isFetching && !unavailable && <RefreshingIndicator />}
           <DeleteWellsDialog
             wells={selectedWells}
             onDeleted={(id) =>
@@ -197,7 +218,11 @@ export function WellsDirectory() {
             }
           />
         </header>
-        <div className="flex flex-wrap items-center gap-2 px-4 py-4 sm:px-5">
+        <fieldset
+          aria-label="Well directory filters"
+          disabled={unavailable}
+          className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-4 sm:px-5"
+        >
           <div className="relative w-full min-w-0 sm:w-72">
             <SearchIcon
               aria-hidden="true"
@@ -264,71 +289,124 @@ export function WellsDirectory() {
             className="ml-auto text-xs text-muted-foreground tabular-nums"
             aria-live="polite"
           >
-            {wells.isPending ? (
+            {unavailable && !failed ? (
               <Skeleton className="h-4 w-16" />
-            ) : wells.isError ? null : (
+            ) : unavailable ? null : (
               `${rows.length} ${rows.length === 1 ? "result" : "results"}`
             )}
           </div>
-        </div>
-        {(wells.isError || projects.isError) && (
-          <div
-            role="alert"
-            className="mx-4 mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-danger-bg p-3 text-sm text-danger-fg sm:mx-5"
-          >
-            <p>
-              {wells.error?.message ?? "Project names could not be loaded."}
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                void wells.refetch()
-                void projects.refetch()
-              }}
-            >
-              Retry
-            </Button>
-          </div>
+        </fieldset>
+        {projects.isError && (
+          <InlineQueryError
+            className="mx-4 mb-4 sm:mx-5"
+            title={
+              projects.data
+                ? "Unable to refresh project names"
+                : "Project names unavailable"
+            }
+            description={
+              projects.data
+                ? "Previously loaded project names are still displayed."
+                : "Well records remain available. Project names and filtering by project may be incomplete."
+            }
+            isRetrying={projects.isFetching}
+            onRetry={() => {
+              if (!projects.isFetching)
+                void projects.refetch({ cancelRefetch: false })
+            }}
+          />
         )}
-        {!wells.isError && (
-          <>
-            <WellsTable
-              key={`${page}-${search.pageSize}-${search.q}-${search.project}-${search.status}-${search.sort}`}
-              data={visibleRows}
-              selectedWells={selectedWells}
-              onSelectionChange={(next) =>
-                setSelection({ scope: selectionScope, wells: next })
-              }
-              loading={wells.isPending}
-              names={names}
-              onOpen={open}
-              onEdit={setEditor}
-              onDelete={setDeletingWell}
-              directory={search}
-              onEmptyAction={changed ? clear : () => setEditor("new")}
-              emptyActionLabel={changed ? "Clear filters" : "New well"}
-              empty={
-                filtered ? "No wells match your filters." : "No wells yet."
-              }
-            />
-            {!wells.isPending && (
-              <ProjectsPagination
-                className="mt-0 border-border px-4 py-4 sm:px-5 [&>div]:gap-4"
-                totalLabel={
-                  filtered
-                    ? `${rows.length} of ${wells.data?.length ?? 0} wells`
-                    : `Total ${rows.length} ${rows.length === 1 ? "well" : "wells"}`
-                }
-                itemLabel="wells"
-                total={rows.length}
-                page={page}
-                pageSize={search.pageSize}
-                onPageChange={(page) => update({ page })}
-                onPageSizeChange={(pageSize) => update({ pageSize })}
-              />
+        {wells.isError && !unavailable && (
+          <InlineQueryError
+            className="mx-4 mb-4 sm:mx-5"
+            title="Unable to refresh wells"
+            description="Previously loaded data is still displayed."
+            isRetrying={wells.isFetching}
+            onRetry={() => {
+              if (!wells.isFetching)
+                void wells.refetch({ cancelRefetch: false })
+            }}
+          />
+        )}
+        {failed ? (
+          <DataTableErrorState
+            title="Unable to load wells"
+            description={queryErrorDescription(
+              wells.error,
+              "We couldn't fetch the well directory. Check your connection and try again.",
             )}
-          </>
+            isRetrying={wells.isFetching}
+            onRetry={() => {
+              if (!wells.isFetching)
+                void wells.refetch({ cancelRefetch: false })
+            }}
+          />
+        ) : !unavailable && rows.length === 0 ? (
+          <DataTableEmptyState
+            title={
+              filtered && wells.data?.length
+                ? "No wells match your filters"
+                : "No wells yet"
+            }
+            description={
+              filtered && wells.data?.length
+                ? "Try adjusting your search or clearing the selected filters."
+                : "Create your first well to start managing your drilling operations."
+            }
+            icon={
+              filtered && wells.data?.length ? (
+                <SearchX className="size-6" />
+              ) : (
+                <Rig className="size-6" />
+              )
+            }
+            action={
+              <Button
+                variant="outline"
+                onClick={
+                  filtered && wells.data?.length
+                    ? clear
+                    : () => setEditor("new")
+                }
+              >
+                {filtered && wells.data?.length ? "Clear filters" : "New well"}
+              </Button>
+            }
+          />
+        ) : (
+          <WellsTable
+            key={`${page}-${search.pageSize}-${search.q}-${search.project}-${search.status}-${search.sort}`}
+            data={visibleRows}
+            selectedWells={selectedWells}
+            onSelectionChange={(next) =>
+              setSelection({ scope: selectionScope, wells: next })
+            }
+            loading={unavailable}
+            names={names}
+            onOpen={open}
+            onEdit={setEditor}
+            onDelete={setDeletingWell}
+            directory={search}
+            onEmptyAction={changed ? clear : () => setEditor("new")}
+            emptyActionLabel={changed ? "Clear filters" : "New well"}
+            empty={filtered ? "No wells match your filters." : "No wells yet."}
+          />
         )}
+        <ProjectsPagination
+          className="mt-0 border-border px-4 py-4 sm:px-5 [&>div]:gap-4"
+          totalLabel={
+            filtered
+              ? `${rows.length} of ${wells.data?.length} wells`
+              : `Total ${rows.length} ${rows.length === 1 ? "well" : "wells"}`
+          }
+          itemLabel="wells"
+          total={unavailable ? undefined : rows.length}
+          loading={unavailable && !failed}
+          page={unavailable ? search.page : page}
+          pageSize={search.pageSize}
+          onPageChange={(page) => update({ page })}
+          onPageSizeChange={(pageSize) => update({ pageSize })}
+        />
       </div>
       {deletingWell && (
         <DeleteWellDialog

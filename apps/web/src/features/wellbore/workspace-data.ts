@@ -27,11 +27,17 @@ type Save = { operation: "save"; id?: string } & SectionWrite
 type Delete = { operation: "delete"; kind: SectionKind; id: string }
 
 export class GeometryRequestError extends Error {
+  readonly status?: number
   readonly fieldErrors: Record<string, string[]>
 
-  constructor(message: string, fieldErrors: Record<string, string[]> = {}) {
+  constructor(
+    message: string,
+    fieldErrors: Record<string, string[]> = {},
+    status?: number,
+  ) {
     super(message)
     this.fieldErrors = fieldErrors
+    this.status = status
   }
 }
 
@@ -41,13 +47,14 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     response = await fetch(path, options)
   } catch (error) {
     if (options?.signal?.aborted) throw error
-    throw new GeometryRequestError("Could not reach the Wellbore API.")
+    throw new GeometryRequestError("Could not reach the Wellbore API.", {}, 0)
   }
   const result = await response.json().catch(() => null)
   if (!response.ok || result === null) {
     throw new GeometryRequestError(
       result?.message ?? "The Wellbore API is unavailable. Try again.",
       result?.fieldErrors,
+      response.status,
     )
   }
   return result

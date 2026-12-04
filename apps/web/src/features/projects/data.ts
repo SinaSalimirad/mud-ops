@@ -10,6 +10,7 @@ import { api } from "@/lib/api"
 
 export type { Project } from "@mud-ops/schemas"
 export class ProjectDataError extends Error {
+  status?: number
   code?: string
   fieldErrors: Record<string, string[]>
   constructor(message: string, fieldErrors: Record<string, string[]> = {}) {
@@ -41,7 +42,7 @@ function validateDates(value: ProjectCreate) {
 async function request<T>(
   operation: () => Promise<{
     data: T | null
-    error: { value: unknown } | null
+    error: { status: number; value: unknown } | null
   }>,
   signal?: AbortSignal,
 ): Promise<T> {
@@ -57,6 +58,7 @@ async function request<T>(
           ? value.message
           : "Unable to complete the project request."
       const failure = new ProjectDataError(message)
+      failure.status = error.status
       if (
         typeof value === "object" &&
         value !== null &&
@@ -71,7 +73,17 @@ async function request<T>(
     return data
   } catch (error) {
     if (signal?.aborted || error instanceof ProjectDataError) throw error
-    throw new ProjectDataError("Could not reach the Project API.")
+    const network =
+      error instanceof TypeError &&
+      /fetch|network|load failed/i.test(error.message)
+    const failure = new ProjectDataError(
+      network
+        ? "Could not reach the Project API."
+        : "Unable to complete the project request.",
+    )
+    if (network) failure.status = 0
+    failure.cause = error
+    throw failure
   }
 }
 
@@ -179,7 +191,9 @@ export function useUpdateProject() {
 }
 
 async function deleteRequest(
-  operation: () => Promise<{ error: { value: unknown } | null }>,
+  operation: () => Promise<{
+    error: { status: number; value: unknown } | null
+  }>,
 ) {
   // Successful deletion returns 204 with no JSON body.
   await request(async () => {

@@ -9,10 +9,16 @@ import {
 import { ArrowLeftIcon, ArrowRightIcon, PencilIcon } from "lucide-react"
 import { createContext, useContext, useState } from "react"
 import { Rig } from "@/components/icons/rig"
+import {
+  DataTableErrorState,
+  InlineQueryError,
+  RefreshingIndicator,
+} from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { useProjectOptions } from "@/features/projects/data"
+import { queryErrorDescription } from "@/lib/notifications"
 import { label, useWell, useWells, type Well, WellRequestError } from "../data"
 import { wellModules } from "../modules"
 import { Choice, WellFormDialog } from "./well-form-dialog"
@@ -34,10 +40,17 @@ export function WorkspaceSkeleton() {
       aria-label="Loading well workspace"
       className="space-y-5"
     >
-      <Skeleton className="h-20 w-full" />
-      <Skeleton className="h-16 w-full" />
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-64 w-full" />
+      <div className="rounded-xl border bg-card p-5" aria-hidden="true">
+        <Skeleton className="h-5 w-40" />
+        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          {["first", "second", "third", "fourth"].map((key) => (
+            <div key={key} className="space-y-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-5 w-32" />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }
@@ -67,25 +80,96 @@ export function WellWorkspace() {
       All wells
     </Link>
   )
-  if (query.isPending) return <WorkspaceSkeleton />
-  if (!query.data || query.isError) {
+  const navigation = (
+    <nav
+      aria-label="Well modules"
+      className="flex max-w-full gap-5 overflow-x-auto border-b"
+    >
+      {wellModules.map((module) => (
+        <Link
+          key={module.path}
+          to={module.path}
+          params={{ wellId }}
+          search={search}
+          activeOptions={{ exact: true }}
+          aria-current={module === currentModule ? "page" : undefined}
+          className={`flex shrink-0 items-center gap-2 border-b-2 py-3 text-sm focus-visible:outline-ring ${module === currentModule ? "border-foreground font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+        >
+          <module.icon className="size-4" />
+          {module.label}
+        </Link>
+      ))}
+    </nav>
+  )
+  if (!query.data) {
+    const failed = query.isError || query.errorUpdatedAt > 0
     const missing =
-      query.error instanceof WellRequestError &&
-      [404, 422].includes(query.error.status ?? 0)
+      query.error instanceof WellRequestError && query.error.status === 404
     return (
-      <main className="space-y-4">
+      <main className="min-w-0 space-y-5">
         {back}
-        <section className="rounded-xl border bg-card p-6" role="alert">
-          <h1 className="text-xl font-semibold">
-            {missing ? "Well not found" : "Unable to load well"}
-          </h1>
-          <p className="my-3 text-muted-foreground">{query.error?.message}</p>
-          {!missing && (
-            <Button variant="outline" onClick={() => void query.refetch()}>
-              Retry
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold">Well workspace</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Well identity and operating context.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <div className="w-64 max-w-full">
+              <Choice
+                name="Switch well"
+                value=""
+                options={[]}
+                disabled
+                onChange={() => {}}
+              />
+            </div>
+            <Button variant="outline" disabled>
+              <PencilIcon />
+              Edit well
             </Button>
-          )}
-        </section>
+          </div>
+        </header>
+        <dl
+          className="grid grid-cols-2 rounded-xl border bg-card sm:grid-cols-4"
+          aria-busy={!failed}
+        >
+          {["Project", "Rig", "Designation", "Well type"].map((name) => (
+            <div key={name} className="min-w-0 px-4 py-3">
+              <dt className="text-xs text-muted-foreground">{name}</dt>
+              <dd className="mt-1 text-sm font-medium">
+                {failed ? (
+                  "—"
+                ) : (
+                  <Skeleton aria-hidden="true" className="h-5 w-24" />
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {navigation}
+        {failed ? (
+          <DataTableErrorState
+            className="rounded-xl border bg-card"
+            title={missing ? "Well not found" : "Unable to load well"}
+            description={queryErrorDescription(
+              query.error,
+              "Well details could not be loaded. Please try again.",
+            )}
+            isRetrying={query.isFetching}
+            onRetry={
+              missing
+                ? undefined
+                : () => {
+                    if (!query.isFetching)
+                      void query.refetch({ cancelRefetch: false })
+                  }
+            }
+          />
+        ) : (
+          <WorkspaceSkeleton />
+        )}
       </main>
     )
   }
@@ -120,6 +204,7 @@ export function WellWorkspace() {
             </div>
           </div>
           <div className="flex min-w-0 flex-wrap gap-2">
+            {query.isFetching && <RefreshingIndicator />}
             <div className="w-64 max-w-full">
               <Choice
                 name="Switch well"
@@ -148,24 +233,46 @@ export function WellWorkspace() {
             </Button>
           </div>
         </header>
-        {(projects.isError || wells.isError) && (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center gap-2 text-sm text-danger-fg"
-          >
-            {projects.isError
-              ? "Project context unavailable."
-              : "Well switcher unavailable."}
-            <Button
-              variant="outline"
-              onClick={() => {
-                void projects.refetch()
-                void wells.refetch()
-              }}
-            >
-              Retry
-            </Button>
-          </div>
+        {query.isError && (
+          <InlineQueryError
+            title="Unable to refresh well"
+            description="Previously loaded well details are still displayed."
+            isRetrying={query.isFetching}
+            onRetry={() => {
+              if (!query.isFetching)
+                void query.refetch({ cancelRefetch: false })
+            }}
+          />
+        )}
+        {projects.isError && (
+          <InlineQueryError
+            title="Project context unavailable"
+            description={
+              projects.data
+                ? "Previously loaded project names are still displayed."
+                : "Project names could not be loaded."
+            }
+            isRetrying={projects.isFetching}
+            onRetry={() => {
+              if (!projects.isFetching)
+                void projects.refetch({ cancelRefetch: false })
+            }}
+          />
+        )}
+        {wells.isError && (
+          <InlineQueryError
+            title="Well switcher unavailable"
+            description={
+              wells.data
+                ? "Previously loaded well options are still displayed."
+                : "The well directory could not be loaded."
+            }
+            isRetrying={wells.isFetching}
+            onRetry={() => {
+              if (!wells.isFetching)
+                void wells.refetch({ cancelRefetch: false })
+            }}
+          />
         )}
         <dl className="grid grid-cols-2 rounded-xl border bg-card sm:grid-cols-4">
           {info.map(([name, value]) => (
@@ -175,25 +282,7 @@ export function WellWorkspace() {
             </div>
           ))}
         </dl>
-        <nav
-          aria-label="Well modules"
-          className="flex max-w-full gap-5 overflow-x-auto border-b"
-        >
-          {wellModules.map((module) => (
-            <Link
-              key={module.path}
-              to={module.path}
-              params={{ wellId }}
-              search={search}
-              activeOptions={{ exact: true }}
-              aria-current={module === currentModule ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-2 border-b-2 py-3 text-sm focus-visible:outline-ring ${module === currentModule ? "border-foreground font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-            >
-              <module.icon className="size-4" />
-              {module.label}
-            </Link>
-          ))}
-        </nav>
+        {navigation}
         <div key={well.id} className="min-w-0">
           <Outlet />
         </div>

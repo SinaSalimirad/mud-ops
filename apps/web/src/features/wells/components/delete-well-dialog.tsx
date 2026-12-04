@@ -1,5 +1,8 @@
 "use client"
 
+import { useRef } from "react"
+import { LoadingIndicator } from "@/components/shared/query-feedback"
+
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -24,11 +27,12 @@ export function DeleteWellDialog({
   onDeleted?: () => void
   onOpenChange: (open: boolean) => void
 }) {
+  const deleting = useRef(false)
   const deleteWell = useDeleteWell()
 
   function handleOpenChange(next: boolean) {
     // Keep the dialog open while the request runs, so it cannot be dismissed mid-delete.
-    if (!next && deleteWell.isPending) return
+    if (!next && (deleteWell.isPending || deleting.current)) return
     if (!next) deleteWell.reset()
     onOpenChange(next)
   }
@@ -48,7 +52,10 @@ export function DeleteWellDialog({
         </DialogHeader>
         {deleteWell.error && (
           <p role="alert" className="px-4 text-destructive text-sm">
-            {deleteWell.error.message}
+            {notificationError(
+              deleteWell.error,
+              "Unable to delete well. Please try again.",
+            )}
           </p>
         )}
         <DialogFooter className="flex-row justify-end">
@@ -69,9 +76,13 @@ export function DeleteWellDialog({
             className="h-10"
             disabled={deleteWell.isPending}
             onClick={() => {
-              if (deleteWell.isPending) return
+              if (deleteWell.isPending || deleting.current) return
+              deleting.current = true
               const notificationId = toast.loading("Deleting well…")
               deleteWell.mutate(well.id, {
+                onSettled: () => {
+                  deleting.current = false
+                },
                 onError: (error) =>
                   toast.error("Unable to delete well", {
                     id: notificationId,
@@ -91,7 +102,8 @@ export function DeleteWellDialog({
               })
             }}
           >
-            {deleteWell.isPending ? "Deleting…" : "Delete well"}
+            {deleteWell.isPending && <LoadingIndicator />}
+            {deleteWell.isPending ? "Deleting well..." : "Delete well"}
           </Button>
         </DialogFooter>
       </DialogContent>

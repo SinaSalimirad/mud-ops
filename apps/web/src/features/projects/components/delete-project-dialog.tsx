@@ -112,7 +112,7 @@ export function DeleteProjectDialog({
         resetDeletion()
         setConfirmation("")
         setForceDelete(true)
-        void preview.refetch()
+        void preview.refetch({ cancelRefetch: false })
       } else {
         toast.error("Unable to delete project", {
           id: notificationId,
@@ -196,7 +196,7 @@ export function DeleteProjectDialog({
               <Button
                 variant="outline"
                 disabled={preview.isFetching}
-                onClick={() => void preview.refetch()}
+                onClick={() => void preview.refetch({ cancelRefetch: false })}
               >
                 {preview.isFetching ? "Loading…" : "Retry"}
               </Button>

@@ -1,4 +1,5 @@
 import {
+  organizationCreateSchema,
   projectCreateSchema,
   wellboreGeometryCreateSchema,
   wellboreGeometryPlannedCreateSchema,
@@ -6,7 +7,9 @@ import {
 } from "@mud-ops/schemas"
 import { env } from "../configs/env.config"
 import { closeDb, db } from "./index"
+import { organizations } from "./schemas/organization.schema"
 import { projects } from "./schemas/project.schema"
+import { projectOrganizations } from "./schemas/project-organization.schema"
 import { wells } from "./schemas/well.schema"
 import {
   wellboreGeometries,
@@ -17,48 +20,136 @@ import {
 const projectIds = [
   "a10dd001-0000-4000-8000-000000000001",
   "a10dd001-0000-4000-8000-000000000002",
+  "a10dd001-0000-4000-8000-000000000003",
+  "a10dd001-0000-4000-8000-000000000004",
+  "a10dd001-0000-4000-8000-000000000005",
 ] as const
 const wellIds = [
   "a10dd002-0000-4000-8000-000000000001",
   "a10dd002-0000-4000-8000-000000000002",
   "a10dd002-0000-4000-8000-000000000003",
+  "a10dd002-0000-4000-8000-000000000004",
+  "a10dd002-0000-4000-8000-000000000005",
+] as const
+
+const organizationIds = [
+  "a10dd005-0000-4000-8000-000000000001",
+  "a10dd005-0000-4000-8000-000000000002",
+  "a10dd005-0000-4000-8000-000000000003",
+  "a10dd005-0000-4000-8000-000000000004",
 ] as const
 
 export async function seed() {
   if (env.NODE_ENV === "production")
     throw new Error("Demo seeding is disabled in production.")
   return db.transaction(async (tx) => {
+    const organizationRows = await tx
+      .insert(organizations)
+      .values(
+        [
+          "Demo · Horizon Energy",
+          "Demo · Plateau Exploration",
+          "Demo · Meridian Drilling",
+          "Demo · Clearwell Fluids",
+        ].map((name, index) => ({
+          ...organizationCreateSchema.parse({ name }),
+          id: organizationIds[index],
+        })),
+      )
+      .onConflictDoNothing({ target: organizations.id })
+      .returning({ id: organizations.id })
+
+    const projectInputs = [
+      {
+        name: "Demo · Pars Gas Development",
+        field: "South Pars",
+        status: "active",
+        currency: "USD",
+        startDate: "2026-01-01",
+        operators: [organizationIds[0]],
+        contractors: [organizationIds[2], organizationIds[3]],
+      },
+      {
+        name: "Demo · Zagros Exploration",
+        field: "Zagros",
+        status: "planned",
+        currency: "USD",
+        operators: [organizationIds[1]],
+        contractors: [organizationIds[2]],
+      },
+      {
+        name: "Demo · Coastal Appraisal",
+        field: "Coastal Block",
+        status: "on hold",
+        currency: "USD",
+        operators: [organizationIds[0], organizationIds[1]],
+        contractors: [organizationIds[3]],
+      },
+      {
+        name: "Demo · Highland Development",
+        field: "Highland Block",
+        status: "suspended",
+        currency: "USD",
+        operators: [organizationIds[1]],
+        contractors: [organizationIds[2], organizationIds[3]],
+      },
+      {
+        // Deliberately has no wells: exercises zero dependency counts.
+        name: "Demo · Completed Survey",
+        field: "Survey Block",
+        status: "completed",
+        currency: "USD",
+        startDate: "2025-01-01",
+        endDate: "2025-12-31",
+        operators: [organizationIds[0]],
+        contractors: [],
+      },
+    ].map((input, index) => ({
+      id: projectIds[index],
+      ...projectCreateSchema.parse(input),
+    }))
     const projectRows = await tx
       .insert(projects)
-      .values([
-        {
-          ...projectCreateSchema
-            .omit({ operators: true, contractors: true })
-            .parse({
-              name: "Demo · Pars Gas Development",
-              field: "South Pars",
-              status: "active",
-              currency: "USD",
-              startDate: "2026-01-01",
-            }),
-          id: projectIds[0],
-          status: "active",
-        },
-        {
-          ...projectCreateSchema
-            .omit({ operators: true, contractors: true })
-            .parse({
-              name: "Demo · Zagros Exploration",
-              field: "Zagros",
-              status: "planned",
-              currency: "USD",
-            }),
-          id: projectIds[1],
-          status: "planned",
-        },
-      ])
+      .values(
+        projectInputs.map(
+          ({
+            operators: _operators,
+            contractors: _contractors,
+            ...project
+          }) => ({
+            ...project,
+            status: project.status ?? "planned",
+          }),
+        ),
+      )
       .onConflictDoNothing({ target: projects.id })
       .returning({ id: projects.id })
+
+    // Seed relationships only for newly inserted projects. Re-running must not
+    // restore assignments the user removed or replace their chosen parties.
+    const insertedProjectIds = new Set(projectRows.map((project) => project.id))
+    const assignments = projectInputs
+      .filter((project) => project.id && insertedProjectIds.has(project.id))
+      .flatMap((project) => [
+        ...(project.operators ?? []).map((organizationId) => ({
+          projectId: project.id,
+          organizationId,
+          role: "operator" as const,
+        })),
+        ...(project.contractors ?? []).map((organizationId) => ({
+          projectId: project.id,
+          organizationId,
+          role: "contractor" as const,
+        })),
+      ])
+    const assignmentRows = assignments.length
+      ? await tx
+          .insert(projectOrganizations)
+          .values(assignments)
+          .onConflictDoNothing()
+          .returning({ projectId: projectOrganizations.projectId })
+      : []
+
     const wellRows = await tx
       .insert(wells)
       .values([
@@ -100,6 +191,29 @@ export async function seed() {
             status: "completed",
           }),
           id: wellIds[2],
+        },
+        {
+          ...wellCreateSchema.parse({
+            project_id: projectIds[2],
+            name: "Demo · Coastal 01",
+            well_type: "directional",
+            rig_type: "offshore",
+            water_depth: 60,
+            status: "on hold",
+          }),
+          id: wellIds[3],
+        },
+        {
+          ...wellCreateSchema.parse({
+            project_id: projectIds[3],
+            name: "Demo · Highland 01",
+            designation: "development",
+            well_type: "vertical",
+            rig_type: "onshore",
+            water_depth: null,
+            status: "suspended",
+          }),
+          id: wellIds[4],
         },
       ])
       .onConflictDoNothing({ target: wells.id })
@@ -196,6 +310,8 @@ export async function seed() {
       plannedCount += planned.length
     }
     return {
+      organizations: organizationRows.length,
+      organizationAssignments: assignmentRows.length,
       projects: projectRows.length,
       wells: wellRows.length,
       actual: actualCount,

@@ -1,6 +1,11 @@
 import type { OrganizationSummary } from "@mud-ops/schemas"
 import { Building2Icon, CheckIcon, PlusIcon, XIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
+import {
+  InlineQueryError,
+  LoadingIndicator,
+  RefreshingIndicator,
+} from "@/components/shared/query-feedback"
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,12 +23,14 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { Skeleton } from "@/components/ui/skeleton"
 import { notificationError, toast } from "@/components/ui/toast"
 import { OrganizationAvatar } from "@/features/organizations/components/organization-avatar"
 import {
   useCreateOrganization,
   useOrganizations,
 } from "@/features/organizations/data"
+import { queryErrorDescription } from "@/lib/notifications"
 
 export function CompanyPicker({
   name,
@@ -47,6 +54,7 @@ export function CompanyPicker({
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
   const organizations = useOrganizations(open || value.length > 0)
+  const creating = useRef(false)
   const create = useCreateOrganization()
   const [creationError, setCreationError] = useState<string>()
   const [created, setCreated] = useState<OrganizationSummary[]>([])
@@ -180,25 +188,53 @@ export function CompanyPicker({
             setCreationError(undefined)
           }}
         />
-        {organizations.isFetching && (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading organizations…
-          </p>
-        )}
-        {organizations.isError && (
-          <div role="alert" className="text-sm text-danger-fg">
-            <p>{organizations.error.message}</p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => organizations.refetch()}
-            >
-              Try again
-            </Button>
+        {organizations.isPending && organizations.errorUpdatedAt === 0 && (
+          <div
+            role="status"
+            aria-label="Loading organizations"
+            className="space-y-3 py-3"
+          >
+            {["first", "second", "third"].map((key) => (
+              <div
+                key={key}
+                aria-hidden="true"
+                className="flex items-center gap-3"
+              >
+                <Skeleton className="size-8 rounded-full" />
+                <Skeleton className="h-4 w-36" />
+              </div>
+            ))}
           </div>
+        )}
+        {organizations.data && organizations.isFetching && (
+          <RefreshingIndicator />
+        )}
+        {(organizations.isError ||
+          (!organizations.data && organizations.errorUpdatedAt > 0)) && (
+          <InlineQueryError
+            title={
+              organizations.data
+                ? "Unable to refresh organizations"
+                : "Unable to load organizations"
+            }
+            description={
+              organizations.data
+                ? "Previously loaded organizations are still displayed."
+                : queryErrorDescription(
+                    organizations.error,
+                    "Organization options could not be loaded.",
+                  )
+            }
+            isRetrying={organizations.isFetching}
+            onRetry={() => {
+              if (!organizations.isFetching)
+                void organizations.refetch({ cancelRefetch: false })
+            }}
+          />
         )}
         <fieldset
           aria-label={`Available ${name}`}
+          aria-busy={organizations.isFetching}
           className="max-h-60 overflow-y-auto"
         >
           {options.map((organization) => {
@@ -222,7 +258,7 @@ export function CompanyPicker({
               </Button>
             )
           })}
-          {options.length === 0 && organizations.isSuccess && (
+          {options.length === 0 && organizations.data !== undefined && (
             <p
               role="status"
               className="p-4 text-center text-sm text-muted-foreground"
@@ -240,7 +276,8 @@ export function CompanyPicker({
               variant="outline"
               disabled={busy}
               onClick={async () => {
-                if (busy) return
+                if (busy || creating.current) return
+                creating.current = true
                 setCreationError(undefined)
                 const notificationId = toast.loading("Creating organization…")
                 try {
@@ -261,14 +298,14 @@ export function CompanyPicker({
                     ),
                   })
                   setCreationError(
-                    error instanceof Error
-                      ? error.message
-                      : "Unable to create organization.",
+                    notificationError(error, "Unable to create organization."),
                   )
+                } finally {
+                  creating.current = false
                 }
               }}
             >
-              <PlusIcon />
+              {create.isPending ? <LoadingIndicator /> : <PlusIcon />}
               {create.isPending ? "Creating…" : `Create “${normalizedQuery}”`}
             </Button>
           )}

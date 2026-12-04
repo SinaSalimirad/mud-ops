@@ -1,7 +1,8 @@
 import { LIFECYCLE_STATUSES, PROJECT_CURRENCIES } from "@mud-ops/constants"
 import type { ProjectCreate } from "@mud-ops/schemas"
 import { useIsMutating } from "@tanstack/react-query"
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
+import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
 import { DialogClose, DialogFooter } from "@/components/ui/dialog"
@@ -51,6 +52,7 @@ export function ProjectForm({
   })
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const [message, setMessage] = useState<string>()
+  const submitting = useRef(false)
   const create = useCreateProject()
   const update = useUpdateProject()
   const creatingOrganization =
@@ -99,7 +101,8 @@ export function ProjectForm({
       className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
       onSubmit={async (event) => {
         event.preventDefault()
-        if (pending) return
+        if (pending || submitting.current) return
+        submitting.current = true
         onPendingChange(true)
         setErrors({})
         setMessage(undefined)
@@ -150,11 +153,10 @@ export function ProjectForm({
                 "Please try saving the project again.",
               ),
             })
-          setMessage(
-            error instanceof Error ? error.message : "Unable to save project.",
-          )
+          setMessage(notificationError(error, "Unable to save project."))
           if (error instanceof ProjectDataError) setErrors(error.fieldErrors)
         } finally {
+          submitting.current = false
           onPendingChange(false)
         }
       }}
@@ -300,7 +302,14 @@ export function ProjectForm({
           Cancel
         </DialogClose>
         <Button type="submit" className="h-10" disabled={pending}>
-          {pending ? "Saving…" : project ? "Save changes" : "Create project"}
+          {pending && <LoadingIndicator />}
+          {pending
+            ? project
+              ? "Saving changes..."
+              : "Creating project..."
+            : project
+              ? "Save changes"
+              : "Create project"}
         </Button>
       </DialogFooter>
     </form>

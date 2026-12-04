@@ -1,5 +1,6 @@
 import { Trash2Icon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -24,6 +25,7 @@ export function DeleteProjectsDialog({
   const [confirmDependencies, setConfirmDependencies] = useState(false)
   const [singleItem, setSingleItem] = useState<Project | null>(null)
   const [selection, setSelection] = useState<Project[] | null>(null)
+  const submitting = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
   const deletion = useDeleteProject()
@@ -102,7 +104,8 @@ export function DeleteProjectsDialog({
               className="h-10"
               disabled={pending || !selection?.length}
               onClick={async () => {
-                if (pending || !selection?.length) return
+                if (pending || submitting.current || !selection?.length) return
+                submitting.current = true
                 setPending(true)
                 setError(undefined)
                 const remaining = [...selection]
@@ -145,14 +148,16 @@ export function DeleteProjectsDialog({
                   })
                   setSelection(remaining)
                   setError(
-                    `${deleted ? `${deleted} project(s) deleted. ` : ""}${cause instanceof Error ? cause.message : "Unable to delete projects."}`,
+                    `${deleted ? `${deleted} project(s) deleted. ` : ""}${notificationError(cause, "Unable to delete projects.")}`,
                   )
                 } finally {
+                  submitting.current = false
                   setPending(false)
                 }
               }}
             >
-              {pending ? "Deleting…" : "Delete projects"}
+              {pending && <LoadingIndicator />}
+              {pending ? "Deleting projects..." : "Delete projects"}
             </Button>
           </DialogFooter>
         </DialogContent>

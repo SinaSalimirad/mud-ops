@@ -1,10 +1,13 @@
 import {
   CopyIcon,
+  Layers,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  SearchX,
   Trash2Icon,
 } from "lucide-react"
+import { DataTableEmptyState } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -32,7 +35,7 @@ export function sectionName(section: GeometrySection) {
     : `Planned section · ${measurementText(section.section_td_m, "m")}`
 }
 
-const actualHeadings = [
+export const actualHeadings = [
   "Visibility",
   "Section Type",
   "Top MD (m)",
@@ -55,6 +58,7 @@ export function GeometryTable({
   selectedId,
   hiddenIds,
   readOnly,
+  onClearFilters,
   onSelect,
   onVisibility,
   onEdit,
@@ -66,6 +70,7 @@ export function GeometryTable({
   selectedId: string | null
   hiddenIds: ReadonlySet<string>
   readOnly: boolean
+  onClearFilters?: () => void
   onSelect: (id: string) => void
   onVisibility: (id: string, visible: boolean) => void
   onEdit: (editor: SectionEditor) => void
@@ -75,28 +80,47 @@ export function GeometryTable({
   const headings = actual ? actualHeadings : plannedHeadings
   const addLabel = actual ? "Add Section" : "Add Planned Section"
 
-  if (!records.length) {
+  if (!records.length)
     return (
-      <div className="grid justify-items-center gap-3 px-4 py-10 text-center text-muted-foreground">
-        <p>
-          {filtered
-            ? "No sections match these filters."
+      <DataTableEmptyState
+        title={
+          filtered
+            ? "No sections match your filters"
             : actual
-              ? "No actual geometry sections yet."
-              : "No planned geometry sections yet."}
-        </p>
-        {!filtered && !readOnly && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onEdit({ kind, mode: "add" })}
-          >
-            <PlusIcon aria-hidden="true" /> {addLabel}
-          </Button>
-        )}
-      </div>
+              ? "No actual geometry sections yet"
+              : "No planned geometry sections yet"
+        }
+        description={
+          filtered
+            ? "Try adjusting your search or clearing the selected filters."
+            : "Add a section to start managing this well's geometry."
+        }
+        icon={
+          filtered ? (
+            <SearchX className="size-6" />
+          ) : (
+            <Layers className="size-6" />
+          )
+        }
+        action={
+          filtered
+            ? onClearFilters && (
+                <Button variant="outline" onClick={onClearFilters}>
+                  Clear filters
+                </Button>
+              )
+            : !readOnly && (
+                <Button
+                  variant="outline"
+                  onClick={() => onEdit({ kind, mode: "add" })}
+                >
+                  <PlusIcon />
+                  {addLabel}
+                </Button>
+              )
+        }
+      />
     )
-  }
 
   return (
     <Table

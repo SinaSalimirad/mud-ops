@@ -8,6 +8,7 @@ import {
   ChevronsRightIcon,
 } from "lucide-react"
 import type { ReactNode } from "react"
+import { useId } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -16,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 30, 40, 50] as const
 
@@ -37,10 +39,12 @@ export function ProjectsPagination({
   itemLabel = "project(s)",
   totalLabel,
   className,
+  loading = false,
 }: {
+  loading?: boolean
   page: number
   pageSize: number
-  total: number
+  total?: number
   onPageChange: (page: number) => void
   onPageSizeChange: (pageSize: number) => void
   /** Shown after the total, e.g. "12 well(s)". */
@@ -48,7 +52,9 @@ export function ProjectsPagination({
   className?: string
   itemLabel?: string
 }) {
-  const lastPage = Math.max(1, Math.ceil(total / pageSize))
+  const id = useId()
+  const unavailable = total === undefined
+  const lastPage = Math.max(1, Math.ceil((total ?? 0) / pageSize))
   const onFirstPage = page <= 1
   const onLastPage = page >= lastPage
 
@@ -59,23 +65,32 @@ export function ProjectsPagination({
         className,
       )}
     >
-      <p className="text-sm text-muted-foreground">
-        {totalLabel ?? `${total} ${itemLabel}`}
-      </p>
+      <div className="text-sm text-muted-foreground">
+        {unavailable ? (
+          loading ? (
+            <Skeleton aria-hidden="true" className="h-4 w-28" />
+          ) : (
+            "Records unavailable"
+          )
+        ) : (
+          (totalLabel ?? `${total} ${itemLabel}`)
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center gap-6 lg:gap-8">
         <div className="flex items-center gap-2">
-          <span id="rows-per-page" className="text-sm font-medium">
+          <span id={id} className="text-sm font-medium">
             Rows per page
           </span>
           <Select
+            disabled={unavailable}
             items={pageSizeItems}
             value={String(pageSize)}
             onValueChange={(value) => {
               if (value) onPageSizeChange(Number(value))
             }}
           >
-            <SelectTrigger aria-labelledby="rows-per-page" className="w-20">
+            <SelectTrigger aria-labelledby={id} className="w-20">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="min-w-20">
@@ -88,9 +103,17 @@ export function ProjectsPagination({
           </Select>
         </div>
 
-        <span className="text-sm font-medium tabular-nums">
-          Page {page} of {lastPage}
-        </span>
+        <div className="text-sm font-medium tabular-nums">
+          {unavailable ? (
+            loading ? (
+              <Skeleton aria-hidden="true" className="h-4 w-24" />
+            ) : (
+              "Page unavailable"
+            )
+          ) : (
+            `Page ${page} of ${lastPage}`
+          )}
+        </div>
 
         <div className="flex items-center gap-2">
           <Button
@@ -98,7 +121,7 @@ export function ProjectsPagination({
             size="icon"
             aria-label="Go to first page"
             title="Go to first page"
-            disabled={onFirstPage}
+            disabled={unavailable || onFirstPage}
             onClick={() => onPageChange(1)}
           >
             <ChevronsLeftIcon />
@@ -108,7 +131,7 @@ export function ProjectsPagination({
             size="icon"
             aria-label="Go to previous page"
             title="Go to previous page"
-            disabled={onFirstPage}
+            disabled={unavailable || onFirstPage}
             onClick={() => onPageChange(page - 1)}
           >
             <ChevronLeftIcon />
@@ -118,7 +141,7 @@ export function ProjectsPagination({
             size="icon"
             aria-label="Go to next page"
             title="Go to next page"
-            disabled={onLastPage}
+            disabled={unavailable || onLastPage}
             onClick={() => onPageChange(page + 1)}
           >
             <ChevronRightIcon />
@@ -128,7 +151,7 @@ export function ProjectsPagination({
             size="icon"
             aria-label="Go to last page"
             title="Go to last page"
-            disabled={onLastPage}
+            disabled={unavailable || onLastPage}
             onClick={() => onPageChange(lastPage)}
           >
             <ChevronsRightIcon />

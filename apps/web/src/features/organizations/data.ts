@@ -6,6 +6,14 @@ type Organization = NonNullable<
   Awaited<ReturnType<typeof api.api.organizations.get>>["data"]
 >["data"][number]
 
+class OrganizationRequestError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
 function message(value: unknown) {
   return typeof value === "object" &&
     value !== null &&
@@ -25,14 +33,22 @@ export function useOrganizations(enabled: boolean) {
         query: { page: 1, pageSize: 100 },
         fetch: { signal },
       })
-      if (first.error) throw new Error(message(first.error.value))
+      if (first.error)
+        throw new OrganizationRequestError(
+          message(first.error.value),
+          first.error.status,
+        )
       const organizations = [...first.data.data]
       for (let page = 2; organizations.length < first.data.meta.total; page++) {
         const result = await api.api.organizations.get({
           query: { page, pageSize: 100 },
           fetch: { signal },
         })
-        if (result.error) throw new Error(message(result.error.value))
+        if (result.error)
+          throw new OrganizationRequestError(
+            message(result.error.value),
+            result.error.status,
+          )
         if (!result.data.data.length) break
         organizations.push(...result.data.data)
       }
@@ -48,7 +64,11 @@ export function useCreateOrganization() {
     mutationFn: async (name: string) => {
       const body = organizationCreateSchema.parse({ name })
       const result = await api.api.organizations.post(body)
-      if (result.error) throw new Error(message(result.error.value))
+      if (result.error)
+        throw new OrganizationRequestError(
+          message(result.error.value),
+          result.error.status,
+        )
       return result.data.data
     },
     onSuccess: (organization) => {

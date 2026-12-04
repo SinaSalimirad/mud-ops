@@ -13,6 +13,7 @@ import {
   Trash2Icon,
 } from "lucide-react"
 import { Rig } from "@/components/icons/rig"
+import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -24,7 +25,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -329,38 +329,25 @@ export function WellsTable({
         </TableHeader>
         <TableBody>
           {loading ? (
-            Array.from({ length: 10 }, (_, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
-              <TableRow key={index}>
-                {table.getAllLeafColumns().map((column) => (
-                  <TableCell
-                    key={column.id}
-                    className={cn("h-16 px-3 py-2", alignClass(column.id))}
-                  >
-                    {column.id === "name" ? (
-                      <div className="flex items-center gap-3">
-                        <Skeleton className="size-9 shrink-0 rounded-lg" />
-                        <div className="flex-1 space-y-2">
-                          <Skeleton className="h-4 w-32" />
-                          <Skeleton className="h-3 w-24" />
-                        </div>
-                      </div>
-                    ) : (
-                      <Skeleton
-                        className={
-                          column.id === "actions"
-                            ? "ml-auto size-7"
-                            : cn(
-                                "h-4 w-3/4",
-                                CENTERED_COLUMN_IDS.has(column.id) && "mx-auto",
-                              )
-                        }
-                      />
-                    )}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
+            <DataTableSkeleton
+              columns={table.getAllLeafColumns().map((column) => ({
+                id: column.id,
+                kind:
+                  column.id === "name"
+                    ? "identity"
+                    : column.id === "select"
+                      ? "checkbox"
+                      : column.id === "status"
+                        ? "badge"
+                        : ["actions", "navigation"].includes(column.id)
+                          ? "action"
+                          : "text",
+                className: alignClass(column.id),
+                widthClassName: CENTERED_COLUMN_IDS.has(column.id)
+                  ? "mx-auto"
+                  : undefined,
+              }))}
+            />
           ) : table.getRowModel().rows.length ? (
             table.getRowModel().rows.map((row) => (
               <TableRow

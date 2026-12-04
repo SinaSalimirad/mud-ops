@@ -9,6 +9,13 @@ import {
   useMemo,
   useState,
 } from "react"
+import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
+import {
+  DataTableEmptyState,
+  DataTableErrorState,
+  InlineQueryError,
+  RefreshingIndicator,
+} from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -19,9 +26,17 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notificationError, toast } from "@/components/ui/toast"
 import { useActiveWell } from "@/features/wells/components/well-workspace"
+import { queryErrorDescription } from "@/lib/notifications"
 import { demoWellbore } from "../data"
 import { measurementText } from "../measurements"
 import {
@@ -35,7 +50,7 @@ import {
   type WorkspaceData,
 } from "../workspace-data"
 import { DeleteSectionDialog } from "./delete-section-dialog"
-import { GeometryTable, sectionName } from "./geometry-table"
+import { actualHeadings, GeometryTable, sectionName } from "./geometry-table"
 import { findGeometryIssues, GeometryValidation } from "./geometry-validation"
 import { SectionInspector } from "./section-inspector"
 import { type SectionEditor, SectionSheet } from "./section-sheet"
@@ -48,20 +63,32 @@ const tabClassName =
 export function ScopedWellboreWorkspace() {
   const { well } = useActiveWell()
   const workspace = useWellboreData(well.id)
-  if (workspace.isPending) return <WorkspaceSkeleton />
-  if (!workspace.data || workspace.data.well.id !== well.id)
+  if (!workspace.data || workspace.data.well.id !== well.id) {
+    const failed = workspace.isError || workspace.errorUpdatedAt > 0
     return (
-      <section className="rounded-xl border bg-card p-5" role="alert">
-        <h2 className="font-semibold">Wellbore data unavailable</h2>
-        <p className="my-3 text-sm text-muted-foreground">
-          {workspace.error?.message ??
-            "Geometry could not be loaded for this well."}
-        </p>
-        <Button variant="outline" onClick={() => void workspace.refetch()}>
-          Retry
-        </Button>
-      </section>
+      <div className="min-w-0">
+        <WorkspaceHeader />
+        <Summary loading={!failed} />
+        {failed ? (
+          <DataTableErrorState
+            className="mt-4 rounded-xl border bg-card"
+            title="Unable to load wellbore geometry"
+            description={queryErrorDescription(
+              workspace.error,
+              "Actual and planned geometry could not be loaded for this well.",
+            )}
+            isRetrying={workspace.isFetching}
+            onRetry={() => {
+              if (!workspace.isFetching)
+                void workspace.refetch({ cancelRefetch: false })
+            }}
+          />
+        ) : (
+          <WorkspaceSkeleton />
+        )}
+      </div>
     )
+  }
   return (
     <Workspace
       key={well.id}
@@ -69,9 +96,15 @@ export function ScopedWellboreWorkspace() {
       readOnly={false}
       wellControl={null}
       refreshError={
-        workspace.isRefetchError ? workspace.error.message : undefined
+        workspace.isRefetchError
+          ? "Unable to refresh wellbore geometry"
+          : undefined
       }
-      onRetry={() => void workspace.refetch()}
+      refreshing={workspace.isFetching}
+      onRetry={() => {
+        if (!workspace.isFetching)
+          void workspace.refetch({ cancelRefetch: false })
+      }}
     />
   )
 }
@@ -120,53 +153,65 @@ export function WellboreWorkspace() {
         readOnly={preview}
         wellControl={wellControl}
         refreshError={
-          !preview && workspace.isError ? workspace.error.message : undefined
+          !preview && workspace.isError
+            ? "Unable to refresh wellbore geometry"
+            : undefined
         }
-        onRetry={() => void workspace.refetch()}
+        refreshing={!preview && workspace.isFetching}
+        onRetry={() => {
+          if (!workspace.isFetching)
+            void workspace.refetch({ cancelRefetch: false })
+        }}
       />
     )
   }
-  const pending = wells.isPending || (Boolean(well) && workspace.isPending)
   const problem = wells.error || workspace.error
-
+  const failed =
+    problem !== null ||
+    (well ? workspace.errorUpdatedAt > 0 : wells.errorUpdatedAt > 0)
+  const retrying = well ? workspace.isFetching : wells.isFetching
   return (
     <div className="min-w-0">
       <WorkspaceHeader controls={wellControl} />
-      {pending ? (
+      <Summary
+        loading={
+          !failed && (wells.isPending || Boolean(well && workspace.isPending))
+        }
+      />
+      {failed ? (
+        <DataTableErrorState
+          title="Unable to load wellbore geometry"
+          description={queryErrorDescription(
+            problem,
+            "Geometry could not be loaded. Please try again.",
+          )}
+          isRetrying={retrying}
+          onRetry={() => {
+            if (retrying) return
+            if (well) void workspace.refetch({ cancelRefetch: false })
+            else void wells.refetch({ cancelRefetch: false })
+          }}
+        />
+      ) : wells.isPending || (well && workspace.isPending) ? (
         <WorkspaceSkeleton />
       ) : (
-        <section className="mt-5 grid justify-items-start gap-3 rounded-xl border border-border bg-card p-5">
-          <div role={problem ? "alert" : undefined}>
-            <h2 className="font-semibold">
-              {problem
-                ? "Wellbore data could not be loaded"
-                : "No wells available"}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {problem?.message ??
-                "The database needs a well before sections can be managed."}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                if (well) void workspace.refetch()
-                else void wells.refetch()
-              }}
-            >
-              Retry
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setPreview(true)}
-            >
+        <DataTableEmptyState
+          title="No wells available"
+          description="Create a well before managing its geometry."
+          icon={<PlusIcon className="size-6" />}
+          action={
+            <Button variant="outline" onClick={() => setPreview(true)}>
               View sample geometry
             </Button>
-          </div>
-        </section>
+          }
+        />
+      )}
+      {failed && (
+        <div className="flex justify-center pb-5">
+          <Button variant="outline" onClick={() => setPreview(true)}>
+            View sample geometry
+          </Button>
+        </div>
       )}
     </div>
   )
@@ -177,12 +222,14 @@ function Workspace({
   readOnly,
   wellControl,
   refreshError,
+  refreshing = false,
   onRetry,
 }: {
   data: WorkspaceData
   readOnly: boolean
   wellControl: ReactNode
   refreshError?: string
+  refreshing?: boolean
   onRetry: () => void
 }) {
   const { actual, planned } = data
@@ -383,6 +430,7 @@ function Workspace({
       <WorkspaceHeader
         controls={
           <>
+            {refreshing && <RefreshingIndicator />}
             {wellControl}
             {!readOnly && tab !== "validation" && (
               <AddButton
@@ -395,14 +443,13 @@ function Workspace({
       />
       <Summary actual={actual} planned={planned} />
       {refreshError && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-danger-fg">
-          <p role="alert">
-            {refreshError} The last loaded records are still displayed.
-          </p>
-          <Button type="button" variant="outline" onClick={onRetry}>
-            Retry
-          </Button>
-        </div>
+        <InlineQueryError
+          className="mb-4"
+          title={refreshError}
+          description="Previously loaded geometry is still displayed."
+          isRetrying={refreshing}
+          onRetry={onRetry}
+        />
       )}
       <div className="grid min-w-0 items-start gap-4 @min-[960px]:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
         <div className="min-w-0 space-y-4">
@@ -489,6 +536,10 @@ function Workspace({
                   {...tableProps}
                   kind="actual"
                   records={visibleRows}
+                  onClearFilters={() => {
+                    setSearch("")
+                    setSectionType("all")
+                  }}
                   filtered={filtered}
                   selectedId={selected.actual}
                   onSelect={(id) => select("actual", id)}
@@ -588,30 +639,46 @@ function WorkspaceHeader({ controls }: { controls?: ReactNode }) {
 function Summary({
   actual,
   planned,
-}: Pick<WorkspaceData, "actual" | "planned">) {
-  const actualTd = actual.reduce(
+  loading = false,
+}: Partial<Pick<WorkspaceData, "actual" | "planned">> & { loading?: boolean }) {
+  const actualTd = actual?.reduce(
     (max, section) => Math.max(max, section.bottom_md_m),
     -Infinity,
   )
-  const plannedTd = planned.reduce(
+  const plannedTd = planned?.reduce(
     (max, section) => Math.max(max, section.section_td_m),
     -Infinity,
   )
   const metrics = [
-    ["Actual Geometry TD", measurementText(actualTd, "m")],
-    ["Planned Section TD", measurementText(plannedTd, "m")],
-    ["Actual Sections", actual.length],
-    ["Planned Sections", planned.length],
+    [
+      "Actual Geometry TD",
+      actualTd === undefined ? undefined : measurementText(actualTd, "m"),
+    ],
+    [
+      "Planned Section TD",
+      plannedTd === undefined ? undefined : measurementText(plannedTd, "m"),
+    ],
+    ["Actual Sections", actual?.length],
+    ["Planned Sections", planned?.length],
   ]
   return (
-    <dl className="my-4 grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-4">
+    <dl
+      aria-busy={loading}
+      className="my-4 grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-4"
+    >
       {metrics.map(([label, value], index) => (
         <div
           key={label}
           className={`min-w-0 px-3 py-2 sm:px-4 ${index % 2 ? "border-l border-border" : ""} ${index >= 2 ? "border-t border-border sm:border-t-0" : ""} ${index === 2 ? "sm:border-l" : ""}`}
         >
           <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="text-base font-semibold tabular-nums">{value}</dd>
+          <dd className="text-base font-semibold tabular-nums">
+            {loading ? (
+              <Skeleton aria-hidden="true" className="h-6 w-16" />
+            ) : (
+              (value ?? "—")
+            )}
+          </dd>
         </div>
       ))}
     </dl>
@@ -645,10 +712,59 @@ function WorkspaceSkeleton() {
       aria-label="Loading wellbore workspace"
       className="mt-4 grid gap-4"
     >
-      <Skeleton className="h-16 rounded-xl" />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
-        <Skeleton className="h-72 rounded-xl" />
-        <Skeleton className="h-[clamp(22rem,63dvh,42rem)] rounded-xl" />
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
+        <section
+          className="min-w-0 overflow-hidden rounded-xl border bg-card"
+          aria-busy="true"
+        >
+          <div className="flex flex-wrap gap-2 border-b p-3">
+            {["Actual Geometry", "Planned Sections", "Validation"].map(
+              (label) => (
+                <Button key={label} variant="ghost" disabled>
+                  {label}
+                </Button>
+              ),
+            )}
+          </div>
+          <Table className="min-w-[31rem] text-[13px] tabular-nums">
+            <TableHeader>
+              <TableRow>
+                {actualHeadings.map((label) => (
+                  <TableHead
+                    key={label}
+                    scope="col"
+                    className="px-1.5 text-xs first:pl-2"
+                  >
+                    {label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <DataTableSkeleton
+                cellClassName="h-12 px-1.5 py-2"
+                columns={actualHeadings.map((label) => ({
+                  id: label,
+                  kind:
+                    label === "Visibility"
+                      ? "checkbox"
+                      : label === "Actions"
+                        ? "action"
+                        : label === "Section Type"
+                          ? "text"
+                          : "number",
+                }))}
+              />
+            </TableBody>
+          </Table>
+        </section>
+        <div className="rounded-xl border bg-card p-4">
+          <p className="mb-3 text-sm font-medium">Actual Geometry Cutaway</p>
+          <Skeleton
+            aria-hidden="true"
+            className="h-[clamp(22rem,63dvh,42rem)] rounded-xl"
+          />
+        </div>
       </div>
     </div>
   )

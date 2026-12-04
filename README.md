@@ -77,9 +77,14 @@ bun run seed
 bun run dev
 ```
 
-The development seed inserts two clearly named demo projects, three wells,
-15 actual geometry sections and 15 planned sections. Stable UUIDs make repeat
-runs skip existing records, preserving user edits; the whole seed is transactional.
+The development seed inserts four fictional demo organizations, five projects,
+five wells, 25 actual geometry sections and 25 planned sections. Project and well
+examples cover every lifecycle status; one completed project has no wells.
+Operator/contractor assignments include shared organizations and multiple parties.
+Stable UUIDs make repeat runs skip existing records, preserving user edits; the
+whole seed is transactional. Assignments are added only for newly inserted
+projects, so repeat runs preserve changed or cleared relationships. Existing demo
+projects from earlier seed versions are not given new assignments automatically.
 Seeding is disabled when `NODE_ENV=production`. It never truncates tables.
 
 ## Wellbore workspace

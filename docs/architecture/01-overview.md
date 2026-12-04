@@ -165,9 +165,12 @@ array when the user explicitly clears a role.
 - Optional designation can be left unspecified when creating a well, but the
   current PATCH contract cannot clear a persisted designation. Edit therefore
   offers valid replacement values only for an existing designation.
-- Migration 0006 registers the wellbore tables. `bun run seed` adds two projects,
-  three wells and 15 actual/15 planned sections using stable IDs without replacing
-  existing records. Test files and their execution command have been removed.
+- Migration 0006 registers the wellbore tables. `bun run seed` adds four fictional
+  organizations, five projects, five wells and 25 actual/25 planned sections using
+  stable IDs without replacing existing records. Projects and wells cover all
+  lifecycle statuses, and one project has no wells. Shared operator/contractor
+  assignments are inserted only for new projects, preserving user relationship
+  changes on repeat runs. Test files and their execution command have been removed.
   Browser verification remains unavailable.
 
 ### Application notifications
@@ -188,3 +191,24 @@ array when the user explicitly clears a role.
   error. No global mutation error handler duplicates those messages. Field errors
   remain in forms, and the geometry Validation panel remains the persistent source
   of engineering issues. A contextual geometry warning links to that panel.
+
+
+### Query feedback
+
+- Shared feedback lives in `components/shared/`: query alerts and centered error/
+  empty panels, summary cards, and table-body skeleton rows. Feature components
+  own query state, contextual copy, and retry callbacks. Skeletons respect reduced
+  motion and keep placeholder cells out of screen-reader announcements.
+- Directory headers, URL filters, table columns, and pagination geometry remain
+  visible during initial loading. Missing counts are never represented as zero.
+  Initial errors remain visible during retry; valid cached rows and metrics stay
+  mounted through background fetches and failures.
+- Projects summary and directory derive from the same existing canonical query;
+  wells, project context, organization options and wellbore geometry retain their
+  separate query keys. A context-query failure does not hide valid well data.
+- Retries refetch only their owning query, disable while fetching, and use
+  `cancelRefetch: false` to deduplicate repeated activation. Passive query errors
+  use inline feedback; Sonner remains for explicit mutations. Error copy uses
+  existing notification helpers and available HTTP status metadata.
+- The geometry workspace retains its well-specific component identity during
+  refetches, preserving the viewer, camera, selection and visibility state.

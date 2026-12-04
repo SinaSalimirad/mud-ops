@@ -9,8 +9,8 @@ import {
 } from "@tanstack/react-table"
 import { cn } from "cn"
 import { FolderIcon } from "lucide-react"
+import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -178,8 +178,6 @@ const columns = columnHelper.columns([
 const HEAD_CELL = "h-10 px-3 text-xs font-medium"
 const BODY_CELL = "h-16 px-3 py-2"
 
-const SKELETON_ROWS = 10
-
 /**
  * With `isLoading`, the header stays and the body becomes placeholder rows, so the page
  * does not jump when the data arrives.
@@ -215,7 +213,11 @@ export function ProjectsTable({
 
   return (
     <div className="overflow-hidden">
-      <Table className="table-fixed" style={{ minWidth: MIN_TABLE_WIDTH }}>
+      <Table
+        className="table-fixed"
+        style={{ minWidth: MIN_TABLE_WIDTH }}
+        aria-busy={isLoading}
+      >
         <colgroup>
           {table.getAllLeafColumns().map((column) => (
             <col key={column.id} style={{ width: COLUMN_WIDTHS[column.id] }} />
@@ -240,38 +242,25 @@ export function ProjectsTable({
         </TableHeader>
         <TableBody>
           {isLoading ? (
-            Array.from({ length: SKELETON_ROWS }, (_, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
-              <TableRow key={index}>
-                {table.getAllLeafColumns().map((column) => (
-                  <TableCell
-                    key={column.id}
-                    className={cn(BODY_CELL, alignClass(column.id))}
-                  >
-                    {column.id === "name" ? (
-                      <div className="flex items-center gap-3">
-                        <Skeleton className="size-9 shrink-0 rounded-lg" />
-                        <div className="flex-1 space-y-2">
-                          <Skeleton className="h-4 w-32" />
-                          <Skeleton className="h-3 w-24" />
-                        </div>
-                      </div>
-                    ) : (
-                      <Skeleton
-                        className={
-                          column.id === "actions"
-                            ? "ml-auto size-7"
-                            : cn(
-                                "h-4 w-3/4",
-                                CENTERED_COLUMN_IDS.has(column.id) && "mx-auto",
-                              )
-                        }
-                      />
-                    )}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
+            <DataTableSkeleton
+              columns={table.getAllLeafColumns().map((column) => ({
+                id: column.id,
+                kind:
+                  column.id === "name"
+                    ? "identity"
+                    : column.id === "select"
+                      ? "checkbox"
+                      : column.id === "status"
+                        ? "badge"
+                        : ["actions", "navigation"].includes(column.id)
+                          ? "action"
+                          : "text",
+                className: alignClass(column.id),
+                widthClassName: CENTERED_COLUMN_IDS.has(column.id)
+                  ? "mx-auto"
+                  : undefined,
+              }))}
+            />
           ) : table.getRowModel().rows.length === 0 ? (
             <TableRow>
               <TableCell

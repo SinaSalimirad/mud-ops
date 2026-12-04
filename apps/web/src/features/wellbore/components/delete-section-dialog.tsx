@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -8,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { notificationError } from "@/lib/notifications"
 import type { GeometrySection, SectionKind } from "../workspace-data"
 import { sectionName } from "./geometry-table"
 
@@ -38,11 +40,7 @@ export function DeleteSectionDialog({
       await onDelete()
       onClose()
     } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "The section could not be deleted.",
-      )
+      setError(notificationError(reason, "The section could not be deleted."))
     } finally {
       deleting.current = false
       setPending(false)
@@ -85,7 +83,8 @@ export function DeleteSectionDialog({
             disabled={pending}
             onClick={() => void remove()}
           >
-            {pending ? "Deleting…" : "Delete Section"}
+            {pending && <LoadingIndicator />}
+            {pending ? "Deleting section..." : "Delete Section"}
           </Button>
         </DialogFooter>
       </DialogContent>

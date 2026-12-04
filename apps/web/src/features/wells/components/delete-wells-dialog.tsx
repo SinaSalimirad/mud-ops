@@ -1,5 +1,6 @@
 import { Trash2Icon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -23,6 +24,7 @@ export function DeleteWellsDialog({
 }) {
   const [singleItem, setSingleItem] = useState<Well | null>(null)
   const [selection, setSelection] = useState<Well[] | null>(null)
+  const submitting = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
   const deletion = useDeleteWell()
@@ -97,7 +99,8 @@ export function DeleteWellsDialog({
               className="h-10"
               disabled={pending || !selection?.length}
               onClick={async () => {
-                if (pending || !selection?.length) return
+                if (pending || submitting.current || !selection?.length) return
+                submitting.current = true
                 setPending(true)
                 setError(undefined)
                 const remaining = [...selection]
@@ -121,14 +124,16 @@ export function DeleteWellsDialog({
                   })
                   setSelection(remaining)
                   setError(
-                    `${deleted ? `${deleted} well(s) deleted. ` : ""}${cause instanceof Error ? cause.message : "Unable to delete wells."}`,
+                    `${deleted ? `${deleted} well(s) deleted. ` : ""}${notificationError(cause, "Unable to delete wells.")}`,
                   )
                 } finally {
+                  submitting.current = false
                   setPending(false)
                 }
               }}
             >
-              {pending ? "Deleting…" : "Delete wells"}
+              {pending && <LoadingIndicator />}
+              {pending ? "Deleting wells..." : "Delete wells"}
             </Button>
           </DialogFooter>
         </DialogContent>

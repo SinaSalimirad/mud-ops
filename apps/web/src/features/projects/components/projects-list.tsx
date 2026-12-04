@@ -7,17 +7,27 @@ import {
   ArrowUpDownIcon,
   CoinsIcon,
   FolderIcon,
+  FolderOpen,
   SearchIcon,
+  SearchX,
   XIcon,
 } from "lucide-react"
 import { type ReactNode, useEffect, useMemo, useRef } from "react"
+import {
+  DataTableEmptyState,
+  DataTableErrorState,
+  InlineQueryError,
+  RefreshingIndicator,
+} from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Choice, choices } from "@/features/wells/components/well-form-dialog"
+import { queryErrorDescription } from "@/lib/notifications"
 import { currencyOptions } from "../currency"
 import { type Project, useProjectOptions } from "../data"
 import type { ProjectsSearch } from "../projects-search"
+import { NewProjectDialog } from "./new-project-dialog"
 import { ProjectsPagination } from "./projects-pagination"
 import { ProjectsTable } from "./projects-table"
 
@@ -38,6 +48,9 @@ export function ProjectsList({
   // Reuse the complete directory already loaded by the summary and project pickers.
   const projects = useProjectOptions()
   const { pageSize } = search
+  const unavailable = projects.data === undefined
+  const failed =
+    unavailable && (projects.isError || projects.errorUpdatedAt > 0)
   const update = (patch: Partial<ProjectsSearch>) => {
     onSelectionChange([])
     void navigate({
@@ -138,9 +151,14 @@ export function ProjectsList({
             </p>
           </div>
         </div>
+        {projects.isFetching && !unavailable && <RefreshingIndicator />}
         {actions}
       </header>
-      <div className="flex flex-wrap items-center gap-2 px-4 py-4 sm:px-5">
+      <fieldset
+        aria-label="Project directory filters"
+        disabled={unavailable}
+        className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-4 sm:px-5"
+      >
         <div className="relative w-full min-w-0 sm:w-72">
           <SearchIcon
             aria-hidden="true"
@@ -210,64 +228,94 @@ export function ProjectsList({
           aria-live="polite"
           className="ml-auto text-xs text-muted-foreground tabular-nums"
         >
-          {projects.isPending ? (
+          {unavailable && !failed ? (
             <Skeleton className="h-4 w-16" />
-          ) : projects.isError ? null : (
+          ) : unavailable ? null : (
             `${total} ${total === 1 ? "result" : "results"}`
           )}
         </div>
-      </div>
-      <div>
-        {projects.isPending && (
-          // The status is for screen readers; sighted users see the placeholder rows.
-          <div role="status" aria-label="Loading projects">
-            <ProjectsTable data={[]} emptyMessage={emptyMessage} isLoading />
-          </div>
-        )}
-
-        {projects.isError && (
-          <div className="flex items-center gap-3 p-4">
-            <p className="text-destructive">{projects.error.message}</p>
-            <Button variant="outline" onClick={() => projects.refetch()}>
-              Try again
-            </Button>
-          </div>
-        )}
-
-        {projects.data && !projects.isError && (
-          <>
-            <ProjectsTable
-              key={scope}
-              data={visibleRows}
-              selectedProjects={selectedProjects}
-              onSelectionChange={onSelectionChange}
-              emptyMessage={
-                filtered ? "No projects match your filters." : emptyMessage
-              }
-            />
-            {filtered && total === 0 && (
-              <div className="flex justify-center pb-4">
-                <Button variant="outline" className="h-9" onClick={clear}>
-                  Clear filters
-                </Button>
-              </div>
-            )}
-            <ProjectsPagination
-              className="mt-0 border-border px-4 py-4 sm:px-5 [&>div]:gap-4"
-              page={page}
-              pageSize={pageSize}
-              total={total}
-              totalLabel={
-                filtered
-                  ? `${total} of ${projects.data.length} projects`
-                  : `Total ${total} ${total === 1 ? "project" : "projects"}`
-              }
-              onPageChange={(page) => update({ page })}
-              onPageSizeChange={(pageSize) => update({ pageSize })}
-            />
-          </>
-        )}
-      </div>
+      </fieldset>
+      {projects.isError && !unavailable && (
+        <InlineQueryError
+          className="mx-4 mb-4 sm:mx-5"
+          title="Unable to refresh projects"
+          description="Previously loaded data is still displayed."
+          isRetrying={projects.isFetching}
+          onRetry={() => {
+            if (!projects.isFetching)
+              void projects.refetch({ cancelRefetch: false })
+          }}
+        />
+      )}
+      {failed ? (
+        <DataTableErrorState
+          title="Unable to load projects"
+          description={queryErrorDescription(
+            projects.error,
+            "We couldn't fetch the project directory. Check your connection and try again.",
+          )}
+          isRetrying={projects.isFetching}
+          onRetry={() => {
+            if (!projects.isFetching)
+              void projects.refetch({ cancelRefetch: false })
+          }}
+        />
+      ) : unavailable ? (
+        <div role="status" aria-label="Loading projects">
+          <ProjectsTable data={[]} emptyMessage={emptyMessage} isLoading />
+        </div>
+      ) : rows.length === 0 ? (
+        <DataTableEmptyState
+          title={
+            filtered && projects.data?.length
+              ? "No projects match your filters"
+              : "No projects yet"
+          }
+          description={
+            filtered && projects.data?.length
+              ? "Try adjusting your search or clearing the selected filters."
+              : "Create your first project to start managing your drilling operations."
+          }
+          icon={
+            filtered && projects.data?.length ? (
+              <SearchX className="size-6" />
+            ) : (
+              <FolderOpen className="size-6" />
+            )
+          }
+          action={
+            filtered && projects.data?.length ? (
+              <Button variant="outline" onClick={clear}>
+                Clear filters
+              </Button>
+            ) : (
+              <NewProjectDialog />
+            )
+          }
+        />
+      ) : (
+        <ProjectsTable
+          key={scope}
+          data={visibleRows}
+          selectedProjects={selectedProjects}
+          onSelectionChange={onSelectionChange}
+          emptyMessage={emptyMessage}
+        />
+      )}
+      <ProjectsPagination
+        className="mt-0 border-border px-4 py-4 sm:px-5 [&>div]:gap-4"
+        page={unavailable ? search.page : page}
+        pageSize={pageSize}
+        total={unavailable ? undefined : total}
+        loading={!failed && unavailable}
+        totalLabel={
+          filtered
+            ? `${total} of ${projects.data?.length} projects`
+            : `Total ${total} ${total === 1 ? "project" : "projects"}`
+        }
+        onPageChange={(page) => update({ page })}
+        onPageSizeChange={(pageSize) => update({ pageSize })}
+      />
     </div>
   )
 }

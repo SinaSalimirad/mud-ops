@@ -4,6 +4,7 @@ import {
   wellboreGeometryPlannedCreateSchema,
 } from "@mud-ops/schemas"
 import { type FormEvent, useId, useRef, useState } from "react"
+import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -22,6 +23,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { notificationError } from "@/lib/notifications"
 import { difference, measurementText } from "../measurements"
 import {
   GeometryRequestError,
@@ -141,11 +143,7 @@ export function SectionSheet({
     } catch (error) {
       if (error instanceof GeometryRequestError)
         setFieldErrors(error.fieldErrors)
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "The section could not be saved.",
-      )
+      setMessage(notificationError(error, "The section could not be saved."))
     } finally {
       submitting.current = false
       setPending(false)
@@ -345,8 +343,9 @@ export function SectionSheet({
               Cancel
             </Button>
             <Button type="submit" disabled={pending}>
+              {pending && <LoadingIndicator />}
               {pending
-                ? "Saving…"
+                ? "Saving section..."
                 : editing
                   ? "Save Changes"
                   : actual

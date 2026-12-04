@@ -6,7 +6,11 @@ import {
 } from "@mud-ops/constants"
 import { type WellCreate, wellCreateSchema } from "@mud-ops/schemas"
 import type { LucideIcon } from "lucide-react"
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
+import {
+  InlineQueryError,
+  LoadingIndicator,
+} from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -132,6 +136,7 @@ function WellForm({
 }) {
   const id = useId()
   const projects = useProjectOptions()
+  const submitting = useRef(false)
   const save = useSaveWell(well)
   const [value, setValue] = useState<WellCreate>({
     project_id: well?.project_id ?? "",
@@ -176,7 +181,7 @@ function WellForm({
       noValidate
       onSubmit={async (event) => {
         event.preventDefault()
-        if (save.isPending) return
+        if (save.isPending || submitting.current) return
         const parsed = wellCreateSchema.safeParse({
           ...value,
           water_depth: value.rig_type === "onshore" ? null : value.water_depth,
@@ -193,6 +198,7 @@ function WellForm({
           return
         }
         setErrors({})
+        submitting.current = true
         onPending(true)
         const notificationId = toast.loading(
           well ? "Saving well…" : "Creating well…",
@@ -213,6 +219,7 @@ function WellForm({
             ),
           })
         } finally {
+          submitting.current = false
           onPending(false)
         }
       }}
@@ -315,24 +322,36 @@ function WellForm({
           </div>
         ))}
       </fieldset>
-      {projects.isError && (
-        <div role="alert" className="px-4 text-sm">
-          Projects could not be loaded.{" "}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void projects.refetch()}
-          >
-            Retry
-          </Button>
-        </div>
+      {(projects.isError ||
+        (!projects.data && projects.errorUpdatedAt > 0)) && (
+        <InlineQueryError
+          className="mx-4"
+          title={
+            projects.data
+              ? "Unable to refresh projects"
+              : "Unable to load projects"
+          }
+          description={
+            projects.data
+              ? "Previously loaded project options are still displayed."
+              : "Project options could not be loaded."
+          }
+          isRetrying={projects.isFetching}
+          onRetry={() => {
+            if (!projects.isFetching)
+              void projects.refetch({ cancelRefetch: false })
+          }}
+        />
       )}
       {projects.data?.length === 0 && (
         <p className="px-4 text-sm">Create a project before adding a well.</p>
       )}
       {save.error && (
         <p role="alert" className="px-4 text-sm text-danger-fg">
-          {save.error.message}
+          {notificationError(
+            save.error,
+            "Unable to save well. Please try again.",
+          )}
         </p>
       )}
       <DialogFooter className="flex-row justify-end">
@@ -350,7 +369,14 @@ function WellForm({
           className="h-10 px-4"
           disabled={save.isPending || !projects.data?.length}
         >
-          {save.isPending ? "Saving…" : well ? "Save changes" : "Create well"}
+          {save.isPending && <LoadingIndicator />}
+          {save.isPending
+            ? well
+              ? "Saving changes..."
+              : "Creating well..."
+            : well
+              ? "Save changes"
+              : "Create well"}
         </Button>
       </DialogFooter>
     </form>
