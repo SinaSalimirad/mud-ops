@@ -307,3 +307,9 @@ Open Hole is drawn with nominal bore boundaries and short outward formation
 marks, without pipe walls, casing shoes or an outer diameter. These marks are
 schematic symbols rather than measured bore roughness; the stored bore diameter
 and measured-depth interval remain authoritative.
+
+
+The shared well header no longer contains the well switcher or Edit well button,
+including its loading state. It no longer fetches the well directory for a
+switcher. Edit remains available in Overview's General information card; the
+All wells link and route-based module navigation are preserved.

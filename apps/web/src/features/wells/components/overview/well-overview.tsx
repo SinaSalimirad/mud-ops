@@ -2,6 +2,7 @@ import { Link, useSearch } from "@tanstack/react-router"
 import {
   ArrowRightIcon,
   CalendarDays,
+  ChevronRightIcon,
   CircleAlert,
   CircleCheck,
   CircleMinus,
@@ -90,7 +91,7 @@ export function WellOverview() {
       className="inline-flex shrink-0 items-center gap-1.5 rounded-md text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
     >
       Open wellbore
-      <ArrowRightIcon className="size-4" />
+      <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
     </Link>
   )
   return (

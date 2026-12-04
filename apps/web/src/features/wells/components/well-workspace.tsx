@@ -2,11 +2,10 @@ import {
   Link,
   Outlet,
   useLocation,
-  useNavigate,
   useParams,
   useSearch,
 } from "@tanstack/react-router"
-import { ArrowLeftIcon, PencilIcon } from "lucide-react"
+import { ArrowLeftIcon } from "lucide-react"
 import { createContext, useContext, useState } from "react"
 import { Rig } from "@/components/icons/rig"
 import {
@@ -14,14 +13,13 @@ import {
   InlineQueryError,
   RefreshingIndicator,
 } from "@/components/shared/query-feedback"
-import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { useProjectOptions } from "@/features/projects/data"
 import { queryErrorDescription } from "@/lib/notifications"
-import { useWell, useWells, type Well, WellRequestError } from "../data"
+import { useWell, type Well, WellRequestError } from "../data"
 import { wellModules } from "../modules"
-import { Choice, WellFormDialog } from "./well-form-dialog"
+import { WellFormDialog } from "./well-form-dialog"
 
 const WellContext = createContext<{
   well: Well
@@ -58,9 +56,7 @@ export function WellWorkspace() {
   const { wellId } = useParams({ from: "/wells/$wellId" })
   const search = useSearch({ from: "/wells/$wellId" })
   const location = useLocation()
-  const navigate = useNavigate()
   const query = useWell(wellId)
-  const wells = useWells()
   const projects = useProjectOptions()
   const [editing, setEditing] = useState(false)
   const projectNames = new Map(
@@ -115,21 +111,6 @@ export function WellWorkspace() {
               Well identity and operating context.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <div className="w-64 max-w-full">
-              <Choice
-                name="Switch well"
-                value=""
-                options={[]}
-                disabled
-                onChange={() => {}}
-              />
-            </div>
-            <Button variant="outline" disabled>
-              <PencilIcon />
-              Edit well
-            </Button>
-          </div>
         </header>
         {navigation}
         {failed ? (
@@ -180,35 +161,7 @@ export function WellWorkspace() {
               </p>
             </div>
           </div>
-          <div className="flex min-w-0 flex-wrap gap-2">
-            {query.isFetching && <RefreshingIndicator />}
-            <div className="w-64 max-w-full">
-              <Choice
-                name="Switch well"
-                disabled={!wells.data}
-                value={well.id}
-                options={(wells.data?.some((item) => item.id === well.id)
-                  ? wells.data
-                  : [well, ...(wells.data ?? [])]
-                ).map((item) => ({
-                  value: item.id,
-                  label: `${item.name} · ${projectNames.get(item.project_id) ?? "—"}`,
-                }))}
-                onChange={(id) => {
-                  setEditing(false)
-                  void navigate({
-                    to: currentModule.path,
-                    params: { wellId: id },
-                    search,
-                  })
-                }}
-              />
-            </div>
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <PencilIcon />
-              Edit well
-            </Button>
-          </div>
+          {query.isFetching && <RefreshingIndicator />}
         </header>
         {query.isError && (
           <InlineQueryError
@@ -233,21 +186,6 @@ export function WellWorkspace() {
             onRetry={() => {
               if (!projects.isFetching)
                 void projects.refetch({ cancelRefetch: false })
-            }}
-          />
-        )}
-        {wells.isError && (
-          <InlineQueryError
-            title="Well switcher unavailable"
-            description={
-              wells.data
-                ? "Previously loaded well options are still displayed."
-                : "The well directory could not be loaded."
-            }
-            isRetrying={wells.isFetching}
-            onRetry={() => {
-              if (!wells.isFetching)
-                void wells.refetch({ cancelRefetch: false })
             }}
           />
         )}
