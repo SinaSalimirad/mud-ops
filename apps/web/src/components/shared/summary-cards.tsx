@@ -1,11 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 
 export function SummaryCards({
   metrics,
   loading,
   label,
 }: {
-  metrics: readonly (readonly [string, number | undefined])[]
+  metrics: readonly (readonly [string, number | undefined, string?])[]
   loading: boolean
   label: string
 }) {
@@ -15,10 +16,14 @@ export function SummaryCards({
       aria-label={label}
       aria-busy={loading}
     >
-      {metrics.map(([name, value]) => (
+      {metrics.map(([name, value, accentClassName]) => (
         <div
           key={name}
-          className="min-w-0 rounded-xl border border-border bg-card px-4 py-4"
+          className={cn(
+            "min-w-0 rounded-xl border border-border bg-card px-4 py-4",
+            accentClassName && "border-l-4",
+            accentClassName,
+          )}
         >
           <dt className="text-xs text-muted-foreground">{name}</dt>
           <dd className="mt-1 text-xl font-semibold tabular-nums">

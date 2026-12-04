@@ -5,18 +5,21 @@ import { useProjectOptions } from "../data"
 export function ProjectsSummary() {
   const projects = useProjectOptions()
   const metrics = [
-    ["Total projects", projects.data?.length],
+    ["Total projects", projects.data?.length, "border-l-primary"],
     [
       "Active",
       projects.data?.filter((project) => project.status === "active").length,
+      "border-l-success-solid",
     ],
     [
       "Planned",
       projects.data?.filter((project) => project.status === "planned").length,
+      "border-l-neutral-solid",
     ],
     [
       "Completed",
       projects.data?.filter((project) => project.status === "completed").length,
+      "border-l-info-solid",
     ],
   ] as const
 
