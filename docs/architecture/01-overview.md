@@ -346,7 +346,7 @@ All wells link and route-based module navigation are preserved.
   Exact reference fidelity and interactive browser behavior remain unverified.
 
 The general Well Overview now reuses `WellboreVisualizationCard` from the dedicated
-workspace, including its 2D/3D selector, spaced hatched SVG, signed depth difference,
+workspace, including its 2D/3D selector, spaced hatched SVG, actual section depth totals,
 and selectable actual section summary. On desktop, the card occupies the wider left column; General information
 and Engineering data stack in the right column. Narrow screens stack the columns. Both views
 use `deriveGeometry` and the existing well-scoped query; Three.js remains lazy
@@ -370,3 +370,10 @@ uses denser alternating hatch directions and a subtle section-colored bore band.
 The Open Hole profile and its depth/radial mapping remain unchanged in this
 refinement. A static SVG preview using the existing sample geometry was visually
 reviewed; this is not browser verification of the full application.
+
+Depth summary displays Conductor TD, Surface casing TD, Liner TD, and Total depth
+from all saved actual sections, independent of visibility. Conductor/Liner use
+the maximum Bottom MD of their type; Total depth uses the maximum across all
+actual geometry. Surface casing TD uses the
+maximum Casing Bottom MD, following the corrected display convention; this does not add a stored casing classification.
+Missing section types display an em dash.

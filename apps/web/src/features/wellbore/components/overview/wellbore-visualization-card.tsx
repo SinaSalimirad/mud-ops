@@ -57,7 +57,7 @@ export function WellboreVisualizationCard({
   setDepthLabels: (visible: boolean) => void
   setGrid: (visible: boolean) => void
 }) {
-  const { actual, actualTD, plannedTD, tdDifference } = geometry
+  const { actual, actualTD, conductorTD, surfaceCasingTD, linerTD } = geometry
   return (
     <section
       ref={containerRef}
@@ -149,9 +149,10 @@ export function WellboreVisualizationCard({
             <h4 className="mb-2 text-sm font-bold">Depth summary</h4>
             <dl className="divide-y">
               {[
-                ["Actual geometry TD", actualTD],
-                ["Planned section TD", plannedTD],
-                ["TD difference", tdDifference],
+                ["Conductor TD", conductorTD],
+                ["Casing TD", surfaceCasingTD],
+                ["Liner TD", linerTD],
+                ["Total depth", actualTD],
               ].map(([label, depth]) => (
                 <div
                   key={label}
@@ -171,26 +172,18 @@ export function WellboreVisualizationCard({
                 </div>
               ))}
             </dl>
-            <p className="mt-2 text-xs text-muted-foreground">
-              TD difference compares geometry depths; it does not indicate
-              drilling progress.
-            </p>
           </div>
           <section
             aria-label="Actual section summary"
             className="min-w-0 overflow-hidden"
           >
-            <header className="flex items-center gap-2 border-b bg-muted/40 px-3 py-2.5">
-              <LayersIcon
-                className="size-4 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
+            <header className="flex items-center gap-2 border-b bg-muted/40 py-2.5">
               <h4 className="text-[13px] font-bold">Sections (actual)</h4>
             </header>
             {loading ? (
               <Skeleton
                 aria-label="Loading actual sections"
-                className="m-3 h-28"
+                className="my-3 h-28"
               />
             ) : (
               <div className="max-h-80 divide-y overflow-y-auto">
@@ -200,7 +193,7 @@ export function WellboreVisualizationCard({
                     type="button"
                     aria-pressed={selectedSectionId === record.id}
                     onClick={() => onSelect(record.id)}
-                    className={`grid min-h-10 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-left text-[13px] font-bold outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${selectedSectionId === record.id ? "bg-muted" : ""}`}
+                    className={`grid min-h-10 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 py-2 text-left text-[13px] font-bold outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${selectedSectionId === record.id ? "bg-muted" : ""}`}
                   >
                     <span
                       aria-hidden="true"
@@ -217,7 +210,7 @@ export function WellboreVisualizationCard({
                   </button>
                 ))}
                 {!actual.length && (
-                  <p className="px-3 py-3 text-xs text-muted-foreground">
+                  <p className="py-3 text-xs text-muted-foreground">
                     {failed
                       ? "Actual sections unavailable."
                       : "No actual sections."}

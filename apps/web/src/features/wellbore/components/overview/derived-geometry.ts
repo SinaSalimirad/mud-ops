@@ -16,12 +16,24 @@ export function deriveGeometry(data: WorkspaceData | undefined) {
   const plannedTD = planned.length
     ? Math.max(...planned.map((row) => row.section_td_m))
     : null
+  // Actual sections are sorted by Bottom MD ascending. Each type's TD is
+  // its deepest saved Bottom MD, independent of visualization visibility.
+  const conductorTD =
+    actual.findLast((row) => row.section_type === "Conductor")?.bottom_md_m ??
+    null
+  const surfaceCasingTD =
+    actual.findLast((row) => row.section_type === "Casing")?.bottom_md_m ?? null
+  const linerTD =
+    actual.findLast((row) => row.section_type === "Liner")?.bottom_md_m ?? null
   const issues = data ? findGeometryIssues(data) : []
   return {
     actual,
     planned,
     actualTD,
     plannedTD,
+    conductorTD,
+    surfaceCasingTD,
+    linerTD,
     issues,
     actualCount: data ? actual.length : null,
     tdDifference:
