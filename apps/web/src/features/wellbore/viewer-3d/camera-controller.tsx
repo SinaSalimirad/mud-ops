@@ -4,6 +4,7 @@ import {
   type ComponentRef,
   type Ref,
   useCallback,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -31,30 +32,35 @@ const DEFAULT_ORIENTATION = new Quaternion().setFromRotationMatrix(
 )
 
 const MOUSE_ACTIONS = { LEFT: MOUSE.ROTATE }
-// With panning disabled, Drei's dolly-pan gesture only applies the pinch zoom.
+// Zoom gestures are disabled; the camera zoom changes only through toolbar actions.
 const TOUCH_ACTIONS = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }
 
 export function CameraController({
   height,
   radius,
+  topY = 0,
+  panEnabled = false,
   actionsRef,
 }: {
   height: number
   radius: number
+  topY?: number
+  panEnabled?: boolean
   actionsRef: Ref<CameraActions>
 }) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null)
   const defaultZoom = useRef<number | null>(null)
-  const { camera, size, invalidate } = useThree()
+  const { camera, size, invalidate, gl } = useThree()
+  const panOffset = useRef(new Vector3())
   // The cutaway retains both radial extrema on each axis. These are the
   // complete geometry bounds in display coordinates, including hidden layers.
   const bounds = useMemo(
     () =>
       new Box3(
         new Vector3(-radius, -height, -radius),
-        new Vector3(radius, 0, radius),
+        new Vector3(radius, Math.max(0, topY), radius),
       ),
-    [height, radius],
+    [height, radius, topY],
   )
 
   const frame = useCallback(
@@ -74,7 +80,8 @@ export function CameraController({
       const direction = reset
         ? DEFAULT_DIRECTION
         : camera.position.clone().sub(controls.target).normalize()
-      bounds.getCenter(controls.target)
+      if (mode === "fit" || reset) panOffset.current.set(0, 0, 0)
+      bounds.getCenter(controls.target).add(panOffset.current)
       camera.position
         .copy(controls.target)
         .addScaledVector(direction, height + 8 * radius)
@@ -102,6 +109,83 @@ export function CameraController({
     frame("resize")
   }, [frame])
 
+  useEffect(() => {
+    if (!panEnabled || !(camera instanceof OrthographicCamera)) return
+    const canvas = gl.domElement
+    const oldCursor = canvas.style.cursor
+    canvas.style.cursor = "grab"
+    let drag: { id: number; x: number; y: number } | null = null
+    const screenUp = new Vector3()
+    const screenRight = new Vector3()
+    function start(event: PointerEvent) {
+      if (event.button !== 0 || !event.isPrimary || drag) return
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
+      canvas.setPointerCapture(event.pointerId)
+      canvas.style.cursor = "grabbing"
+      event.preventDefault()
+    }
+    function move(event: PointerEvent) {
+      const controls = controlsRef.current
+      if (
+        !drag ||
+        drag.id !== event.pointerId ||
+        !controls ||
+        !(camera instanceof OrthographicCamera)
+      )
+        return
+      const deltaX = event.clientX - drag.x
+      const deltaY = event.clientY - drag.y
+      drag.x = event.clientX
+      drag.y = event.clientY
+      const viewport = canvas.getBoundingClientRect()
+      if (viewport.width <= 0 || viewport.height <= 0) return
+      // Translate camera and target in the screen plane so the model follows
+      // the pointer in both directions without changing engineering geometry.
+      screenUp
+        .set(0, 1, 0)
+        .applyQuaternion(camera.quaternion)
+        .multiplyScalar(
+          (deltaY * (camera.top - camera.bottom)) /
+            (camera.zoom * viewport.height),
+        )
+      screenRight
+        .set(1, 0, 0)
+        .applyQuaternion(camera.quaternion)
+        .multiplyScalar(
+          (-deltaX * (camera.right - camera.left)) /
+            (camera.zoom * viewport.width),
+        )
+      screenUp.add(screenRight)
+      camera.position.add(screenUp)
+      controls.target.add(screenUp)
+      panOffset.current.add(screenUp)
+      controls.update()
+      invalidate()
+    }
+    function end(event: PointerEvent) {
+      if (drag?.id !== event.pointerId) return
+      drag = null
+      canvas.style.cursor = "grab"
+      if (canvas.hasPointerCapture(event.pointerId))
+        canvas.releasePointerCapture(event.pointerId)
+    }
+    canvas.addEventListener("pointerdown", start)
+    canvas.addEventListener("pointermove", move)
+    canvas.addEventListener("pointerup", end)
+    canvas.addEventListener("pointercancel", end)
+    canvas.addEventListener("lostpointercapture", end)
+    return () => {
+      canvas.removeEventListener("pointerdown", start)
+      canvas.removeEventListener("pointermove", move)
+      canvas.removeEventListener("pointerup", end)
+      canvas.removeEventListener("pointercancel", end)
+      canvas.removeEventListener("lostpointercapture", end)
+      if (drag && canvas.hasPointerCapture(drag.id))
+        canvas.releasePointerCapture(drag.id)
+      canvas.style.cursor = oldCursor
+    }
+  }, [panEnabled, camera, gl, invalidate])
+
   useImperativeHandle(
     actionsRef,
     () => ({
@@ -126,8 +210,9 @@ export function CameraController({
   return (
     <OrbitControls
       ref={controlsRef}
-      enableRotate
-      enableZoom
+      enabled={!panEnabled}
+      enableRotate={!panEnabled}
+      enableZoom={false}
       enablePan={false}
       zoomToCursor={false}
       enableDamping={false}
@@ -151,7 +236,7 @@ function fitZoom(
   const height = camera.top - camera.bottom
   // Reserve screen margins for the depth labels, without fitting helpers.
   const horizontalMargin = Math.min(106, width * 0.25)
-  const verticalMargin = Math.min(44, height * 0.12)
+  const verticalMargin = Math.min(60, height * 0.16)
   return Math.min(
     (width - 2 * horizontalMargin) /
       (2 * projectedExtent(horizontal, halfSize)),

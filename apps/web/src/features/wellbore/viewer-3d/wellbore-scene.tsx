@@ -1,3 +1,4 @@
+import { Line } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
 import { type Ref, type RefObject, useEffect, useMemo } from "react"
 import { Vector3 } from "three"
@@ -31,7 +32,9 @@ export function WellboreScene({
   hiddenSectionIds,
   showDepthLabels,
   showGrid,
+  showCenterline = true,
   showOrientationAxes,
+  panEnabled = false,
 }: {
   model: DisplayGeometry
   palette: ViewerPalette
@@ -43,7 +46,9 @@ export function WellboreScene({
   hiddenSectionIds: ReadonlySet<string>
   showDepthLabels: boolean
   showGrid: boolean
+  showCenterline?: boolean
   showOrientationAxes: boolean
+  panEnabled?: boolean
 }) {
   const annotations = useMemo<AnnotationGeometryById>(() => new Map(), [])
 
@@ -51,9 +56,28 @@ export function WellboreScene({
     <>
       <CameraController
         height={model.height}
+        panEnabled={panEnabled}
+        topY={references.gridY}
         radius={model.radius}
         actionsRef={actionsRef}
       />
+      {showCenterline && (
+        <Line
+          name="Wellbore centerline"
+          points={[
+            [0, references.gridY, 0],
+            [0, -model.height, 0],
+          ]}
+          color={palette.reference}
+          dashed
+          dashSize={0.15}
+          gapSize={0.12}
+          lineWidth={1}
+          transparent
+          opacity={0.65}
+          depthWrite={false}
+        />
+      )}
       <SceneReferences
         references={references}
         palette={palette}

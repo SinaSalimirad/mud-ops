@@ -60,6 +60,7 @@ const plannedHeadings = [
 
 export function GeometryTable({
   kind,
+  actualPage = false,
   records,
   filtered,
   selectedId,
@@ -72,6 +73,7 @@ export function GeometryTable({
   onDelete,
 }: {
   kind: SectionKind
+  actualPage?: boolean
   records: readonly GeometrySection[]
   filtered?: boolean
   selectedId: string | null
@@ -91,7 +93,11 @@ export function GeometryTable({
   const colorIndices = new Map(
     sortSections(actualSections).map((record, index) => [record.id, index]),
   )
-  const headings = actual ? actualHeadings : plannedHeadings
+  const headings = actualPage
+    ? ["#", ...actualHeadings.slice(1)]
+    : actual
+      ? actualHeadings
+      : plannedHeadings
   const addLabel = actual ? "Add Section" : "Add Planned Section"
 
   if (!records.length)
@@ -153,8 +159,12 @@ export function GeometryTable({
               scope="col"
               className={
                 label === "Actions"
-                  ? "pr-3 pl-1.5 text-right text-xs"
-                  : "px-1.5 text-xs first:pl-2"
+                  ? actualPage
+                    ? "px-3 text-center text-xs"
+                    : "pr-3 pl-1.5 text-right text-xs"
+                  : actualPage
+                    ? `px-3 text-xs ${label === "Section Type" ? "text-left" : "text-center"}`
+                    : "px-1.5 text-xs first:pl-2"
               }
             >
               {label}
@@ -163,7 +173,7 @@ export function GeometryTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {records.map((record) => {
+        {records.map((record, index) => {
           const selected = record.id === selectedId
           const name = sectionName(record)
           return (
@@ -181,20 +191,28 @@ export function GeometryTable({
                   onSelect(record.id)
               }}
             >
+              {actualPage && (
+                <TableCell className="px-3 text-center text-muted-foreground">
+                  {index + 1}
+                </TableCell>
+              )}
               {"section_type" in record ? (
                 <>
-                  <TableCell>
-                    <Checkbox
-                      aria-label={`Show ${name} in visualization`}
-                      checked={!hiddenIds.has(record.id)}
-                      onCheckedChange={(visible) =>
-                        onVisibility(record.id, visible)
-                      }
-                    />
-                  </TableCell>
+                  {!actualPage && (
+                    <TableCell>
+                      <Checkbox
+                        aria-label={`Show ${name} in visualization`}
+                        checked={!hiddenIds.has(record.id)}
+                        onCheckedChange={(visible) =>
+                          onVisibility(record.id, visible)
+                        }
+                      />
+                    </TableCell>
+                  )}
                   <TableCell>
                     <SelectRecord
                       selected={selected}
+                      highlighted={actualPage}
                       label={name}
                       onSelect={() => onSelect(record.id)}
                     >
@@ -205,22 +223,30 @@ export function GeometryTable({
                             record.section_type,
                             colorIndices.get(record.id),
                           )}
-                          className={`size-2 shrink-0 rounded-full bg-current ${sectionColorClass}`}
+                          className={`${actualPage ? "size-3 rounded-[2px]" : "size-2 rounded-full"} shrink-0 bg-current ${sectionColorClass}`}
                         />
                         {record.section_type}
                       </span>
                     </SelectRecord>
                   </TableCell>
-                  <TableCell>{measurementText(record.top_md_m)}</TableCell>
-                  <TableCell>{measurementText(record.bottom_md_m)}</TableCell>
-                  <TableCell>{diameterText(record.od_inch)}</TableCell>
-                  <TableCell>
+                  <TableCell className={actualPage ? "text-center" : undefined}>
+                    {measurementText(record.top_md_m)}
+                  </TableCell>
+                  <TableCell className={actualPage ? "text-center" : undefined}>
+                    {measurementText(record.bottom_md_m)}
+                  </TableCell>
+                  <TableCell className={actualPage ? "text-center" : undefined}>
+                    {diameterText(record.od_inch)}
+                  </TableCell>
+                  <TableCell className={actualPage ? "text-center" : undefined}>
                     {diameterText(record.bore_diameter_inch)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className={actualPage ? "text-center" : undefined}>
                     {measurementText(record.linear_weight_lb_ft)}
                   </TableCell>
-                  <TableCell>{record.grade || "—"}</TableCell>
+                  <TableCell className={actualPage ? "text-center" : undefined}>
+                    {record.grade || "—"}
+                  </TableCell>
                 </>
               ) : (
                 <>
@@ -237,7 +263,9 @@ export function GeometryTable({
                   <TableCell>{measurementText(record.section_td_m)}</TableCell>
                 </>
               )}
-              <TableCell className="pr-3 text-right">
+              <TableCell
+                className={actualPage ? "px-3 text-center" : "pr-3 text-right"}
+              >
                 {!readOnly && (
                   <DropdownMenu>
                     <DropdownMenuTrigger
@@ -286,11 +314,13 @@ export function GeometryTable({
 
 function SelectRecord({
   selected,
+  highlighted = false,
   label,
   onSelect,
   children,
 }: {
   selected: boolean
+  highlighted?: boolean
   label: string
   onSelect: () => void
   children: import("react").ReactNode
@@ -299,7 +329,7 @@ function SelectRecord({
     <Button
       type="button"
       variant="ghost"
-      className="h-7 px-1.5"
+      className={`h-7 px-1.5 ${highlighted ? "bg-muted text-foreground dark:bg-muted/50" : ""}`}
       aria-label={`Inspect ${label}`}
       aria-pressed={selected}
       onClick={onSelect}

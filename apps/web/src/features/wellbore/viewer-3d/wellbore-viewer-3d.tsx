@@ -1,8 +1,7 @@
-import { WELLBORE_SECTION_TYPE } from "@mud-ops/constants"
 import { Canvas } from "@react-three/fiber"
 import {
-  Axis3DIcon,
-  Grid3x3Icon,
+  FocusIcon,
+  HandIcon,
   type LucideIcon,
   MaximizeIcon,
   MinimizeIcon,
@@ -20,8 +19,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
+import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Switch } from "@/components/ui/switch"
 import {
   Tooltip,
   TooltipContent,
@@ -49,17 +49,18 @@ export default function WellboreViewer3D({
   onDepthLabelsChange,
   onGridChange,
   embedded = false,
+  controlsTarget,
 }: {
   displaySettings?: { depthLabels: boolean; grid: boolean }
   onDepthLabelsChange?: (visible: boolean) => void
   onGridChange?: (visible: boolean) => void
   embedded?: boolean
+  controlsTarget?: HTMLElement | null
   records: readonly WellboreGeometryRecord[]
   hiddenSectionIds: ReadonlySet<string>
   setSectionVisible: (id: string, visible: boolean) => void
   setAllVisible: (visible: boolean) => void
 }) {
-  const headingId = useId()
   const theme = useSyncExternalStore(
     subscribeToTheme,
     getTheme,
@@ -70,7 +71,6 @@ export default function WellboreViewer3D({
     const { sections, invalidCount } = normalizeGeometry(records)
     return { model: createDisplayGeometry(sections), invalidCount }
   }, [records])
-  const sectionTypes = new Set(model?.sections.map(({ type }) => type))
   const [localDepthLabels, setLocalDepthLabels] = useState(true)
   const showDepthLabels = displaySettings?.depthLabels ?? localDepthLabels
   const setShowDepthLabels = onDepthLabelsChange ?? setLocalDepthLabels
@@ -92,7 +92,7 @@ export default function WellboreViewer3D({
 
   return (
     <section
-      aria-labelledby={headingId}
+      aria-label="3D wellbore cutaway"
       data-viewer-expanded={expanded || undefined}
       className={
         expanded
@@ -102,27 +102,6 @@ export default function WellboreViewer3D({
             : "overflow-hidden rounded-xl border border-border bg-card"
       }
     >
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <div>
-          <h2 id={headingId} className="text-base font-semibold">
-            3D Cutaway
-          </h2>
-          <p className="text-xs text-muted-foreground">Actual geometry</p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? (
-            <MinimizeIcon aria-hidden="true" />
-          ) : (
-            <MaximizeIcon aria-hidden="true" />
-          )}
-          {expanded ? "Exit fullscreen" : "Fullscreen"}
-        </Button>
-      </header>
       {model ? (
         <Viewport
           model={model}
@@ -135,6 +114,8 @@ export default function WellboreViewer3D({
           expanded={expanded}
           grid={displaySettings?.grid}
           onGridChange={onGridChange}
+          controlsTarget={controlsTarget}
+          onFullscreen={() => setExpanded((previous) => !previous)}
         />
       ) : (
         <ViewerMessage>
@@ -142,41 +123,6 @@ export default function WellboreViewer3D({
             ? "No sections have valid wellbore dimensions."
             : "No wellbore geometry is available."}
         </ViewerMessage>
-      )}
-      {model && (
-        <footer className="flex shrink-0 flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-border px-4 py-3 text-xs text-muted-foreground">
-          <ul
-            aria-label="Section types"
-            className="flex flex-wrap gap-x-4 gap-y-2"
-          >
-            {WELLBORE_SECTION_TYPE.filter((type) => sectionTypes.has(type)).map(
-              (type) => (
-                <li key={type} className="flex items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className={
-                      type === "Open Hole"
-                        ? "w-3 border-t-2 border-dashed"
-                        : "w-3 border-t-2"
-                    }
-                    style={{ borderColor: palette.sections[type] }}
-                  />
-                  {type}
-                </li>
-              ),
-            )}
-          </ul>
-          {model.radialExaggeration > 1 && (
-            <p className="tabular-nums">
-              Radial exaggeration{" "}
-              {model.radialExaggeration.toLocaleString("en", {
-                maximumFractionDigits: 2,
-                minimumFractionDigits: 1,
-              })}
-              ×
-            </p>
-          )}
-        </footer>
       )}
       {invalidCount > 0 && (
         <p
@@ -202,7 +148,11 @@ function Viewport({
   setShowDepthLabels,
   grid,
   onGridChange,
+  controlsTarget,
+  onFullscreen,
 }: {
+  controlsTarget?: HTMLElement | null
+  onFullscreen: () => void
   grid?: boolean
   onGridChange?: (visible: boolean) => void
   model: DisplayGeometry
@@ -218,12 +168,12 @@ function Viewport({
   const labelsRef = useRef<HTMLDivElement>(null)
   const depthLabelsRef = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
+  const [panEnabled, setPanEnabled] = useState(false)
   const [localGrid, setLocalGrid] = useState(true)
   const showGrid = grid ?? localGrid
   const setShowGrid = onGridChange ?? setLocalGrid
   const [showOrientationAxes, setShowOrientationAxes] = useState(true)
-  const helpId = useId()
-  const depthToggleId = useId()
+  const [showCenterline, setShowCenterline] = useState(true)
   const references = useMemo(() => createReferences(model), [model])
   const depthLabels = useMemo(
     () => createDepthLabels(model.sections),
@@ -231,22 +181,38 @@ function Viewport({
   )
   const allHidden = model.sections.every(({ id }) => hiddenSectionIds.has(id))
 
-  return (
-    <>
-      <div className="shrink-0 border-b border-border px-4 py-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <label
-            htmlFor={depthToggleId}
-            className="mr-2 flex cursor-pointer items-center gap-2 text-sm"
-          >
-            <Checkbox
-              id={depthToggleId}
-              aria-labelledby={`${depthToggleId}-label`}
-              checked={showDepthLabels}
-              onCheckedChange={setShowDepthLabels}
-            />
-            <span id={`${depthToggleId}-label`}>Depth Labels</span>
-          </label>
+  const toolbar = (
+    <div
+      className={
+        controlsTarget && !expanded
+          ? "py-1"
+          : "shrink-0 border-b border-border px-4 py-2"
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full space-y-2">
+          <ViewerToggle
+            label="Depth labels"
+            checked={showDepthLabels}
+            onChange={setShowDepthLabels}
+          />
+          <ViewerToggle
+            label="Ground grid"
+            checked={showGrid}
+            onChange={setShowGrid}
+          />
+          <ViewerToggle
+            label="Centerline"
+            checked={showCenterline}
+            onChange={setShowCenterline}
+          />
+          <ViewerToggle
+            label="Axes"
+            checked={showOrientationAxes}
+            onChange={setShowOrientationAxes}
+          />
+        </div>
+        {!controlsTarget && (
           <SectionLayers
             sections={model.sections}
             palette={palette}
@@ -254,135 +220,172 @@ function Viewport({
             setSectionVisible={setSectionVisible}
             setAllVisible={setAllVisible}
           />
-          <div className="flex items-center gap-1">
-            <ViewportButton
-              label="Zoom in"
-              icon={ZoomInIcon}
-              disabled={!ready}
-              onClick={() => actions.current?.zoomBy(ZOOM_STEP)}
-            />
-            <ViewportButton
-              label="Zoom out"
-              icon={ZoomOutIcon}
-              disabled={!ready}
-              onClick={() => actions.current?.zoomBy(1 / ZOOM_STEP)}
-            />
-            <ViewportButton
-              label="Ground grid"
-              icon={Grid3x3Icon}
-              pressed={showGrid}
-              onClick={() => setShowGrid(!showGrid)}
-            />
-            <ViewportButton
-              label="Orientation axes"
-              icon={Axis3DIcon}
-              pressed={showOrientationAxes}
-              onClick={() => setShowOrientationAxes((visible) => !visible)}
-            />
-          </div>
-          <Button
-            variant="outline"
-            type="button"
-            disabled={!ready}
-            onClick={() => actions.current?.fitView()}
-          >
-            <MaximizeIcon aria-hidden="true" />
-            Fit view
-          </Button>
-          <Button
-            variant="outline"
-            type="button"
-            disabled={!ready}
-            onClick={() => actions.current?.resetView()}
-          >
-            <RotateCcwIcon aria-hidden="true" />
-            Reset camera
-          </Button>
-        </div>
+        )}
       </div>
+    </div>
+  )
+  return (
+    <>
+      {controlsTarget && !expanded
+        ? createPortal(toolbar, controlsTarget)
+        : toolbar}
       <div
         className={
           expanded
-            ? "relative min-h-0 flex-1 bg-background"
-            : "relative h-[clamp(22rem,58dvh,42rem)] bg-background @min-[960px]:h-[clamp(22rem,calc(100dvh-29rem),42rem)]"
+            ? "relative flex min-h-0 flex-1 bg-background"
+            : "relative flex h-[clamp(24rem,60dvh,35rem)] bg-background"
         }
       >
-        <ViewportBoundary onFailure={() => setReady(false)}>
-          <Canvas
-            orthographic
-            flat
-            frameloop="demand"
-            dpr={[1, 1.75]}
-            className="isolate focus-visible:-outline-offset-2 focus-visible:outline-ring"
-            tabIndex={0}
-            role="region"
-            aria-label="Interactive wellbore model"
-            aria-describedby={helpId}
-            fallback={<WebGLUnavailable />}
-            onCreated={() => setReady(true)}
-            onKeyDown={(event) => {
-              if (event.key === "+" || event.key === "=" || event.key === "-") {
-                event.preventDefault()
-                actions.current?.zoomBy(
-                  event.key === "-" ? 1 / ZOOM_STEP : ZOOM_STEP,
-                )
-              }
-            }}
-          >
-            <WellboreScene
-              model={model}
-              palette={palette}
-              actionsRef={actions}
-              references={references}
-              labelsRef={labelsRef}
-              depthLabels={depthLabels}
-              depthLabelsRef={depthLabelsRef}
-              hiddenSectionIds={hiddenSectionIds}
-              showDepthLabels={showDepthLabels}
-              showGrid={showGrid}
-              showOrientationAxes={showOrientationAxes}
-            />
-          </Canvas>
-        </ViewportBoundary>
-        <ReferenceLabels references={references} labelsRef={labelsRef} />
-        <DepthLabelOverlay
-          labels={depthLabels}
-          overlayRef={depthLabelsRef}
-          enabled={showDepthLabels}
-        />
-        {ready && allHidden && (
-          <p
-            role="status"
-            className="pointer-events-none absolute inset-x-4 top-4 flex flex-wrap items-center justify-center gap-2 text-center text-sm text-muted-foreground"
-          >
-            All sections are hidden.
-            <Button
-              className="pointer-events-auto"
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setAllVisible(true)}
-            >
-              Show All
-            </Button>
-          </p>
-        )}
-      </div>
-      {ready && (
-        <p
-          id={helpId}
-          className="shrink-0 px-4 py-2 text-xs text-muted-foreground"
+        <div
+          role="toolbar"
+          aria-label="3D view tools"
+          aria-orientation="vertical"
+          className="absolute top-1/2 left-3 z-10 flex -translate-y-1/2 flex-col items-center gap-1 rounded-lg border border-border bg-card/95 p-1"
+          onKeyDown={(event) => {
+            if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key))
+              return
+            const buttons = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                "button:not(:disabled)",
+              ),
+            )
+            const index = buttons.indexOf(
+              document.activeElement as HTMLButtonElement,
+            )
+            if (!buttons.length || index < 0) return
+            event.preventDefault()
+            const next =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? buttons.length - 1
+                  : (index +
+                      (event.key === "ArrowDown" ? 1 : -1) +
+                      buttons.length) %
+                    buttons.length
+            buttons[next]?.focus()
+          }}
         >
-          <span className="pointer-coarse:hidden">
-            Drag to orbit · Scroll to zoom
-          </span>
-          <span className="hidden pointer-coarse:inline">
-            Drag to orbit · Pinch to zoom
-          </span>
-          <span className="sr-only">Use the plus or minus key to zoom.</span>
-        </p>
-      )}
+          <ViewportButton
+            label="Pan view"
+            icon={HandIcon}
+            pressed={panEnabled}
+            disabled={!ready}
+            onClick={() => setPanEnabled((previous) => !previous)}
+          />
+          <ViewportButton
+            label="Zoom in"
+            icon={ZoomInIcon}
+            disabled={!ready}
+            onClick={() => actions.current?.zoomBy(ZOOM_STEP)}
+          />
+          <ViewportButton
+            label="Zoom out"
+            icon={ZoomOutIcon}
+            disabled={!ready}
+            onClick={() => actions.current?.zoomBy(1 / ZOOM_STEP)}
+          />
+          <ViewportButton
+            label="Reset"
+            icon={RotateCcwIcon}
+            disabled={!ready}
+            onClick={() => actions.current?.resetView()}
+          />
+          <ViewportButton
+            label="Fit view"
+            icon={FocusIcon}
+            disabled={!ready}
+            onClick={() => actions.current?.fitView()}
+          />
+          <ViewportButton
+            label={expanded ? "Exit fullscreen" : "Fullscreen"}
+            icon={expanded ? MinimizeIcon : MaximizeIcon}
+            onClick={onFullscreen}
+          />
+        </div>
+        <div className="relative h-full min-h-0 min-w-0 flex-1">
+          <ViewportBoundary onFailure={() => setReady(false)}>
+            <Canvas
+              orthographic
+              flat
+              frameloop="demand"
+              dpr={[1, 1.75]}
+              className="isolate focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              tabIndex={0}
+              role="region"
+              aria-label="Interactive wellbore model"
+              fallback={<WebGLUnavailable />}
+              onCreated={() => setReady(true)}
+            >
+              <WellboreScene
+                panEnabled={panEnabled}
+                model={model}
+                palette={palette}
+                actionsRef={actions}
+                references={references}
+                labelsRef={labelsRef}
+                depthLabels={depthLabels}
+                depthLabelsRef={depthLabelsRef}
+                hiddenSectionIds={hiddenSectionIds}
+                showDepthLabels={showDepthLabels}
+                showGrid={showGrid}
+                showCenterline={showCenterline}
+                showOrientationAxes={showOrientationAxes}
+              />
+            </Canvas>
+          </ViewportBoundary>
+          <ReferenceLabels references={references} labelsRef={labelsRef} />
+          <DepthLabelOverlay
+            labels={depthLabels}
+            overlayRef={depthLabelsRef}
+            enabled={showDepthLabels}
+          />
+          {ready && allHidden && (
+            <p
+              role="status"
+              className="pointer-events-none absolute inset-x-4 top-4 flex flex-wrap items-center justify-center gap-2 text-center text-sm text-muted-foreground"
+            >
+              All sections are hidden.
+              <Button
+                className="pointer-events-auto"
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setAllVisible(true)}
+              >
+                Show All
+              </Button>
+            </p>
+          )}
+        </div>
+      </div>
     </>
+  )
+}
+
+function ViewerToggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  const id = useId()
+  return (
+    <label
+      htmlFor={id}
+      className="flex min-h-7 items-center justify-between gap-3 text-xs"
+    >
+      <span>{label}</span>
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-label={label}
+      />
+    </label>
   )
 }
 
@@ -405,7 +408,8 @@ function ViewportButton({
         render={
           <Button
             type="button"
-            variant={pressed ? "secondary" : "outline"}
+            variant="outline"
+            className="aria-pressed:border-info-solid aria-pressed:bg-info-solid aria-pressed:text-white aria-pressed:hover:bg-info-solid/90 aria-pressed:hover:text-white dark:aria-pressed:bg-info-solid dark:aria-pressed:hover:bg-info-solid/90"
             size="icon"
             aria-label={label}
             aria-pressed={pressed}
@@ -416,7 +420,7 @@ function ViewportButton({
       >
         <Icon aria-hidden="true" />
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
   )
 }

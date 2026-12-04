@@ -22,7 +22,9 @@ export const depthFormat = new Intl.NumberFormat("en", {
 export function createReferences(model: DisplayGeometry) {
   const { height, shallowestMd, deepestMd, verticalScale, radius } = model
   const rulerX = -radius - 0.3
-  const gridY = -height - 0.16
+  // Geometry is rebased at shallowestMd: convert measured depth zero into
+  // the same display coordinates rather than placing the grid at the bottom.
+  const gridY = shallowestMd * verticalScale
   const labels: ReferenceLabel[] = [
     { type: "title", text: "MD (m)", position: [rulerX - 0.16, 0.23, 0] },
   ]

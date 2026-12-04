@@ -1,10 +1,13 @@
-import { useNavigate, useSearch } from "@tanstack/react-router"
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import {
+  BoxDashedIcon,
+  ChevronRightIcon,
   LayersIcon,
   ListIcon,
   PlusIcon,
   RulerIcon,
   ShieldCheckIcon,
+  SquareDashedIcon,
 } from "lucide-react"
 import {
   type ReactNode,
@@ -62,7 +65,7 @@ import { type SectionEditor, SectionSheet } from "../section-sheet"
 import { deriveGeometry } from "./derived-geometry"
 import {
   CardHeading,
-  ModeSelector,
+  WellboreGeometrySummary,
   WellboreVisualizationCard,
 } from "./wellbore-visualization-card"
 
@@ -91,6 +94,9 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
   }
   const [selection, setSelection] = useState<Selection>(null)
   const [creation, setCreation] = useState<SectionEditor | null>(null)
+  const [dialogCreation, setDialogCreation] = useState<SectionEditor | null>(
+    null,
+  )
   const [editorVersion, setEditorVersion] = useState(0)
   const [mode, setMode] = useState<"2d" | "3d">("2d")
   const [loaded3D, setLoaded3D] = useState(false)
@@ -98,8 +104,9 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
     () => new Set(),
   )
   const [depthLabels, setDepthLabels] = useState(true)
-  const [centerline, setCenterline] = useState(true)
   const [grid, setGrid] = useState(true)
+  const [viewerControlsTarget, setViewerControlsTarget] =
+    useState<HTMLDivElement | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [deletion, setDeletion] = useState<{
     record: GeometrySection
@@ -237,7 +244,11 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
     hiddenIds,
     readOnly: failed || loading || mutation.isPending,
     onVisibility: setVisibility,
-    onEdit: startEditor,
+    onEdit: (next: SectionEditor) => {
+      if (activeView === "actual" && next.kind === "actual") {
+        if (canDiscard()) setDialogCreation(next)
+      } else startEditor(next)
+    },
     onDelete: (record: GeometrySection, kind: SectionKind) => {
       if (canDiscard()) setDeletion({ record, kind })
     },
@@ -277,7 +288,11 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
       size="sm"
       variant="outline"
       disabled={!data || mutation.isPending}
-      onClick={() => startEditor({ kind, mode: "add" })}
+      onClick={() => {
+        if (activeView === "actual" && kind === "actual") {
+          if (canDiscard()) setDialogCreation({ kind, mode: "add" })
+        } else startEditor({ kind, mode: "add" })
+      }}
     >
       <PlusIcon />
       Add section
@@ -289,21 +304,108 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
       ref={actualRef}
       className="min-w-0 overflow-hidden rounded-xl border bg-card"
     >
-      <CardHeading title="Actual geometry" action={add("actual")} />
-      {loading ? (
-        <TableLoading actual />
-      ) : failed ? (
-        errorPanel("actual geometry")
-      ) : (
-        <GeometryTable
-          {...tableProps}
-          kind="actual"
-          records={actual}
-          selectedId={selection?.kind === "actual" ? selection.id : null}
-          onSelect={(id) => select("actual", id)}
-        />
+      {activeView !== "actual" && (
+        <CardHeading title="Actual geometry" action={add("actual")} />
       )}
+      <div className={activeView === "actual" ? "p-4" : undefined}>
+        {loading ? (
+          <TableLoading actual actualPage={activeView === "actual"} />
+        ) : failed ? (
+          errorPanel("actual geometry")
+        ) : (
+          <GeometryTable
+            {...tableProps}
+            kind="actual"
+            actualPage={activeView === "actual"}
+            records={actual}
+            selectedId={selection?.kind === "actual" ? selection.id : null}
+            onSelect={(id) => select("actual", id)}
+          />
+        )}
+      </div>
     </section>
+  )
+
+  const visualizationControls = (
+    <div className="font-normal">
+      <div
+        className={
+          activeView === "actual" || mode === "2d"
+            ? "grid gap-4 p-4"
+            : "grid gap-4 p-4 sm:grid-cols-2 @min-[1100px]:grid-cols-1 @min-[1300px]:grid-cols-2"
+        }
+      >
+        <div className="min-w-0 space-y-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-3 text-[13px]">
+            <span className="font-medium">View mode</span>
+            <fieldset
+              aria-label="View mode"
+              className="inline-flex shrink-0 items-center overflow-hidden rounded-lg bg-muted/50"
+            >
+              {(["2d", "3d"] as const).map((value) => {
+                const Icon = value === "2d" ? SquareDashedIcon : BoxDashedIcon
+                return (
+                  <Button
+                    key={value}
+                    type="button"
+                    variant="ghost"
+                    size="default"
+                    aria-pressed={mode === value}
+                    onClick={() => changeMode(value)}
+                    className="h-8 w-16 gap-1.5 rounded-md border-0 px-0 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:translate-y-0 aria-pressed:bg-zinc-950 aria-pressed:text-white aria-pressed:hover:bg-zinc-800 aria-pressed:hover:text-white motion-reduce:transition-none dark:aria-pressed:hover:bg-zinc-800 dark:aria-pressed:hover:text-white"
+                  >
+                    <Icon aria-hidden="true" className="size-4" />
+                    {value.toUpperCase()}
+                  </Button>
+                )
+              })}
+            </fieldset>
+          </div>
+          <p className="text-xs font-medium text-muted-foreground">
+            Section visibility
+          </p>
+          <Toggle
+            label="Show all"
+            checked={
+              actual.length > 0 && actual.every(({ id }) => !hiddenIds.has(id))
+            }
+            disabled={loading || failed || !actual.length}
+            onChange={(visible) =>
+              setHiddenIds(
+                visible ? new Set() : new Set(actual.map(({ id }) => id)),
+              )
+            }
+          />
+          {loading ? (
+            <Skeleton className="h-28" />
+          ) : (
+            actual.map((record, index) => (
+              <Toggle
+                key={record.id}
+                label={`${record.section_type} · ${diameterText(record.od_inch ?? record.bore_diameter_inch)} in`}
+                checked={!hiddenIds.has(record.id)}
+                onChange={(visible) => setVisibility(record.id, visible)}
+              >
+                <SectionColorMarker type={record.section_type} index={index} />
+              </Toggle>
+            ))
+          )}
+          {!loading && !actual.length && (
+            <p className="text-xs text-muted-foreground">
+              {failed ? "Geometry unavailable." : "No sections to display."}
+            </p>
+          )}
+        </div>
+        {mode === "3d" && (
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">
+              Display settings
+            </p>
+            <div ref={setViewerControlsTarget} />
+          </div>
+        )}
+      </div>
+    </div>
   )
 
   return (
@@ -364,27 +466,29 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
           </Button>
         ))}
       </nav>
-      <dl className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 @min-[850px]:grid-cols-4">
-        {metrics.map(({ label, value, icon: Icon }) => (
-          <div
-            key={label}
-            className="flex min-h-[84px] min-w-0 items-center gap-3 rounded-xl border bg-card px-4 py-3"
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <Icon className="size-4" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <dt className="text-[13px] text-muted-foreground">{label}</dt>
-              <dd
-                aria-busy={loading}
-                className={`mt-1 font-semibold tabular-nums ${label === "Geometry review" ? "text-lg" : "text-[22px]"}`}
-              >
-                {loading ? <Skeleton className="h-7 w-24" /> : value}
-              </dd>
+      {activeView !== "actual" && (
+        <dl className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 @min-[850px]:grid-cols-4">
+          {metrics.map(({ label, value, icon: Icon }) => (
+            <div
+              key={label}
+              className="flex min-h-[84px] min-w-0 items-center gap-3 rounded-xl border bg-card px-4 py-3"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <Icon className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <dt className="text-[13px] text-muted-foreground">{label}</dt>
+                <dd
+                  aria-busy={loading}
+                  className={`mt-1 font-semibold tabular-nums ${label === "Geometry review" ? "text-lg" : "text-[22px]"}`}
+                >
+                  {loading ? <Skeleton className="h-7 w-24" /> : value}
+                </dd>
+              </div>
             </div>
-          </div>
-        ))}
-      </dl>
+          ))}
+        </dl>
+      )}
       {query.isError && data && (
         <InlineQueryError
           title="Unable to refresh geometry"
@@ -394,10 +498,54 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
         />
       )}
       <div>
-        <div className={activeView === "actual" ? "min-w-0" : workspaceGrid}>
+        <div
+          className={
+            activeView === "actual"
+              ? "grid min-w-0 items-start gap-4 @min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]"
+              : workspaceGrid
+          }
+        >
           <div className="min-w-0">
             <div>
               <WellboreVisualizationCard
+                title={activeView === "actual" ? "Actual Wellbore" : undefined}
+                description={
+                  activeView === "actual"
+                    ? "Actual section geometry"
+                    : undefined
+                }
+                showModeSelector={false}
+                viewerControlsTarget={viewerControlsTarget}
+                showSummary={activeView !== "actual"}
+                leftPanel={
+                  activeView === "actual" ? (
+                    <WellboreGeometrySummary
+                      geometry={geometry}
+                      loading={loading}
+                      failed={failed}
+                      selectedSectionId={
+                        selection?.kind === "actual" ? selection.id : null
+                      }
+                      onSelect={(id) => select("actual", id)}
+                    />
+                  ) : undefined
+                }
+                headerAction={
+                  search.view === "overview" ? (
+                    <Link
+                      to="/wells/$wellId/wellbore"
+                      params={{ wellId }}
+                      search={{ ...search, view: "actual" }}
+                      aria-label="More actual geometry details"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-bold outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      More{" "}
+                      <ChevronRightIcon className="size-4" aria-hidden="true" />
+                    </Link>
+                  ) : activeView === "actual" ? (
+                    add("actual")
+                  ) : undefined
+                }
                 containerRef={visualizationRef}
                 geometry={geometry}
                 loading={loading}
@@ -419,15 +567,15 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
                 loaded3D={loaded3D}
                 changeMode={changeMode}
                 depthLabels={depthLabels}
-                centerline={centerline}
                 grid={grid}
                 setDepthLabels={setDepthLabels}
                 setGrid={setGrid}
               />
             </div>
           </div>
-          <div hidden={activeView !== "overview"} className="min-w-0 space-y-4">
+          <div hidden={activeView === "actual"} className="min-w-0 space-y-4">
             <section
+              hidden={activeView !== "overview"}
               ref={inspectorRef}
               className="min-w-0 overflow-hidden rounded-xl border bg-card"
             >
@@ -489,71 +637,21 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
                 </div>
               )}
             </section>
-            <section
-              hidden={activeView !== "overview"}
-              className="min-w-0 overflow-hidden rounded-xl border bg-card"
-            >
-              <CardHeading title="Visualization controls" />
-              <div className="grid gap-4 p-4 sm:grid-cols-2 @min-[1100px]:grid-cols-1 @min-[1300px]:grid-cols-2">
-                <div className="min-w-0 space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Section visibility
-                  </p>
-                  {loading ? (
-                    <Skeleton className="h-28" />
-                  ) : (
-                    actual.map((record, index) => (
-                      <Toggle
-                        key={record.id}
-                        label={`${record.section_type} · ${diameterText(record.od_inch ?? record.bore_diameter_inch)} in`}
-                        checked={!hiddenIds.has(record.id)}
-                        onChange={(visible) =>
-                          setVisibility(record.id, visible)
-                        }
-                      >
-                        <ColorDot type={record.section_type} index={index} />
-                      </Toggle>
-                    ))
-                  )}
-                  {!loading && !actual.length && (
-                    <p className="text-xs text-muted-foreground">
-                      {failed
-                        ? "Geometry unavailable."
-                        : "No sections to display."}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Display settings
-                  </p>
-                  <Toggle
-                    label="Depth labels"
-                    checked={depthLabels}
-                    onChange={setDepthLabels}
-                  />
-                  {mode === "2d" && (
-                    <Toggle
-                      label="Centerline"
-                      checked={centerline}
-                      onChange={setCenterline}
-                    />
-                  )}
-                  <Toggle
-                    label={mode === "2d" ? "Depth grid" : "Ground grid"}
-                    checked={grid}
-                    onChange={setGrid}
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
-                    <span>View mode</span>
-                    <ModeSelector mode={mode} onChange={changeMode} />
-                  </div>
-                </div>
-              </div>
+            <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
+              {activeView === "overview" && visualizationControls}
             </section>
           </div>
+          {activeView === "actual" && (
+            <section
+              aria-label="Section visibility controls"
+              className="min-w-0 overflow-hidden rounded-xl border bg-card"
+            >
+              {visualizationControls}
+            </section>
+          )}
         </div>
       </div>
+      {activeView === "actual" && actualGeometryTable}
       <div hidden={activeView !== "overview"}>
         <div className={workspaceGrid}>
           {activeView === "overview" && actualGeometryTable}
@@ -623,11 +721,20 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
           onClose={() => setDeletion(null)}
         />
       )}
+      {dialogCreation && (
+        <SectionSheet
+          editor={dialogCreation}
+          wellId={wellId}
+          presentation="dialog"
+          onSave={save}
+          onClose={() => setDialogCreation(null)}
+        />
+      )}
     </div>
   )
 }
 
-function ColorDot({
+function SectionColorMarker({
   type,
   index,
 }: {
@@ -638,7 +745,7 @@ function ColorDot({
     <span
       aria-hidden="true"
       style={sectionColorStyle(type, index)}
-      className={`size-2 shrink-0 rounded-full bg-current ${sectionColorClass}`}
+      className={`size-3 shrink-0 rounded-[3px] border border-black/15 bg-current dark:border-white/20 ${sectionColorClass}`}
     />
   )
 }
@@ -647,11 +754,13 @@ function Toggle({
   checked,
   onChange,
   children,
+  disabled = false,
 }: {
   label: string
   checked: boolean
   onChange: (checked: boolean) => void
   children?: ReactNode
+  disabled?: boolean
 }) {
   const id = useId()
   return (
@@ -666,16 +775,25 @@ function Toggle({
       <Switch
         id={id}
         checked={checked}
+        disabled={disabled}
         onCheckedChange={onChange}
         aria-label={label}
       />
     </label>
   )
 }
-function TableLoading({ actual = false }: { actual?: boolean }) {
-  const headings = actual
-    ? actualHeadings
-    : ["Hole size (in)", "Casing OD (in)", "Section TD (m)", "Actions"]
+function TableLoading({
+  actual = false,
+  actualPage = false,
+}: {
+  actual?: boolean
+  actualPage?: boolean
+}) {
+  const headings = actualPage
+    ? ["#", ...actualHeadings.slice(1)]
+    : actual
+      ? actualHeadings
+      : ["Hole size (in)", "Casing OD (in)", "Section TD (m)", "Actions"]
   return (
     <Table aria-busy="true" aria-label="Loading geometry">
       <TableHeader>

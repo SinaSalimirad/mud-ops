@@ -25,7 +25,7 @@ export function OrientationGizmo({
   referenceColor: string
 }) {
   return (
-    <GizmoHelper alignment="bottom-left" margin={[45, 44]}>
+    <GizmoHelper alignment="bottom-right" margin={[45, 44]}>
       <group name="Orientation axes" visible={visible}>
         {AXES.map((axis) => (
           <OrientationAxis

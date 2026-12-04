@@ -29,7 +29,6 @@ export function WellboreSchematic2D({
   hiddenSectionIds,
   showDepthLabels = true,
   showCenterline = true,
-  showGrid = false,
   preserveAnnularGaps = false,
 }: {
   sections: readonly ActualSection[]
@@ -37,7 +36,6 @@ export function WellboreSchematic2D({
   hiddenSectionIds?: ReadonlySet<string>
   showDepthLabels?: boolean
   showCenterline?: boolean
-  showGrid?: boolean
   preserveAnnularGaps?: boolean
   highlightedSectionId?: string | null
   onSectionHover?: (id: string | null) => void
@@ -77,16 +75,6 @@ export function WellboreSchematic2D({
         />
         {layout.ticks.map((depth) => (
           <g key={depth}>
-            {showGrid && (
-              <line
-                x1="64"
-                x2="288"
-                y1={layout.depthY(depth)}
-                y2={layout.depthY(depth)}
-                className="stroke-border"
-                strokeDasharray="2 5"
-              />
-            )}
             <line
               x1="53"
               x2="63"

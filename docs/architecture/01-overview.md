@@ -353,7 +353,6 @@ use `deriveGeometry` and the existing well-scoped query; Three.js remains lazy
 until 3D is requested. This supersedes the earlier general-overview compact
 transform, 59/41 outer grid, and SVG-only description above.
 
-
 The schematic uses a nested mechanical cross-section style with neutral hatched
 material, strong colored bore edges, square stepped end symbols, and lightly
 filled rough open-hole edges. Each independent Top/Bottom MD interval is retained,
@@ -403,7 +402,50 @@ that view. Overview's shared geometry tools, persistence and stored records are
 retained; this UI reset does not delete engineering data.
 
 The Actual Geometry rebuild now starts with the shared Wellbore visualization
-card at full width, including its schematic/cutaway, depth summary and actual
-section list. The same mounted card and presentation state serve Overview and
+card in a three-column desktop layout: Visualization controls on the left,
+schematic/cutaway in the center, and the shared depth/actual-section summary
+on the right. Narrow screens stack these regions. The same mounted card and presentation state serve Overview and
 Actual; switching 2D/3D inside Actual stays on that tab. The previous Actual table
 and inspector are still absent from that view. Creation uses Overview's inspector.
+
+In Actual Geometry, Depth summary and Sections (actual) are embedded as the left
+panel of the Wellbore overview card, separated from the drawing by a subtle
+divider. Section visibility controls occupy the separate right column. Controls
+and diagram share one presentation state; narrow screens stack the regions.
+
+The 3D viewer's existing toolbar is portaled into Display settings in the scoped
+workspace, including layers, depth labels, zoom, grid, orientation axes, camera
+fit/reset and fullscreen. Only the active view mounts that toolbar target. The
+renderer/camera stay mounted; fullscreen temporarily renders its toolbar locally,
+while standalone viewers retain their original controls when no target is supplied.
+
+Display settings uses switches for 3D depth labels, the ground grid, and the
+orientation axes. The embedded viewer omits its duplicate Layers menu, since
+Section visibility already controls individual records. The grid lies at MD 0,
+converted into the renderer's shallowest-MD-rebased coordinates; camera framing
+includes that datum when actual sections start below zero depth.
+
+Camera actions (zoom in/out, fit, reset and fullscreen) now occupy an icon-only
+vertical toolbar to the left of the 3D canvas. Tooltips name each action; arrow
+keys and Home/End move focus within the toolbar. The toolbar floats at the top-left inside the canvas viewport and reserves no
+separate column. Display settings retains the depth-label,
+ground-grid and axes switches. The same toolbar supports entering/exiting
+fullscreen without a second labeled fullscreen button above the canvas.
+
+The 3D hand tool enables free screen-plane camera panning, with pointer capture
+for both horizontal and vertical movement. Orbit is disabled while the hand tool is active;
+fit/reset recenters the view. Resizing retains the presentation pan offset.
+Wheel/pinch zoom and direct +/- canvas-key zoom are disabled: zoom changes use
+the toolbar actions. Fit view uses the Focus icon. Engineering coordinates and
+saved geometry are unaffected by these presentation interactions.
+
+Active toolbar toggles use the blue info color with a contrasting icon. The
+redundant 3D Cutaway / Actual geometry heading is removed above the canvas;
+the viewer retains an accessible name.
+
+The shared 2D and 3D drawing regions use the same responsive viewport height
+(clamp of 24rem, 60dvh, 35rem), including their loading placeholders. The 3D
+section-type legend floats inside the bottom of the canvas, with room reserved
+for the orientation gizmo. The visible interaction-help line and numeric radial
+exaggeration readout are removed. Geometry dimensions and radial scaling are
+unchanged; camera fitting reserves room for the in-canvas legend.

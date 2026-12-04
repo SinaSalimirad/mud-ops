@@ -9,6 +9,13 @@ import { useEffect, useId } from "react"
 import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -64,9 +71,11 @@ export function SectionSheet({
   onSave,
   onClose,
   inline = false,
+  presentation = "sheet",
   onDraftStateChange,
 }: {
   inline?: boolean
+  presentation?: "sheet" | "dialog"
   onDraftStateChange?: (dirty: boolean, pending: boolean) => void
   editor: SectionEditor
   wellId: string
@@ -423,6 +432,23 @@ export function SectionSheet({
     </form>
   )
   if (inline) return content
+  if (presentation === "dialog")
+    return (
+      <Dialog open onOpenChange={(open) => !open && close()}>
+        <DialogContent
+          showCloseButton={false}
+          className="w-full max-w-lg gap-0 p-0"
+        >
+          <DialogHeader className="py-4">
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>
+              Enter the section dimensions and measured depth.
+            </DialogDescription>
+          </DialogHeader>
+          {content}
+        </DialogContent>
+      </Dialog>
+    )
   return (
     <Sheet
       open
