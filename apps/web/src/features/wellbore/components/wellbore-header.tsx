@@ -69,19 +69,13 @@ export function WellboreHeader({
             size="sm"
             variant={search.view === item.value ? "secondary" : "ghost"}
             aria-current={search.view === item.value ? "page" : undefined}
-            disabled={pending || item.value === "compare"}
-            title={
-              item.value === "compare"
-                ? "Compare is not implemented"
-                : undefined
-            }
+            disabled={pending}
             onClick={() => {
-              if (item.value !== "compare")
-                void navigate({
-                  to: "/wells/$wellId/wellbore",
-                  params: { wellId },
-                  search: { ...search, view: item.value },
-                })
+              void navigate({
+                to: "/wells/$wellId/wellbore",
+                params: { wellId },
+                search: { ...search, view: item.value },
+              })
             }}
           >
             {item.label}

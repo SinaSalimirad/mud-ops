@@ -2,20 +2,12 @@ export const wellboreViews = [
   { value: "overview", label: "Overview" },
   { value: "actual", label: "Actual Geometry" },
   { value: "planned", label: "Planned Geometry" },
-  { value: "schematic", label: "2D Schematic" },
-  { value: "cutaway", label: "3D Cutaway" },
-  { value: "compare", label: "Compare", disabled: true },
-  { value: "validation", label: "Validation" },
+  { value: "survey", label: "Directional Survey" },
 ] as const
-export type WellboreView = Exclude<
-  (typeof wellboreViews)[number]["value"],
-  "compare"
->
+export type WellboreView = (typeof wellboreViews)[number]["value"]
 export function wellboreSearch(input: Record<string, unknown>): {
   view: WellboreView
 } {
-  const supported = wellboreViews.find(
-    (item) => item.value === input.view && item.value !== "compare",
-  )
+  const supported = wellboreViews.find((item) => item.value === input.view)
   return { view: (supported?.value as WellboreView | undefined) ?? "overview" }
 }

@@ -78,7 +78,8 @@ bun run dev
 ```
 
 The development seed inserts four fictional demo organizations, five projects,
-five wells, 25 actual geometry sections and 25 planned sections. Project and well
+five wells, 25 actual geometry sections, 25 planned sections, 40 survey stations
+and five survey reference configurations. Project and well
 examples cover every lifecycle status; one completed project has no wells.
 Operator/contractor assignments include shared organizations and multiple parties.
 Stable UUIDs make repeat runs skip existing records, preserving user edits; the
@@ -86,8 +87,17 @@ whole seed is transactional. Assignments are added only for newly inserted
 projects, so repeat runs preserve changed or cleared relationships. Existing demo
 projects from earlier seed versions are not given new assignments automatically.
 Seeding is disabled when `NODE_ENV=production`. It never truncates tables.
+Survey examples include vertical paths, a horizontal landing, and an azimuth
+transition from 359 to 1 degree. Each starts at MD 0 with an explicitly identified
+zero-coordinate origin; north reference remains unknown. Survey seeding skips an
+entire well if any stations or reference settings already exist, preserving user
+measurements, deleted stations and configured references on subsequent runs.
 
 ## Wellbore workspace
+
+Wellbore navigation contains Overview, Actual Geometry, Planned Geometry and
+Directional Survey. Actual's 2D/3D controls remain inside its workspace; the
+standalone Schematic, Cutaway, Compare and Validation navigation items are removed.
 
 Open a well from `/wells` and select its **Wellbore** tab. The existing geometry
 tables, validation, inspector, section forms and interactive Three.js cutaway use

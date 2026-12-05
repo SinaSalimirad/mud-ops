@@ -1,6 +1,7 @@
 import type { Well } from "@mud-ops/schemas"
 import { and, count, desc, eq } from "drizzle-orm"
 import { db, type Transaction } from "../../db"
+import { survey, surveySettings } from "../../db/schemas/survey.schema"
 import { wells } from "../../db/schemas/well.schema"
 import {
   wellboreGeometries,
@@ -90,10 +91,25 @@ export const wellQuery = {
     return {
       actualSections: actual?.total ?? 0,
       plannedSections: planned?.total ?? 0,
+      surveyRecords:
+        (
+          await tx
+            .select({ total: count() })
+            .from(survey)
+            .where(eq(survey.well_id, id))
+        )[0].total +
+        (
+          await tx
+            .select({ total: count() })
+            .from(surveySettings)
+            .where(eq(surveySettings.well_id, id))
+        )[0].total,
     }
   },
   async deleteAll(id: string, tx: Transaction) {
     // The service holds the parent FOR UPDATE lock, blocking new child inserts.
+    await tx.delete(survey).where(eq(survey.well_id, id))
+    await tx.delete(surveySettings).where(eq(surveySettings.well_id, id))
     await tx
       .delete(wellboreGeometries)
       .where(eq(wellboreGeometries.well_id, id))

@@ -1,0 +1,1 @@
+ALTER TABLE "wellbore_geometry_planned" DROP COLUMN "section_type";
