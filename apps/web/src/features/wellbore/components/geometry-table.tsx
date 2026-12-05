@@ -61,6 +61,7 @@ const plannedHeadings = [
 export function GeometryTable({
   kind,
   actualPage = false,
+  plannedPage = false,
   records,
   filtered,
   selectedId,
@@ -74,6 +75,7 @@ export function GeometryTable({
 }: {
   kind: SectionKind
   actualPage?: boolean
+  plannedPage?: boolean
   records: readonly GeometrySection[]
   filtered?: boolean
   selectedId: string | null
@@ -86,6 +88,7 @@ export function GeometryTable({
   onDelete: (record: GeometrySection, kind: SectionKind) => void
 }) {
   const actual = kind === "actual"
+  const dedicatedPage = actualPage || plannedPage
   const actualSections = records.filter(
     (record): record is import("../workspace-data").ActualSection =>
       "section_type" in record,
@@ -95,9 +98,11 @@ export function GeometryTable({
   )
   const headings = actualPage
     ? ["#", ...actualHeadings.slice(1)]
-    : actual
-      ? actualHeadings
-      : plannedHeadings
+    : plannedPage
+      ? ["#", ...plannedHeadings]
+      : actual
+        ? actualHeadings
+        : plannedHeadings
   const addLabel = actual ? "Add Section" : "Add Planned Section"
 
   if (!records.length)
@@ -159,11 +164,11 @@ export function GeometryTable({
               scope="col"
               className={
                 label === "Actions"
-                  ? actualPage
+                  ? dedicatedPage
                     ? "px-3 text-center text-xs"
                     : "pr-3 pl-1.5 text-right text-xs"
-                  : actualPage
-                    ? `px-3 text-xs ${label === "Section Type" ? "text-left" : "text-center"}`
+                  : dedicatedPage
+                    ? `px-3 text-xs ${label === "Section Type" || (plannedPage && label === "Hole size (in)") ? "text-left" : "text-center"}`
                     : "px-1.5 text-xs first:pl-2"
               }
             >
@@ -191,7 +196,7 @@ export function GeometryTable({
                   onSelect(record.id)
               }}
             >
-              {actualPage && (
+              {dedicatedPage && (
                 <TableCell className="px-3 text-center text-muted-foreground">
                   {index + 1}
                 </TableCell>
@@ -253,18 +258,43 @@ export function GeometryTable({
                   <TableCell>
                     <SelectRecord
                       selected={selected}
+                      highlighted={plannedPage}
                       label={name}
                       onSelect={() => onSelect(record.id)}
                     >
-                      {diameterText(record.section_size_inch)}
+                      <span className="inline-flex items-center gap-2">
+                        {plannedPage && (
+                          <span
+                            aria-hidden="true"
+                            style={sectionColorStyle(
+                              record.casing_size_inch == null
+                                ? "Open Hole"
+                                : "Casing",
+                              index,
+                            )}
+                            className={`size-3 shrink-0 rounded-[2px] bg-current ${sectionColorClass}`}
+                          />
+                        )}
+                        {diameterText(record.section_size_inch)}
+                      </span>
                     </SelectRecord>
                   </TableCell>
-                  <TableCell>{diameterText(record.casing_size_inch)}</TableCell>
-                  <TableCell>{measurementText(record.section_td_m)}</TableCell>
+                  <TableCell
+                    className={plannedPage ? "text-center" : undefined}
+                  >
+                    {diameterText(record.casing_size_inch)}
+                  </TableCell>
+                  <TableCell
+                    className={plannedPage ? "text-center" : undefined}
+                  >
+                    {measurementText(record.section_td_m)}
+                  </TableCell>
                 </>
               )}
               <TableCell
-                className={actualPage ? "px-3 text-center" : "pr-3 text-right"}
+                className={
+                  dedicatedPage ? "px-3 text-center" : "pr-3 text-right"
+                }
               >
                 {!readOnly && (
                   <DropdownMenu>

@@ -11,6 +11,12 @@ import {
 } from "../../db/schemas/wellbore.schema"
 
 export const wellboreQuery = {
+  plannedAtDepth(wellId: string, depth: number, tx: Transaction) {
+    return tx
+      .select({ id: planned.id })
+      .from(planned)
+      .where(and(eq(planned.well_id, wellId), eq(planned.section_td_m, depth)))
+  },
   async actualSection(wellId: string, sectionId: string, tx: Transaction) {
     const [row] = await tx
       .select()

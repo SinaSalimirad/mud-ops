@@ -132,6 +132,23 @@ export const wellboreService = {
         checkWellId(wellId, body)
         if (!(await wellboreQuery.well(wellId, tx, true)))
           throw new WellboreError(404, "Well not found.")
+        // The well lock serializes writes so concurrent requests cannot create
+        // two drilling stages with the same TD through this service.
+        const sameDepth = await wellboreQuery.plannedAtDepth(
+          wellId,
+          body.section_td_m,
+          tx,
+        )
+        if (sameDepth.some((row) => row.id !== sectionId))
+          throw new WellboreError(
+            422,
+            "A planned section already uses this TD.",
+            {
+              section_td_m: [
+                "Choose a different TD so each drilling stage has a distinct interval.",
+              ],
+            },
+          )
         const row = await wellboreQuery.savePlanned(wellId, body, sectionId, tx)
         if (!row)
           throw new WellboreError(404, "Section not found in this well.")
