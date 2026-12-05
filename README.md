@@ -113,6 +113,47 @@ geometry returns 422, and dependent records prevent deleting a well.
 
 Vite forwards `/api` to `http://127.0.0.1:5000` by default. Set `MUD_OPS_API_URL` for a different development API address. A deployed web host must forward `/api` requests to Elysia and provide the deployment's access controls. The repository has no authentication middleware.
 
+## Wellbore capacity and volume calculations
+
+Calculations live in `@mud-ops/calcs`; shared request/response validation lives
+in `@mud-ops/schemas`. The Wellbore API exposes the following read-only operations
+under `/api/wells/:id/wellbore`. All require an existing well.
+
+| Method | Path | Input |
+| ------ | ---- | ----- |
+| POST | `/calculations/circular-capacity` | `bore_diameter_inch` |
+| POST | `/calculations/circular-volume` | `bore_diameter_inch`, `length_m` |
+| POST | `/calculations/annular-capacity` | `outer_diameter_inch`, `inner_diameter_inch` |
+| POST | `/calculations/annular-volume` | `outer_diameter_inch`, `inner_diameter_inch`, `length_m` |
+| POST | `/calculations/section-annulus` | `outer_section_id`, `inner_section_id` |
+| GET | `/actual/:sectionId/volume` | Actual section ID in the path |
+
+Bodies are strict JSON objects. Diameters are inches; lengths are metres of MD.
+Capacity responses contain `capacity_m3_per_m` and `capacity_bbl_per_m`.
+Volume responses also contain `length_m`, `volume_m3` and `volume_bbl`.
+Saved-section responses include their IDs, diameters and the calculated MD interval.
+No calculated values are stored and no migration is required.
+
+Circular capacity is `PI / 4 * (diameter_inch * 0.0254)^2`.
+Annular capacity is `PI / 4 * 0.0254^2 * (outer_diameter_inch^2 - inner_diameter_inch^2)`.
+Volume is capacity multiplied by MD length. Computation retains full precision;
+one barrel is exactly `0.158987294928 m3`. The supplied workbook's WBG sheet
+links to DMR's circular-volume calculations, which use the same geometric formula
+but round intermediate values and use `6.29 bbl/m3`; last-digit differences are expected.
+
+A saved section uses `bore_diameter_inch`, which represents the hole diameter for
+Open Hole and the ID for a tubular, over `bottom_md_m - top_md_m`.
+For two saved actual sections, the outer boundary uses the enclosing section's
+bore/ID and the inner boundary uses the inner tubular's OD. The shared interval is
+`max(top MD)` through `min(bottom MD)`. Planned records have no stored top MD or
+tubular ID and are not accepted by these saved-section operations.
+
+Invalid dimensions, reversed/equal diameters, identical section IDs, intervals
+without positive overlap, and an Open Hole inner section return 422. Missing
+wells or sections (including sections belonging to another well) return 404.
+Saved-section calculations read the well and geometry in one repeatable-read,
+read-only transaction so their dimensions and depths come from the same snapshot.
+
 ## Lifecycle status update
 
 Project and well lifecycle values are `active`, `on hold`, `suspended`, `planned`

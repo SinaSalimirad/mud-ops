@@ -11,6 +11,13 @@ import {
 } from "../../db/schemas/wellbore.schema"
 
 export const wellboreQuery = {
+  async actualSection(wellId: string, sectionId: string, tx: Transaction) {
+    const [row] = await tx
+      .select()
+      .from(actual)
+      .where(and(eq(actual.well_id, wellId), eq(actual.id, sectionId)))
+    return row
+  },
   async well(wellId: string, tx: Transaction, lock = false) {
     const query = tx
       .select({ id: wells.id, name: wells.name })

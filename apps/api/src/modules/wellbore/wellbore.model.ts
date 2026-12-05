@@ -1,12 +1,30 @@
 import {
+  annularCapacityInputSchema,
+  annularVolumeInputSchema,
+  circularCapacityInputSchema,
+  circularVolumeInputSchema,
+  sectionAnnulusInputSchema,
+  sectionAnnulusResponseSchema,
+  sectionVolumeResponseSchema,
+  wellboreCapacityResponseSchema,
   wellboreGeometryCreateSchema,
   wellboreGeometryPlannedCreateSchema,
   wellboreGeometryPlannedResponseSchema,
   wellboreGeometryResponseSchema,
+  wellboreVolumeResponseSchema,
 } from "@mud-ops/schemas"
 import * as z from "zod"
 
 export const wellboreModel = {
+  circularCapacity: circularCapacityInputSchema,
+  circularVolume: circularVolumeInputSchema,
+  annularCapacity: annularCapacityInputSchema,
+  annularVolume: annularVolumeInputSchema,
+  sectionAnnulus: sectionAnnulusInputSchema,
+  capacityResponse: wellboreCapacityResponseSchema,
+  volumeResponse: wellboreVolumeResponseSchema,
+  sectionVolumeResponse: sectionVolumeResponseSchema,
+  sectionAnnulusResponse: sectionAnnulusResponseSchema,
   params: z.strictObject({ id: z.uuid() }),
   sectionParams: z.strictObject({ id: z.uuid(), sectionId: z.uuid() }),
   actual: wellboreGeometryCreateSchema,

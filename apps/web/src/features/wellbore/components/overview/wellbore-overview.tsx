@@ -62,6 +62,11 @@ import {
   sectionColorStyle,
 } from "../schematic-2d/wellbore-schematic-2d"
 import { type SectionEditor, SectionSheet } from "../section-sheet"
+import { calculateActualGeometry } from "./actual-calculations"
+import {
+  ActualCalculationDetails,
+  ActualCalculationSummary,
+} from "./actual-calculations-panel"
 import { deriveGeometry } from "./derived-geometry"
 import {
   CardHeading,
@@ -84,6 +89,7 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
   const failed = !data && !loading
   const geometry = useMemo(() => deriveGeometry(data), [data])
   const { actual, planned, actualTD, plannedTD } = geometry
+  const calculations = useMemo(() => calculateActualGeometry(actual), [actual])
   const activeView = search.view === "actual" ? "actual" : "overview"
   const openView = (view: WellboreView) => {
     void navigate({
@@ -396,7 +402,7 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
             </p>
           )}
         </div>
-        {mode === "3d" && (
+        {mode === "3d" && activeView !== "actual" && (
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">
               Display settings
@@ -501,12 +507,18 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
         <div
           className={
             activeView === "actual"
-              ? "grid min-w-0 items-start gap-4 @min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]"
+              ? "grid min-w-0 items-stretch gap-4 @min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]"
               : workspaceGrid
           }
         >
           <div className="min-w-0">
-            <div>
+            <div
+              className={
+                activeView === "actual"
+                  ? "flex h-full min-w-0 flex-col [&>section]:flex-1"
+                  : undefined
+              }
+            >
               <WellboreVisualizationCard
                 title={activeView === "actual" ? "Actual Wellbore" : undefined}
                 description={
@@ -644,14 +656,48 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
           {activeView === "actual" && (
             <section
               aria-label="Section visibility controls"
-              className="min-w-0 overflow-hidden rounded-xl border bg-card"
+              className="min-w-0 overflow-hidden rounded-xl border bg-card @min-[1100px]:rounded-b-none @min-[1100px]:border-b-0"
             >
+              <ActualCalculationSummary
+                calculations={calculations}
+                loading={loading}
+                failed={failed}
+              />
               {visualizationControls}
             </section>
           )}
         </div>
       </div>
-      {activeView === "actual" && actualGeometryTable}
+      {activeView === "actual" && (
+        <div className="grid min-w-0 items-stretch gap-4 @min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+          {actualGeometryTable}
+          <section
+            aria-label="Display settings"
+            className="min-w-0 overflow-hidden rounded-xl border bg-card @min-[1100px]:-mt-4 @min-[1100px]:rounded-t-none"
+          >
+            <CardHeading title="Display settings" />
+            <div className="space-y-2 p-4">
+              {mode === "3d" ? (
+                <div ref={setViewerControlsTarget} />
+              ) : (
+                <Toggle
+                  label="Depth labels"
+                  checked={depthLabels}
+                  disabled={loading || failed || !actual.length}
+                  onChange={setDepthLabels}
+                />
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+      {activeView === "actual" && (
+        <ActualCalculationDetails
+          calculations={calculations}
+          loading={loading}
+          failed={failed}
+        />
+      )}
       <div hidden={activeView !== "overview"}>
         <div className={workspaceGrid}>
           {activeView === "overview" && actualGeometryTable}

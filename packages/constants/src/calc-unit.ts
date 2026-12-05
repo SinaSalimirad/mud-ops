@@ -1,0 +1,2 @@
+export const METRES_PER_INCH = 0.0254
+export const CUBIC_METRES_PER_BARREL = 0.158987294928
