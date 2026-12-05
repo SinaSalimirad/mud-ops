@@ -22,16 +22,8 @@ import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
 import {
   DataTableErrorState,
   InlineQueryError,
-  RefreshingIndicator,
 } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -42,26 +34,26 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
-import { useActiveWell } from "@/features/wells/components/well-workspace"
 import { notificationError } from "@/lib/notifications"
 import { diameterText, measurementText } from "../../measurements"
-import { type WellboreView, wellboreViews } from "../../navigation"
+import type { WellboreView } from "../../navigation"
 import {
   type GeometrySection,
   type SectionKind,
   type SectionWrite,
   useSectionMutation,
   useWellboreData,
-  useWells,
 } from "../../workspace-data"
 import { DeleteSectionDialog } from "../delete-section-dialog"
 import { actualHeadings, GeometryTable } from "../geometry-table"
 import { GeometryValidation } from "../geometry-validation"
+import { PlannedWellboreWorkspace } from "../planned/planned-wellbore-workspace"
 import {
   sectionColorClass,
   sectionColorStyle,
 } from "../schematic-2d/wellbore-schematic-2d"
 import { type SectionEditor, SectionSheet } from "../section-sheet"
+import { WellboreHeader } from "../wellbore-header"
 import { calculateActualGeometry } from "./actual-calculations"
 import {
   ActualCalculationDetails,
@@ -79,8 +71,15 @@ const workspaceGrid =
   "grid min-w-0 gap-4 @min-[960px]:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]"
 
 export function WellboreOverview({ wellId }: { wellId: string }) {
-  const { well } = useActiveWell()
-  const wells = useWells()
+  const search = useSearch({ from: "/wells/$wellId/wellbore" })
+  return search.view === "planned" ? (
+    <PlannedWellboreWorkspace key={wellId} wellId={wellId} />
+  ) : (
+    <WellboreOverviewContent key={wellId} wellId={wellId} />
+  )
+}
+
+function WellboreOverviewContent({ wellId }: { wellId: string }) {
   const navigate = useNavigate()
   const search = useSearch({ from: "/wells/$wellId/wellbore" })
   const query = useWellboreData(wellId)
@@ -416,62 +415,11 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
 
   return (
     <div className="@container min-w-0 space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Wellbore</h2>
-        <div className="flex items-center gap-2">
-          {query.isFetching && data && <RefreshingIndicator />}
-          <Select
-            value={wellId}
-            onValueChange={(id) => {
-              if (id && id !== wellId)
-                void navigate({
-                  to: "/wells/$wellId/wellbore",
-                  params: { wellId: id },
-                  search,
-                })
-            }}
-          >
-            <SelectTrigger
-              aria-label="Switch well"
-              className="w-48 max-w-full"
-              disabled={!wells.data?.length || mutation.isPending}
-            >
-              <SelectValue>{well.name}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {wells.data?.map((item) => (
-                <SelectItem key={item.id} value={item.id}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </header>
-      <nav
-        aria-label="Wellbore views"
-        className="flex max-w-full items-center gap-1 overflow-x-auto border-b pb-2"
-      >
-        {wellboreViews.map((item) => (
-          <Button
-            key={item.value}
-            size="sm"
-            variant={search.view === item.value ? "secondary" : "ghost"}
-            aria-current={search.view === item.value ? "page" : undefined}
-            disabled={item.value === "compare"}
-            title={
-              item.value === "compare"
-                ? "Compare is not implemented"
-                : undefined
-            }
-            onClick={() => {
-              if (item.value !== "compare") openView(item.value)
-            }}
-          >
-            {item.label}
-          </Button>
-        ))}
-      </nav>
+      <WellboreHeader
+        wellId={wellId}
+        refreshing={Boolean(query.isFetching && data)}
+        pending={mutation.isPending}
+      />
       {activeView !== "actual" && (
         <dl className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 @min-[850px]:grid-cols-4">
           {metrics.map(({ label, value, icon: Icon }) => (

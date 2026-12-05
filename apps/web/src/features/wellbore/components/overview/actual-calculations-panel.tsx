@@ -104,7 +104,7 @@ export function ActualCalculationDetails({
             <h4 className="mb-2 text-sm font-bold">
               Section capacity and volume
             </h4>
-            <Table>
+            <Table className="[&_td]:text-center [&_th]:text-center">
               <TableHeader className="bg-muted/60 [&_tr]:hover:bg-transparent">
                 <TableRow>
                   {[
@@ -182,7 +182,7 @@ export function ActualCalculationDetails({
                 clearance.
               </p>
             ) : (
-              <Table>
+              <Table className="[&_td]:text-center [&_th]:text-center">
                 <TableHeader className="bg-muted/60 [&_tr]:hover:bg-transparent">
                   <TableRow>
                     {[
