@@ -17,6 +17,7 @@ export {
   projectShape,
   projectUpdateSchema,
 } from "./project.schema"
+export * from "./survey.schema"
 export {
   rigTypeSchema,
   type Well,

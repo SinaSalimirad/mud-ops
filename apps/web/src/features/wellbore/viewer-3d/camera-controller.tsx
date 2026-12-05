@@ -27,9 +27,6 @@ export type CameraActions = {
 }
 
 const DEFAULT_DIRECTION = new Vector3(1, 1, 1).normalize()
-const DEFAULT_ORIENTATION = new Quaternion().setFromRotationMatrix(
-  new Matrix4().lookAt(DEFAULT_DIRECTION, new Vector3(), new Vector3(0, 1, 0)),
-)
 
 const MOUSE_ACTIONS = { LEFT: MOUSE.ROTATE }
 // Zoom gestures are disabled; the camera zoom changes only through toolbar actions.
@@ -41,13 +38,37 @@ export function CameraController({
   topY = 0,
   panEnabled = false,
   actionsRef,
+  sceneBounds,
+  focusPoint,
+  wheelZoom = false,
+  initialDirection = DEFAULT_DIRECTION,
+  fitPadding,
+  lockElevation = false,
 }: {
   height: number
   radius: number
   topY?: number
   panEnabled?: boolean
   actionsRef: Ref<CameraActions>
+  sceneBounds?: Box3
+  focusPoint?: Vector3 | null
+  wheelZoom?: boolean
+  initialDirection?: Vector3
+  fitPadding?: readonly [number, number]
+  lockElevation?: boolean
 }) {
+  const polarAngle = Math.acos(initialDirection.y / initialDirection.length())
+  const defaultOrientation = useMemo(
+    () =>
+      new Quaternion().setFromRotationMatrix(
+        new Matrix4().lookAt(
+          initialDirection,
+          new Vector3(),
+          new Vector3(0, 1, 0),
+        ),
+      ),
+    [initialDirection],
+  )
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null)
   const defaultZoom = useRef<number | null>(null)
   const { camera, size, invalidate, gl } = useThree()
@@ -56,11 +77,12 @@ export function CameraController({
   // complete geometry bounds in display coordinates, including hidden layers.
   const bounds = useMemo(
     () =>
+      sceneBounds ??
       new Box3(
         new Vector3(-radius, -height, -radius),
         new Vector3(radius, Math.max(0, topY), radius),
       ),
-    [height, radius, topY],
+    [height, radius, topY, sceneBounds],
   )
 
   const frame = useCallback(
@@ -78,7 +100,7 @@ export function CameraController({
       const previousDefaultZoom = defaultZoom.current
       const reset = mode === "reset" || previousDefaultZoom === null
       const direction = reset
-        ? DEFAULT_DIRECTION
+        ? initialDirection
         : camera.position.clone().sub(controls.target).normalize()
       if (mode === "fit" || reset) panOffset.current.set(0, 0, 0)
       bounds.getCenter(controls.target).add(panOffset.current)
@@ -87,7 +109,7 @@ export function CameraController({
         .addScaledVector(direction, height + 8 * radius)
       camera.lookAt(controls.target)
 
-      const fittedZoom = fitZoom(camera, bounds, DEFAULT_ORIENTATION)
+      const fittedZoom = fitZoom(camera, bounds, defaultOrientation, fitPadding)
       defaultZoom.current = fittedZoom
 
       controls.minZoom = fittedZoom / 4
@@ -95,19 +117,40 @@ export function CameraController({
       const zoom = reset
         ? fittedZoom
         : mode === "fit"
-          ? fitZoom(camera, bounds, camera.quaternion)
+          ? fitZoom(camera, bounds, camera.quaternion, fitPadding)
           : fittedZoom * (camera.zoom / previousDefaultZoom)
       camera.zoom = Math.min(controls.maxZoom, Math.max(controls.minZoom, zoom))
       camera.updateProjectionMatrix()
       controls.update()
       invalidate()
     },
-    [bounds, camera, height, radius, size.width, size.height, invalidate],
+    [
+      bounds,
+      camera,
+      height,
+      radius,
+      size.width,
+      size.height,
+      invalidate,
+      initialDirection,
+      defaultOrientation,
+      fitPadding,
+    ],
   )
 
   useLayoutEffect(() => {
     frame("resize")
   }, [frame])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!focusPoint || !controls) return
+    camera.position.add(focusPoint.clone().sub(controls.target))
+    controls.target.copy(focusPoint)
+    bounds.getCenter(panOffset.current).negate().add(focusPoint)
+    controls.update()
+    invalidate()
+  }, [focusPoint, bounds, camera, invalidate])
 
   useEffect(() => {
     if (!panEnabled || !(camera instanceof OrthographicCamera)) return
@@ -212,14 +255,14 @@ export function CameraController({
       ref={controlsRef}
       enabled={!panEnabled}
       enableRotate={!panEnabled}
-      enableZoom={false}
+      enableZoom={wheelZoom}
       enablePan={false}
       zoomToCursor={false}
       enableDamping={false}
       mouseButtons={MOUSE_ACTIONS}
       touches={TOUCH_ACTIONS}
-      minPolarAngle={0.05}
-      maxPolarAngle={Math.PI - 0.05}
+      minPolarAngle={lockElevation ? polarAngle : 0.05}
+      maxPolarAngle={lockElevation ? polarAngle : Math.PI - 0.05}
     />
   )
 }
@@ -228,6 +271,7 @@ function fitZoom(
   camera: OrthographicCamera,
   bounds: Box3,
   orientation: Quaternion,
+  padding?: readonly [number, number],
 ) {
   const halfSize = bounds.getSize(new Vector3()).multiplyScalar(0.5)
   const horizontal = new Vector3(1, 0, 0).applyQuaternion(orientation)
@@ -235,8 +279,8 @@ function fitZoom(
   const width = camera.right - camera.left
   const height = camera.top - camera.bottom
   // Reserve screen margins for the depth labels, without fitting helpers.
-  const horizontalMargin = Math.min(106, width * 0.25)
-  const verticalMargin = Math.min(60, height * 0.16)
+  const horizontalMargin = Math.min(padding?.[0] ?? 106, width * 0.25)
+  const verticalMargin = Math.min(padding?.[1] ?? 60, height * 0.16)
   return Math.min(
     (width - 2 * horizontalMargin) /
       (2 * projectedExtent(horizontal, halfSize)),

@@ -53,6 +53,7 @@ import {
   sectionColorStyle,
 } from "../schematic-2d/wellbore-schematic-2d"
 import { type SectionEditor, SectionSheet } from "../section-sheet"
+import { SurveyWorkspace } from "../survey/survey-workspace"
 import { WellboreHeader } from "../wellbore-header"
 import { calculateActualGeometry } from "./actual-calculations"
 import {
@@ -72,6 +73,8 @@ const workspaceGrid =
 
 export function WellboreOverview({ wellId }: { wellId: string }) {
   const search = useSearch({ from: "/wells/$wellId/wellbore" })
+  if (search.view === "survey")
+    return <SurveyWorkspace key={wellId} wellId={wellId} />
   return search.view === "planned" ? (
     <PlannedWellboreWorkspace key={wellId} wellId={wellId} />
   ) : (
@@ -123,21 +126,6 @@ function WellboreOverviewContent({ wellId }: { wellId: string }) {
   const visualizationRef = useRef<HTMLElement>(null)
   const inspectorRef = useRef<HTMLElement>(null)
   const reviewRef = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (search.view === "schematic") setMode("2d")
-    if (search.view === "cutaway") {
-      setMode("3d")
-      setLoaded3D(true)
-    }
-    if (search.view === "validation") setReviewOpen(true)
-    const frame = requestAnimationFrame(() => {
-      if (search.view === "planned")
-        plannedRef.current?.scrollIntoView({ block: "start" })
-      if (search.view === "validation")
-        reviewRef.current?.scrollIntoView({ block: "nearest" })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [search.view])
   const mutation = useSectionMutation(wellId)
   const selectedRecord =
     selection &&
@@ -205,8 +193,6 @@ function WellboreOverviewContent({ wellId }: { wellId: string }) {
   function changeMode(value: "2d" | "3d") {
     if (value === "3d") setLoaded3D(true)
     setMode(value)
-    if (activeView !== "actual")
-      openView(value === "3d" ? "cutaway" : "schematic")
   }
   function retry() {
     if (!query.isFetching) void query.refetch({ cancelRefetch: false })
