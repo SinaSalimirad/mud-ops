@@ -26,6 +26,7 @@ export async function withWellboreErrors<T>(operation: () => Promise<T>) {
   try {
     return await operation()
   } catch (error) {
+    if (error instanceof RangeError) throw new WellboreError(422, error.message)
     if (error instanceof ZodError) {
       const fields: Record<string, string[]> = {}
       for (const issue of error.issues) {

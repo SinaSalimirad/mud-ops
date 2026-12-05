@@ -11,6 +11,7 @@
     "db:seed": "bun src/db/seed.ts"
   },
   "dependencies": {
+    "@mud-ops/calcs": "workspace:*",
     "@elysia/cors": "^1.4.3",
     "@mud-ops/constants": "workspace:*",
     "@mud-ops/schemas": "workspace:*",

@@ -25,6 +25,59 @@ export const wellboreRoutes = new Elysia({
     response: { 200: model.workspace },
   })
   .post(
+    "/calculations/circular-capacity",
+    ({ params, body }) => service.circularCapacity(params.id, body),
+    {
+      params: model.params,
+      body: model.circularCapacity,
+      response: { 200: model.capacityResponse },
+    },
+  )
+  .post(
+    "/calculations/circular-volume",
+    ({ params, body }) => service.circularVolume(params.id, body),
+    {
+      params: model.params,
+      body: model.circularVolume,
+      response: { 200: model.volumeResponse },
+    },
+  )
+  .post(
+    "/calculations/annular-capacity",
+    ({ params, body }) => service.annularCapacity(params.id, body),
+    {
+      params: model.params,
+      body: model.annularCapacity,
+      response: { 200: model.capacityResponse },
+    },
+  )
+  .post(
+    "/calculations/annular-volume",
+    ({ params, body }) => service.annularVolume(params.id, body),
+    {
+      params: model.params,
+      body: model.annularVolume,
+      response: { 200: model.volumeResponse },
+    },
+  )
+  .post(
+    "/calculations/section-annulus",
+    ({ params, body }) => service.sectionAnnulus(params.id, body),
+    {
+      params: model.params,
+      body: model.sectionAnnulus,
+      response: { 200: model.sectionAnnulusResponse },
+    },
+  )
+  .get(
+    "/actual/:sectionId/volume",
+    ({ params }) => service.sectionVolume(params.id, params.sectionId),
+    {
+      params: model.sectionParams,
+      response: { 200: model.sectionVolumeResponse },
+    },
+  )
+  .post(
     "/actual",
     async ({ params, body, status }) =>
       status(201, await service.saveActual(params.id, body)),

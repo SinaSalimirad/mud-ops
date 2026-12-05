@@ -151,7 +151,7 @@ export function GeometryTable({
           : "min-w-[26rem] text-[13px] tabular-nums"
       }
     >
-      <TableHeader>
+      <TableHeader className="bg-muted/60 [&_tr]:hover:bg-transparent">
         <TableRow>
           {headings.map((label) => (
             <TableHead

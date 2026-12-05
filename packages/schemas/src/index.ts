@@ -42,3 +42,4 @@ export {
   wellboreGeometryResponseSchema,
   wellboreGeometryUpdateSchema,
 } from "./wellbore.schema"
+export * from "./wellbore-calculation.schema"

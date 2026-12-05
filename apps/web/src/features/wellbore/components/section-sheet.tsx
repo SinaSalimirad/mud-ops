@@ -138,10 +138,7 @@ export function SectionSheet({
     validators: {
       onSubmit: ({ value }) => validationErrors(parseSection(value)),
       onBlur: ({ value }) => validationErrors(parseSection(value)),
-      onChange: ({ value, formApi }) =>
-        inline || formApi.state.submissionAttempts
-          ? validationErrors(parseSection(value))
-          : undefined,
+      onChange: ({ value }) => validationErrors(parseSection(value)),
     },
     onSubmit: async ({ value, formApi }) => {
       const parsed = parseSection(value)
@@ -185,8 +182,19 @@ export function SectionSheet({
         ? false
         : pending || !window.confirm("Discard unsaved section changes?"),
   })
+  const fieldMeta = useStore(form.store, (state) => state.fieldMeta)
+  const submissionAttempts = useStore(
+    form.store,
+    (state) => state.submissionAttempts,
+  )
+  // Form-level validation also finds errors in untouched fields. Reveal each
+  // field's errors only after leaving it, or after an explicit submit attempt.
   const fieldErrors = getFieldErrors(
-    useStore(form.store, (state) => state.fieldMeta),
+    Object.fromEntries(
+      Object.entries(fieldMeta).filter(
+        ([, meta]) => submissionAttempts > 0 || meta?.isBlurred,
+      ),
+    ),
   )
   const message = useStore(
     form.store,
@@ -200,12 +208,6 @@ export function SectionSheet({
       ? "Edit Planned Section"
       : "Add Planned Section"
 
-  function setField(
-    key: Exclude<keyof SectionValues, "noCasing">,
-    value: string,
-  ) {
-    form.setFieldValue(key, value)
-  }
   function close() {
     if (
       !form.state.isSubmitting &&
@@ -289,12 +291,14 @@ export function SectionSheet({
                     </label>
                     <Select
                       value={values.section_type || null}
+                      onOpenChange={(open) => {
+                        if (!open) control.handleBlur()
+                      }}
                       onValueChange={(value) => {
-                        if (value) setField("section_type", value)
+                        if (value) control.handleChange(value)
                       }}
                     >
                       <SelectTrigger
-                        onBlur={control.handleBlur}
                         id={`${formId}-type`}
                         className="w-full"
                         disabled={pending}
@@ -415,12 +419,7 @@ export function SectionSheet({
         >
           {inline ? "Reset" : "Cancel"}
         </Button>
-        <Button
-          type="submit"
-          disabled={
-            pending || !parseSection(values).success || (editing && !dirty)
-          }
-        >
+        <Button type="submit" disabled={pending || (editing && !dirty)}>
           {pending && <LoadingIndicator />}
           {pending
             ? "Saving section..."

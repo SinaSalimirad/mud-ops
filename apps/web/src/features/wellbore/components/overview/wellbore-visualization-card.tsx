@@ -196,7 +196,7 @@ export function CardHeading({
   action?: ReactNode
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-3">
       <div>
         <h3 className="text-base font-bold">{title}</h3>
         {description && (

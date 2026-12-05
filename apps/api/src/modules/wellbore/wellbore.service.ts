@@ -1,4 +1,12 @@
-import { db } from "../../db"
+import {
+  annularCapacity,
+  annularVolume,
+  circularCapacity,
+  circularVolume,
+  sectionAnnulus,
+  sectionVolume,
+} from "@mud-ops/calcs"
+import { db, type Transaction } from "../../db"
 import { WellboreError, withWellboreErrors } from "./wellbore.error"
 import { wellboreModel } from "./wellbore.model"
 import { wellboreQuery } from "./wellbore.query"
@@ -11,7 +19,77 @@ function checkWellId(wellId: string, body: { well_id: string }) {
     )
 }
 
+function calculate<T>(
+  wellId: string,
+  operation: (tx: Transaction) => T | Promise<T>,
+) {
+  return withWellboreErrors(() =>
+    db.transaction(
+      async (tx) => {
+        wellboreModel.params.parse({ id: wellId })
+        if (!(await wellboreQuery.well(wellId, tx)))
+          throw new WellboreError(404, "Well not found.")
+        return operation(tx)
+      },
+      { isolationLevel: "repeatable read", accessMode: "read only" },
+    ),
+  )
+}
+
+async function actualSection(
+  wellId: string,
+  sectionId: string,
+  tx: Transaction,
+) {
+  wellboreModel.sectionParams.parse({ id: wellId, sectionId })
+  const row = await wellboreQuery.actualSection(wellId, sectionId, tx)
+  if (!row) throw new WellboreError(404, "Section not found in this well.")
+  return wellboreModel.actualResponse.parse(row)
+}
+
 export const wellboreService = {
+  circularCapacity(wellId: string, input: unknown) {
+    return calculate(wellId, () => {
+      const body = wellboreModel.circularCapacity.parse(input)
+      return circularCapacity(body.bore_diameter_inch)
+    })
+  },
+  circularVolume(wellId: string, input: unknown) {
+    return calculate(wellId, () => {
+      const body = wellboreModel.circularVolume.parse(input)
+      return circularVolume(body.bore_diameter_inch, body.length_m)
+    })
+  },
+  annularCapacity(wellId: string, input: unknown) {
+    return calculate(wellId, () => {
+      const body = wellboreModel.annularCapacity.parse(input)
+      return annularCapacity(body.outer_diameter_inch, body.inner_diameter_inch)
+    })
+  },
+  annularVolume(wellId: string, input: unknown) {
+    return calculate(wellId, () => {
+      const body = wellboreModel.annularVolume.parse(input)
+      return annularVolume(
+        body.outer_diameter_inch,
+        body.inner_diameter_inch,
+        body.length_m,
+      )
+    })
+  },
+  sectionVolume(wellId: string, sectionId: string) {
+    return calculate(wellId, async (tx) => ({
+      section_id: sectionId,
+      ...sectionVolume(await actualSection(wellId, sectionId, tx)),
+    }))
+  },
+  sectionAnnulus(wellId: string, input: unknown) {
+    return calculate(wellId, async (tx) => {
+      const body = wellboreModel.sectionAnnulus.parse(input)
+      const outer = await actualSection(wellId, body.outer_section_id, tx)
+      const inner = await actualSection(wellId, body.inner_section_id, tx)
+      return { ...body, ...sectionAnnulus(outer, inner) }
+    })
+  },
   workspace(wellId: string) {
     return withWellboreErrors(() =>
       db.transaction(
