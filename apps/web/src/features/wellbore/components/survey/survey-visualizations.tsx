@@ -3,9 +3,37 @@ import type { SurveySettings } from "@mud-ops/schemas"
 import { BoxIcon, ChartNoAxesCombinedIcon, CompassIcon } from "lucide-react"
 import { lazy, Suspense } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SurveyProjection } from "./survey-projection"
+import { SurveySummary } from "./survey-summary"
 
 const Trajectory3D = lazy(() => import("./survey-trajectory-3d"))
+const panels = [
+  {
+    value: "3d",
+    title: "3D Trajectory",
+    icon: BoxIcon,
+    color: "border-teal-500/30 bg-teal-500/5",
+    tabColor:
+      "data-active:bg-teal-500/15 data-active:text-teal-700 dark:data-active:text-teal-300",
+  },
+  {
+    value: "vertical",
+    title: "Vertical Section",
+    icon: ChartNoAxesCombinedIcon,
+    color: "border-sky-500/30 bg-sky-500/5",
+    tabColor:
+      "data-active:bg-sky-500/15 data-active:text-sky-700 dark:data-active:text-sky-300",
+  },
+  {
+    value: "plan",
+    title: "Plan View",
+    icon: CompassIcon,
+    color: "border-violet-500/30 bg-violet-500/5",
+    tabColor:
+      "data-active:bg-violet-500/15 data-active:text-violet-700 dark:data-active:text-violet-300",
+  },
+] as const
 export function SurveyVisualizations({
   trajectory,
   settings,
@@ -23,13 +51,7 @@ export function SurveyVisualizations({
       className="min-w-0 overflow-hidden rounded-xl border bg-card"
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 p-3">
-        <div>
-          <h3 className="text-base font-bold">Trajectory</h3>
-          <p className="text-xs text-muted-foreground">
-            Reference azimuth {settings.vs_azimuth_deg} degrees /{" "}
-            {settings.north_reference} north
-          </p>
-        </div>
+        <h3 className="text-base font-bold">Trajectory</h3>
       </header>
       {trajectory.advisories.map((text) => (
         <p
@@ -40,38 +62,29 @@ export function SurveyVisualizations({
           {text}
         </p>
       ))}
-      <div className="grid min-w-0 gap-3 p-3 @min-[1100px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        {(["3d", "vertical", "plan"] as const).map((panel) => {
-          const Icon =
-            panel === "3d"
-              ? BoxIcon
-              : panel === "plan"
-                ? CompassIcon
-                : ChartNoAxesCombinedIcon
-          const title =
-            panel === "3d"
-              ? "3D Trajectory"
-              : panel === "plan"
-                ? "Plan View"
-                : "Vertical Section"
-          return (
-            <section
+      <div className="grid min-w-0 gap-4 p-3 lg:h-[clamp(42rem,80dvh,52rem)] lg:grid-cols-2">
+        <Tabs
+          defaultValue="3d"
+          className="h-[clamp(32rem,75dvh,48rem)] min-h-0 min-w-0 lg:h-full"
+        >
+          <TabsList aria-label="Trajectory views" className="w-full">
+            {panels.map(({ value, title, icon: Icon, tabColor }) => (
+              <TabsTrigger key={value} value={value} className={tabColor}>
+                <Icon />
+                {title}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {panels.map(({ value: panel, color }) => (
+            <TabsContent
               key={panel}
-              className="min-w-0 overflow-hidden rounded-lg border"
+              value={panel}
+              className={`relative min-h-0 min-w-0 overflow-hidden rounded-lg border ${color}`}
             >
-              <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
-                <h4 className="flex items-center gap-2 text-sm font-semibold">
-                  <Icon className="size-4 text-muted-foreground" />
-                  {title}
-                </h4>
-              </header>
               {panel === "3d" ? (
-                <Suspense
-                  fallback={
-                    <Skeleton className="h-[clamp(28rem,65dvh,38rem)]" />
-                  }
-                >
+                <Suspense fallback={<Skeleton className="h-full" />}>
                   <Trajectory3D
+                    className="h-full"
                     trajectory={trajectory}
                     selectedId={selectedId}
                     onSelect={onSelect}
@@ -87,9 +100,10 @@ export function SurveyVisualizations({
                   northReference={settings.north_reference}
                 />
               )}
-            </section>
-          )
-        })}
+            </TabsContent>
+          ))}
+        </Tabs>
+        <SurveySummary trajectory={trajectory} selectedId={selectedId} />
       </div>
     </section>
   )

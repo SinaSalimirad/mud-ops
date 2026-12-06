@@ -28,12 +28,15 @@ export function SurveyProjection({
 }) {
   const prefix = useId()
   const container = useRef<HTMLDivElement>(null)
-  const [canvasWidth, setCanvasWidth] = useState(400)
+  const [canvasSize, setCanvasSize] = useState({ width: 400, height: 450 })
   useEffect(() => {
     const node = container.current
     if (!node) return
     const observer = new ResizeObserver(([entry]) =>
-      setCanvasWidth(Math.max(260, entry.contentRect.width)),
+      setCanvasSize({
+        width: Math.max(260, entry.contentRect.width),
+        height: Math.max(240, entry.contentRect.height),
+      }),
     )
     observer.observe(node)
     return () => observer.disconnect()
@@ -53,8 +56,10 @@ export function SurveyProjection({
     ymin = Math.min(ymin, ys[i])
     ymax = Math.max(ymax, ys[i])
   }
+  const canvasWidth = canvasSize.width,
+    canvasHeight = canvasSize.height
   const width = canvasWidth - 90,
-    height = 240,
+    height = canvasHeight - 85,
     scale =
       Math.max((xmax - xmin) / width, (ymax - ymin) / height, 10 / height) *
       1.16
@@ -71,10 +76,13 @@ export function SurveyProjection({
   const tick = (value: number) =>
     new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(value)
   return (
-    <div ref={container} className="relative min-w-0 overflow-hidden p-3">
+    <div
+      ref={container}
+      className="absolute inset-0 min-w-0 overflow-hidden p-3"
+    >
       <svg
-        viewBox={`0 0 ${canvasWidth} 325`}
-        className="mx-auto block w-full max-w-[1100px]"
+        viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
+        className="block h-full w-full"
         role="group"
         aria-labelledby={prefix}
       >
@@ -94,7 +102,7 @@ export function SurveyProjection({
                 x1={px(xv)}
                 x2={px(xv)}
                 y1="30"
-                y2="270"
+                y2={30 + height}
                 className="stroke-border"
               />
               <line
@@ -107,7 +115,7 @@ export function SurveyProjection({
               />
               <text
                 x={px(xv)}
-                y="290"
+                y={50 + height}
                 textAnchor="middle"
                 className="fill-muted-foreground text-[11px]"
               >
@@ -125,20 +133,20 @@ export function SurveyProjection({
           )
         })}
         <path
-          d={`M 65 30 V 270 H ${65 + width}`}
+          d={`M 65 30 V ${30 + height} H ${65 + width}`}
           fill="none"
           className="stroke-foreground-secondary"
         />
         <text
           x={65 + width / 2}
-          y="315"
+          y={75 + height}
           textAnchor="middle"
           className="fill-foreground text-sm"
         >
           {plan ? "East (m)" : "Vertical Section (m)"}
         </text>
         <text
-          transform="translate(14 150) rotate(-90)"
+          transform={`translate(14 ${30 + height / 2}) rotate(-90)`}
           textAnchor="middle"
           className="fill-foreground text-sm"
         >
@@ -156,7 +164,7 @@ export function SurveyProjection({
         </text>
         <defs>
           <clipPath id={`${prefix}-clip`}>
-            <rect x="65" y="30" width={width} height="240" />
+            <rect x="65" y="30" width={width} height={height} />
           </clipPath>
         </defs>
         <g clipPath={`url(#${prefix}-clip)`}>

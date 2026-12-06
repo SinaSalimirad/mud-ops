@@ -2,9 +2,10 @@ import type { SurveyTrajectory } from "@mud-ops/calcs"
 import { Line } from "@react-three/drei"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
   ExpandIcon,
   FocusIcon,
-  MaximizeIcon,
   MinimizeIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
@@ -47,8 +48,8 @@ uniform vec3 color;
 varying float vFilled;
 void main() {
   float radius = length(gl_PointCoord - vec2(0.5));
-  if (radius > 0.5 || (vFilled < 0.5 && radius < 0.27)) discard;
-  float alpha = 1.0 - smoothstep(0.43, 0.5, radius);
+  if (radius > 0.5 || (vFilled < 0.5 && radius < 0.22)) discard;
+  float alpha = 1.0 - smoothstep(0.46, 0.5, radius);
   gl_FragColor = vec4(color, alpha);
   #include <colorspace_fragment>
 }`
@@ -82,7 +83,6 @@ export default function SurveyTrajectory3D({
   const labelNodes = useRef<HTMLDivElement>(null)
   const tooltipNode = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
-  const [focus, setFocus] = useState<Vector3 | null>(null)
   const [expanded, setExpanded] = useState(false)
   const [gridVisible, setGridVisible] = useState(grid)
   const [labelsVisible, setLabelsVisible] = useState(showLabels)
@@ -148,14 +148,60 @@ export default function SurveyTrajectory3D({
         description="Add valid survey stations and configure the survey reference."
       />
     )
+  const selectedIndex = model.stations.findIndex((s) => s.id === selectedId)
+  const selectedStation = model.stations[selectedIndex]
+  function navigateStation(index: number) {
+    const next = model?.stations[index]
+    if (!next) return
+    setHovered(null)
+    setStationsVisible(true)
+    onSelect(next.id)
+  }
   return (
     <div
       ref={root}
       className={`${expanded ? "fixed inset-0 z-40 bg-card p-3" : "relative"} ${className}`}
     >
-      <div
-        className={`relative bg-card ${expanded ? "h-full" : "h-[clamp(28rem,65dvh,38rem)]"}`}
-      >
+      <div className="relative h-full bg-card">
+        <nav
+          aria-label="Survey station navigation"
+          className="absolute top-2 right-2 z-10 flex items-center gap-1 rounded-lg border bg-card/95 p-1"
+        >
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            title="Previous survey station"
+            aria-label="Previous survey station"
+            disabled={selectedIndex <= 0}
+            onClick={() => navigateStation(selectedIndex - 1)}
+          >
+            <ChevronLeftIcon />
+          </Button>
+          <div
+            role="status"
+            aria-live="polite"
+            className="px-1 text-center text-[11px] tabular-nums"
+          >
+            <p className="font-semibold">
+              Station {selectedIndex + 1} / {model.stations.length}
+            </p>
+            <p className="text-muted-foreground">
+              {selectedStation
+                ? `MD ${measurementText(selectedStation.md_m, "m")}`
+                : "Select a station"}
+            </p>
+          </div>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            title="Next survey station"
+            aria-label="Next survey station"
+            disabled={selectedIndex >= model.stations.length - 1}
+            onClick={() => navigateStation(selectedIndex + 1)}
+          >
+            <ChevronRightIcon />
+          </Button>
+        </nav>
         <div
           role="toolbar"
           aria-label="3D trajectory controls"
@@ -164,21 +210,9 @@ export default function SurveyTrajectory3D({
           <Button
             size="icon-sm"
             variant="ghost"
-            title="Fit 3D view"
-            aria-label="Fit 3D view"
-            onClick={() => actions.current?.fitView()}
-          >
-            <MaximizeIcon />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
             title="Reset 3D camera"
             aria-label="Reset 3D camera"
-            onClick={() => {
-              setFocus(null)
-              actions.current?.resetView()
-            }}
+            onClick={() => actions.current?.resetView()}
           >
             <RotateCcwIcon />
           </Button>
@@ -230,20 +264,6 @@ export default function SurveyTrajectory3D({
               >
                 Stations {stationsVisible ? "on" : "off"}
               </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={!selectedId}
-                onClick={() => {
-                  const selected = model.stations.find(
-                    (s) => s.id === selectedId,
-                  )
-                  if (selected) setFocus(new Vector3(...selected.point))
-                }}
-              >
-                <FocusIcon />
-                Focus selected
-              </Button>
             </div>
           </details>
         </div>
@@ -259,14 +279,13 @@ export default function SurveyTrajectory3D({
               orthographic
               camera={{ position: [100, 60, 100], near: 0.01, far: 1e9 }}
               frameloop="demand"
-              aria-label="3D survey trajectory: East, North and TVD in meters. Drag left or right to rotate horizontally; wheel to zoom."
+              aria-label="3D survey trajectory: East, North and TVD in meters. Drag left or right to rotate horizontally."
             >
               <CameraController
                 height={model.extent}
                 radius={model.extent / 2}
                 sceneBounds={model.bounds}
-                focusPoint={focus}
-                wheelZoom
+                wheelZoom={false}
                 lockElevation
                 actionsRef={actions}
                 initialDirection={INITIAL_DIRECTION}
@@ -376,10 +395,10 @@ function StationMarkers({
       new Float32Array(
         model.stations.map((s, index) =>
           s.id === selectedId
-            ? 12
+            ? 16
             : index === 0 || index === model.stations.length - 1
-              ? 9
-              : 7,
+              ? 12
+              : 10,
         ),
       ),
     [model, selectedId],
@@ -404,7 +423,7 @@ function StationMarkers({
   useFrame(({ camera, size }) => {
     if (camera instanceof OrthographicCamera)
       raycaster.params.Points.threshold =
-        ((camera.top - camera.bottom) / camera.zoom / size.height) * 7
+        ((camera.top - camera.bottom) / camera.zoom / size.height) * 8
     uniforms.pixelRatio.value = gl.getPixelRatio()
   })
   return (
