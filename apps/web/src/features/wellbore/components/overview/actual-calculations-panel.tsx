@@ -104,7 +104,7 @@ export function ActualCalculationDetails({
             <h4 className="mb-2 text-sm font-bold">
               Section capacity and volume
             </h4>
-            <Table className="[&_td]:text-center [&_th]:text-center">
+            <Table className="[&_td]:text-center [&_td:first-child]:text-left [&_th]:text-center [&_th:first-child]:text-left">
               <TableHeader className="bg-muted/60 [&_tr]:hover:bg-transparent">
                 <TableRow>
                   {[
@@ -158,7 +158,7 @@ export function ActualCalculationDetails({
                   <TableCell className="tabular-nums">
                     {format.format(c.covered_m)}
                   </TableCell>
-                  <TableCell colSpan={3}>—</TableCell>
+                  <TableCell colSpan={3} />
                   <TableCell className="tabular-nums">
                     {format.format(c.volume_m3)}
                   </TableCell>
@@ -182,7 +182,7 @@ export function ActualCalculationDetails({
                 clearance.
               </p>
             ) : (
-              <Table className="[&_td]:text-center [&_th]:text-center">
+              <Table className="[&_td]:text-center [&_td:first-child]:text-left [&_tbody_td:nth-child(2)]:text-left [&_th]:text-center [&_th:first-child]:text-left [&_th:nth-child(2)]:text-left">
                 <TableHeader className="bg-muted/60 [&_tr]:hover:bg-transparent">
                   <TableRow>
                     {[
