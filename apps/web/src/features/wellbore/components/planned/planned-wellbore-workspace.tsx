@@ -55,6 +55,9 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
   const [casingVisible, setCasingVisible] = useState(true)
   const available = Boolean(data && geometry.rows.length && !geometry.blocked)
   const readOnly = !data || mutation.isPending
+  const allHidden =
+    geometry.rows.length > 0 &&
+    geometry.rows.every(({ section }) => hiddenIds.has(section.id))
   function retry() {
     if (!query.isFetching) void query.refetch({ cancelRefetch: false })
   }
@@ -186,31 +189,39 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
                   Resolve the geometry review issues below to draw a reliable
                   drilling plan.
                 </p>
-              ) : geometry.rows.every(({ section }) =>
-                  hiddenIds.has(section.id),
-                ) ? (
-                <DataTableEmptyState
-                  icon={<EyeIcon className="size-6" />}
-                  title="All planned sections are hidden"
-                  description="Enable stages in Section visibility."
-                  action={
-                    <Button
-                      variant="outline"
-                      onClick={() => setHiddenIds(new Set())}
-                    >
-                      Show all sections
-                    </Button>
-                  }
-                />
               ) : (
-                <PlannedSchematic
-                  geometry={geometry}
-                  hiddenIds={hiddenIds}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
-                  depthLabels={depthLabels}
-                  casingVisible={casingVisible}
-                />
+                <div className="relative min-w-0">
+                  <div
+                    className={allHidden ? "invisible" : undefined}
+                    aria-hidden={allHidden || undefined}
+                  >
+                    <PlannedSchematic
+                      geometry={geometry}
+                      hiddenIds={hiddenIds}
+                      selectedId={selectedId}
+                      onSelect={setSelectedId}
+                      depthLabels={depthLabels}
+                      casingVisible={casingVisible}
+                    />
+                  </div>
+                  {allHidden && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <DataTableEmptyState
+                        icon={<EyeIcon className="size-6" />}
+                        title="All planned sections are hidden"
+                        description="Enable stages in Section visibility."
+                        action={
+                          <Button
+                            variant="outline"
+                            onClick={() => setHiddenIds(new Set())}
+                          >
+                            Show all sections
+                          </Button>
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>

@@ -34,7 +34,10 @@ export function PlannedCalculations({
         description="Volumes use consecutive drilling intervals, without overlapping depths."
       />
       <div className="p-4">
-        <Table aria-label="Planned section capacities and volumes">
+        <Table
+          aria-label="Planned section capacities and volumes"
+          className="[&_td]:text-center [&_th]:text-center"
+        >
           <TableHeader className="bg-muted/60 [&_tr]:hover:bg-transparent">
             <TableRow>
               {[
@@ -56,6 +59,7 @@ export function PlannedCalculations({
             {geometry.rows.map((row, index) => (
               <TableRow
                 key={row.section.id}
+                className="hover:bg-transparent"
                 data-state={
                   selectedId === row.section.id ? "selected" : undefined
                 }
@@ -63,10 +67,10 @@ export function PlannedCalculations({
                 <TableCell>
                   <button
                     type="button"
-                    className="rounded px-2 py-1 font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    className="font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => onSelect(row.section.id)}
                   >
-                    Stage {index + 1}
+                    {index + 1}
                   </button>
                 </TableCell>
                 <TableCell className="tabular-nums">
@@ -100,7 +104,8 @@ export function PlannedCalculations({
           </TableBody>
           <TableFooter className="bg-muted/40 font-semibold">
             <TableRow>
-              <TableCell colSpan={3}>Total</TableCell>
+              <TableCell>Total</TableCell>
+              <TableCell colSpan={2} />
               <TableCell className="tabular-nums">
                 {plannedAmount(available ? geometry.td : null)}
               </TableCell>
