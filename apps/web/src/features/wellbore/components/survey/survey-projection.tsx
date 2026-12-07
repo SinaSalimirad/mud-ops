@@ -16,9 +16,11 @@ export function SurveyProjection({
   northReference,
   grid = true,
   labels = true,
+  showStations = true,
 }: {
   grid?: boolean
   labels?: boolean
+  showStations?: boolean
   trajectory: SurveyTrajectory
   mode: "plan" | "vertical"
   selectedId: string | null
@@ -114,6 +116,7 @@ export function SurveyProjection({
                 className="stroke-border"
               />
               <text
+                visibility={labels ? "visible" : "hidden"}
                 x={px(xv)}
                 y={50 + height}
                 textAnchor="middle"
@@ -122,6 +125,7 @@ export function SurveyProjection({
                 {tick(xv)}
               </text>
               <text
+                visibility={labels ? "visible" : "hidden"}
                 x="57"
                 y={py(yv) + 4}
                 textAnchor="end"
@@ -189,7 +193,7 @@ export function SurveyProjection({
               <title>Survey reference · {stationDescription(origin)}</title>
             </g>
           )}
-          {trajectory.stations.map((p) => (
+          {trajectory.stations.filter((p) => showStations || p.id === selectedId).map((p) => (
             <g
               key={p.id}
               role="button"

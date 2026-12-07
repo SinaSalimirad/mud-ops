@@ -7,6 +7,8 @@ import {
   ExpandIcon,
   FocusIcon,
   MinimizeIcon,
+  MinusIcon,
+  PlusIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
 } from "lucide-react"
@@ -30,6 +32,7 @@ import {
 } from "../../viewer-3d/camera-controller"
 import { OrientationGizmo } from "../../viewer-3d/orientation-gizmo"
 import { buildSurveyPlot, type GridFace, type SurveyPlot } from "./survey-plot"
+import type { SurveyDisplay } from "./survey-summary"
 
 const INITIAL_DIRECTION = new Vector3(1, 0.6, 1).normalize()
 const FIT_PADDING = [64, 54] as const
@@ -61,6 +64,7 @@ export default function SurveyTrajectory3D({
   grid = true,
   showLabels = true,
   showStations = true,
+  onDisplayChange,
   className = "",
 }: {
   trajectory: SurveyTrajectory
@@ -69,6 +73,7 @@ export default function SurveyTrajectory3D({
   grid?: boolean
   showLabels?: boolean
   showStations?: boolean
+  onDisplayChange?: (display: SurveyDisplay) => void
   className?: string
 }) {
   const dark = useSyncExternalStore(
@@ -84,9 +89,13 @@ export default function SurveyTrajectory3D({
   const tooltipNode = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
   const [expanded, setExpanded] = useState(false)
-  const [gridVisible, setGridVisible] = useState(grid)
-  const [labelsVisible, setLabelsVisible] = useState(showLabels)
-  const [stationsVisible, setStationsVisible] = useState(showStations)
+  const gridVisible = grid
+  const labelsVisible = showLabels
+  const stationsVisible = showStations
+  const [focusPoint, setFocusPoint] = useState<Vector3 | null>(null)
+  function updateDisplay(next: Partial<SurveyDisplay>) {
+    onDisplayChange?.({grid, labels: showLabels, stations: showStations, ...next})
+  }
   const [hovered, setHovered] = useState<number | null>(null)
   const model = useMemo(() => buildSurveyPlot(trajectory), [trajectory])
   const axisLabels = useMemo(
@@ -109,7 +118,9 @@ export default function SurveyTrajectory3D({
         : [],
     [model],
   )
-  const station = hovered == null ? null : model?.stations[hovered]
+  const station = hovered == null
+    ? (stationsVisible ? model?.stations.find((point) => point.id === selectedId) : null)
+    : model?.stations[hovered]
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented) setExpanded(false)
@@ -154,7 +165,7 @@ export default function SurveyTrajectory3D({
     const next = model?.stations[index]
     if (!next) return
     setHovered(null)
-    setStationsVisible(true)
+    updateDisplay({stations: true})
     onSelect(next.id)
   }
   return (
@@ -212,7 +223,7 @@ export default function SurveyTrajectory3D({
             variant="ghost"
             title="Reset 3D camera"
             aria-label="Reset 3D camera"
-            onClick={() => actions.current?.resetView()}
+            onClick={() => { setFocusPoint(null); actions.current?.resetView() }}
           >
             <RotateCcwIcon />
           </Button>
@@ -228,6 +239,11 @@ export default function SurveyTrajectory3D({
           >
             {expanded ? <MinimizeIcon /> : <ExpandIcon />}
           </Button>
+          <Button size="icon-sm" variant="ghost" title="Zoom in" aria-label="Zoom in" onClick={() => actions.current?.zoomBy(1.2)}><PlusIcon /></Button>
+          <Button size="icon-sm" variant="ghost" title="Zoom out" aria-label="Zoom out" onClick={() => actions.current?.zoomBy(1 / 1.2)}><MinusIcon /></Button>
+          <Button size="icon-sm" variant="ghost" title="Focus on selected station" aria-label="Focus on selected station" disabled={!selectedStation} onClick={() => {
+            if (selectedStation) setFocusPoint(new Vector3(...selectedStation.point))
+          }}><FocusIcon /></Button>
           <details className="relative">
             <summary
               title="3D display settings"
@@ -241,7 +257,7 @@ export default function SurveyTrajectory3D({
                 size="sm"
                 variant="ghost"
                 aria-pressed={gridVisible}
-                onClick={() => setGridVisible(!gridVisible)}
+                onClick={() => updateDisplay({grid: !gridVisible})}
               >
                 Grid {gridVisible ? "on" : "off"}
               </Button>
@@ -249,7 +265,7 @@ export default function SurveyTrajectory3D({
                 size="sm"
                 variant="ghost"
                 aria-pressed={labelsVisible}
-                onClick={() => setLabelsVisible(!labelsVisible)}
+                onClick={() => updateDisplay({labels: !labelsVisible})}
               >
                 Labels {labelsVisible ? "on" : "off"}
               </Button>
@@ -259,7 +275,7 @@ export default function SurveyTrajectory3D({
                 aria-pressed={stationsVisible}
                 onClick={() => {
                   setHovered(null)
-                  setStationsVisible(!stationsVisible)
+                  updateDisplay({stations: !stationsVisible})
                 }}
               >
                 Stations {stationsVisible ? "on" : "off"}
@@ -290,6 +306,7 @@ export default function SurveyTrajectory3D({
                 actionsRef={actions}
                 initialDirection={INITIAL_DIRECTION}
                 fitPadding={FIT_PADDING}
+                focusPoint={focusPoint}
               />
               <SurveyGrid
                 faces={model.faces}
@@ -315,7 +332,7 @@ export default function SurveyTrajectory3D({
                 labels={axisLabels}
                 nodes={labelNodes}
                 tooltip={tooltipNode}
-                hovered={hovered}
+                hovered={hovered ?? (selectedIndex >= 0 && stationsVisible ? selectedIndex : null)}
               />
               <OrientationGizmo
                 visible
@@ -343,6 +360,9 @@ export default function SurveyTrajectory3D({
               {label.text}
             </span>
           ))}
+        </div>
+        <div className="pointer-events-none absolute bottom-2 left-2 max-w-[75%] rounded-md border bg-card/95 px-2 py-1 text-[10px] text-muted-foreground">
+          <span className="font-medium text-teal-600 dark:text-teal-300">●</span> Survey path · ○ Stations · ◎ Selected · ● Final station · Equal axis scale (m)
         </div>
         <div
           ref={tooltipNode}
@@ -406,11 +426,11 @@ function StationMarkers({
   const filled = useMemo(
     () =>
       new Float32Array(
-        model.stations.map((_, index) =>
-          index === model.stations.length - 1 ? 1 : 0,
+        model.stations.map((station, index) =>
+          station.id === selectedId || index === model.stations.length - 1 ? 1 : 0,
         ),
       ),
-    [model],
+    [model, selectedId],
   )
   const uniforms = useMemo(
     () => ({
@@ -596,7 +616,7 @@ function SurveyGrid({
             <lineBasicMaterial
               color={color}
               transparent
-              opacity={0.2}
+              opacity={0.12}
               depthWrite={false}
             />
           </lineSegments>
@@ -610,7 +630,7 @@ function SurveyGrid({
             <lineBasicMaterial
               color={color}
               transparent
-              opacity={0.45}
+              opacity={0.3}
               depthWrite={false}
             />
           </lineSegments>

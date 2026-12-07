@@ -1,11 +1,11 @@
 import type { SurveyTrajectory } from "@mud-ops/calcs"
 import type { SurveySettings } from "@mud-ops/schemas"
 import { BoxIcon, ChartNoAxesCombinedIcon, CompassIcon } from "lucide-react"
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, useState } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SurveyProjection } from "./survey-projection"
-import { SurveySummary } from "./survey-summary"
+import { type SurveyDisplay, SurveySummary } from "./survey-summary"
 
 const Trajectory3D = lazy(() => import("./survey-trajectory-3d"))
 const panels = [
@@ -45,6 +45,7 @@ export function SurveyVisualizations({
   selectedId: string | null
   onSelect: (id: string) => void
 }) {
+  const [display, setDisplay] = useState<SurveyDisplay>({ grid: true, labels: true, stations: true })
   return (
     <section
       aria-label="Survey trajectory visualizations"
@@ -62,10 +63,10 @@ export function SurveyVisualizations({
           {text}
         </p>
       ))}
-      <div className="grid min-w-0 gap-4 p-3 lg:h-[clamp(42rem,80dvh,52rem)] lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 p-3 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <Tabs
           defaultValue="3d"
-          className="h-[clamp(32rem,75dvh,48rem)] min-h-0 min-w-0 lg:h-full"
+          className="min-h-0 min-w-0"
         >
           <TabsList aria-label="Trajectory views" className="w-full">
             {panels.map(({ value, title, icon: Icon, tabColor }) => (
@@ -79,7 +80,7 @@ export function SurveyVisualizations({
             <TabsContent
               key={panel}
               value={panel}
-              className={`relative min-h-0 min-w-0 overflow-hidden rounded-lg border ${color}`}
+              className={`relative h-[clamp(28rem,65dvh,44rem)] min-w-0 overflow-hidden rounded-lg border ${color}`}
             >
               {panel === "3d" ? (
                 <Suspense fallback={<Skeleton className="h-full" />}>
@@ -88,6 +89,10 @@ export function SurveyVisualizations({
                     trajectory={trajectory}
                     selectedId={selectedId}
                     onSelect={onSelect}
+                    grid={display.grid}
+                    showLabels={display.labels}
+                    showStations={display.stations}
+                    onDisplayChange={setDisplay}
                   />
                 </Suspense>
               ) : (
@@ -98,12 +103,15 @@ export function SurveyVisualizations({
                   onSelect={onSelect}
                   vsAzimuth={settings.vs_azimuth_deg}
                   northReference={settings.north_reference}
+                  grid={display.grid}
+                  labels={display.labels}
+                  showStations={display.stations}
                 />
               )}
             </TabsContent>
           ))}
         </Tabs>
-        <SurveySummary trajectory={trajectory} selectedId={selectedId} />
+        <SurveySummary trajectory={trajectory} settings={settings} selectedId={selectedId} display={display} onDisplayChange={setDisplay} />
       </div>
     </section>
   )

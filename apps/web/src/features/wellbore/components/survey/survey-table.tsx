@@ -3,6 +3,8 @@ import type { SurveyStation } from "@mud-ops/schemas"
 import { type ColumnDef, tableFeatures, useTable } from "@tanstack/react-table"
 import { useEffect, useMemo, useState } from "react"
 import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
+import { SearchIcon } from "lucide-react"
+import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
   Table,
@@ -38,15 +40,21 @@ export function SurveyTable({
   loading?: boolean
 }) {
   const [page, setPage] = useState(0)
-  const pageCount = Math.max(1, Math.ceil(rows.length / 50))
+  const [search, setSearch] = useState("")
+  const filtered = useMemo(() => {
+    const term = search.trim().replaceAll(",", "")
+    return term ? rows.filter((row) => String(row.md_m).includes(term)) : rows
+  }, [rows, search])
+  const stationNumbers = useMemo(() => new Map(rows.map((row, index) => [row.id, index + 1])), [rows])
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 50))
   const currentPage = Math.min(page, pageCount - 1)
   useEffect(() => {
-    const index = rows.findIndex((row) => row.id === selectedId)
+    const index = filtered.findIndex((row) => row.id === selectedId)
     if (index >= 0) setPage(Math.floor(index / 50))
-  }, [selectedId, rows])
+  }, [selectedId, filtered])
   const visibleRows = useMemo(
-    () => rows.slice(currentPage * 50, currentPage * 50 + 50),
-    [rows, currentPage],
+    () => filtered.slice(currentPage * 50, currentPage * 50 + 50),
+    [filtered, currentPage],
   )
   const table = useTable({
     features,
@@ -56,11 +64,25 @@ export function SurveyTable({
   })
   return (
     <>
+      <div className="flex flex-wrap items-center gap-3 border-b px-3 py-2">
+        <div className="relative min-w-40 max-w-64 flex-1">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input type="search" className="pl-8" placeholder="Search by MD (m)" aria-label="Search by measured depth" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
+        </div>
+        <span className="text-xs text-muted-foreground">{filtered.length} of {rows.length} stations</span>
+        {search && <Button size="sm" variant="ghost" onClick={() => { setSearch(""); setPage(0) }}>Clear</Button>}
+      </div>
+      <div className="max-h-[32rem] overflow-auto">
       <Table
         aria-label="Survey stations"
         className="text-xs [&_td]:text-right [&_th]:text-right"
       >
-        <TableHeader className="bg-muted/60">
+        <TableHeader className="sticky top-0 z-10 bg-card">
+          <TableRow className="bg-muted/40">
+            <TableHead />
+            <TableHead colSpan={3} className="!text-center">Measured</TableHead>
+            <TableHead colSpan={5} className="border-l !text-center">Calculated</TableHead>
+          </TableRow>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
               <TableHead>#</TableHead>
@@ -85,6 +107,9 @@ export function SurveyTable({
               ]}
             />
           )}
+          {!loading && !filtered.length && (
+            <TableRow><TableCell colSpan={9} className="h-20 !text-center text-muted-foreground">{search ? "No stations match this depth." : "No survey stations yet."}</TableCell></TableRow>
+          )}
           {table.getRowModel().rows.map((row) => (
             <TableRow
               key={row.id}
@@ -95,7 +120,7 @@ export function SurveyTable({
               onClick={() => onSelect(row.id)}
             >
               <TableCell className="text-muted-foreground">
-                {currentPage * 50 + row.index + 1}
+                {stationNumbers.get(row.original.id)}
                 {row.id === selectedId && (
                   <span
                     className="ml-1"
@@ -134,9 +159,10 @@ export function SurveyTable({
           ))}
         </TableBody>
       </Table>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3 text-xs text-muted-foreground">
         <span>
-          {rows.length} stations · Page {currentPage + 1} of {pageCount} · 50
+          {filtered.length} stations · Page {currentPage + 1} of {pageCount} · 50
           per page
         </span>
         <div className="flex gap-2">

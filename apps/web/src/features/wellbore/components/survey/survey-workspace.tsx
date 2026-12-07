@@ -7,6 +7,9 @@ import type {
 import {
   ActivityIcon,
   DownloadIcon,
+  EllipsisIcon,
+  PencilIcon,
+  Trash2Icon,
   ListOrderedIcon,
   NavigationIcon,
   PlusIcon,
@@ -26,6 +29,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { notificationError } from "@/lib/notifications"
@@ -206,10 +215,6 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
             <DownloadIcon />
             Export CSV
           </Button>
-          <Button disabled={!data || mutation.isPending} onClick={add}>
-            <PlusIcon />
-            Add station
-          </Button>
         </div>
       </header>
       {query.isError && data && (
@@ -220,14 +225,14 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
           isRetrying={query.isFetching}
         />
       )}
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 divide-x overflow-hidden rounded-xl border bg-card lg:grid-cols-4">
         {summaries.map(({ label, value, detail, Icon }) => (
-          <div key={label} className="min-w-0 rounded-xl border bg-card p-4">
+          <div key={label} className="min-w-0 border-b px-4 py-3 lg:border-b-0 [&:nth-last-child(-n+2)]:border-b-0">
             <dt className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               {label}
-              <Icon className="size-5" />
+              <Icon className="size-4" />
             </dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+            <dd className="mt-1 text-lg font-semibold tabular-nums">
               {!data && query.isPending ? (
                 <Skeleton className="h-8 w-24" />
               ) : (
@@ -297,31 +302,22 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
                     <span className="text-xs text-muted-foreground">
                       MD ascending
                     </span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger render={<Button variant="outline" size="sm" disabled={!current || mutation.isPending} />}>
+                        <EllipsisIcon /> Actions
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => { if (current) setEditor(current) }}>
+                          <PencilIcon /> Edit station
+                        </DropdownMenuItem>
+                        <DropdownMenuItem variant="destructive" onClick={() => {
+                          if (current) { setDeleteError(""); setDeletion(current) }
+                        }}>
+                          <Trash2Icon /> Delete station
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                     <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!current || mutation.isPending}
-                      onClick={() => {
-                        if (current) setEditor(current)
-                      }}
-                    >
-                      Edit station
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!current || mutation.isPending}
-                      onClick={() => {
-                        if (current) {
-                          setDeleteError("")
-                          setDeletion(current)
-                        }
-                      }}
-                    >
-                      Delete station
-                    </Button>
-                    <Button
-                      variant="outline"
                       size="sm"
                       disabled={!data || mutation.isPending}
                       onClick={add}
