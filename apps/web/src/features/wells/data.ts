@@ -1,4 +1,4 @@
-import type { Well, WellCreate } from "@mud-ops/schemas"
+import type { Well, WellCreate, WellUnits } from "@mud-ops/schemas"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 
@@ -172,6 +172,30 @@ export function useDeleteWellAll() {
         client.invalidateQueries({ queryKey: ["wells", "directory"] }),
         client.invalidateQueries({ queryKey: ["projects"] }),
       ])
+    },
+  })
+}
+
+export function useWellUnits(id: string) {
+  return useQuery({
+    queryKey: ["wells", id, "units"],
+    retry: false,
+    queryFn: async ({ signal }) =>
+      (
+        await request(() =>
+          api.api.wells({ id }).units.get({ fetch: { signal } }),
+        )
+      ).data,
+  })
+}
+export function useSaveWellUnits(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: WellUnits) =>
+      (await request(() => api.api.wells({ id }).units.put(body))).data,
+    onSuccess: async (units) => {
+      await client.cancelQueries({ queryKey: ["wells", id, "units"] })
+      client.setQueryData(["wells", id, "units"], units)
     },
   })
 }

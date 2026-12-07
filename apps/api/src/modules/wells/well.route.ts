@@ -46,6 +46,25 @@ export const wellRoutes = new Elysia({ prefix: "/api/wells" })
     },
   )
   .get(
+    "/:id/units",
+    async ({ params }) => ({ data: await wellService.getUnits(params.id) }),
+    {
+      params: wellModel.params,
+      response: { 200: wellModel.unitsResponse },
+    },
+  )
+  .put(
+    "/:id/units",
+    async ({ params, body }) => ({
+      data: await wellService.saveUnits(params.id, body),
+    }),
+    {
+      params: wellModel.params,
+      body: wellModel.units,
+      response: { 200: wellModel.unitsResponse },
+    },
+  )
+  .get(
     "/:id/deletion-preview",
     async ({ params }) => ({
       data: await wellService.deletionPreview(params.id),

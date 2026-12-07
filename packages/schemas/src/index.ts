@@ -30,6 +30,7 @@ export {
   wellTypeSchema,
   wellUpdateSchema,
 } from "./well.schema"
+export * from "./well-units.schema"
 export {
   type WellboreGeometryCreate,
   type WellboreGeometryPlannedCreate,

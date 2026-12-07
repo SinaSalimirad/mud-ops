@@ -1,9 +1,9 @@
 // Stable storage codes. Format m? and ?C in the UI.
 export const WELL_UNIT_OPTIONS = {
-  volume: ["bbl", "m3"],
-  mud_weight: ["ppg", "pcf", "sg"],
+  volume: ["bbl", "m3", "L"],
+  mud_weight: ["pcf", "ppg", "sg", "kg/m3"],
   temperature: ["C", "F"],
-  pressure: ["psi", "k/cm2", "bar"],
+  pressure: ["psi", "bar", "kPa", "MPa", "k/cm2"],
   // gal means US liquid gallons.
   flow_rate: ["m3/min", "L/min", "gal/min"],
   concentration: ["lb/bbl", "kg/m3"],
@@ -18,12 +18,12 @@ export type WellUnitPreferences = {
 }
 
 export const DEFAULT_WELL_UNITS = {
-  volume: "m3",
+  volume: "bbl",
   mud_weight: "pcf",
-  temperature: "C",
-  pressure: "k/cm2",
-  flow_rate: "m3/min",
-  concentration: "kg/m3",
+  temperature: "F",
+  pressure: "psi",
+  flow_rate: "gal/min",
+  concentration: "lb/bbl",
   length: "m",
   viscosity: "s/qt",
 } as const satisfies WellUnitPreferences

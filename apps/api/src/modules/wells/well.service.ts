@@ -13,6 +13,20 @@ export const wellService = {
     if (!well) throw new WellError(404, "Well not found.")
     return well
   },
+  async getUnits(id: string) {
+    await wellService.get(id)
+    return wellQuery.getUnits(id)
+  },
+  saveUnits(id: string, body: unknown) {
+    return withWellErrors(() =>
+      db.transaction(async (tx) => {
+        const units = wellModel.units.parse(body)
+        if (!(await wellQuery.lock(id, tx)))
+          throw new WellError(404, "Well not found.")
+        return wellQuery.saveUnits(id, units, tx)
+      }),
+    )
+  },
   create(body: unknown) {
     return withWellErrors(() => wellQuery.create(wellModel.create.parse(body)))
   },

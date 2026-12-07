@@ -324,7 +324,7 @@ function WellboreOverviewContent({
   const add = (kind: SectionKind) => (
     <Button
       size="sm"
-      variant="outline"
+      variant={activeView === "actual" ? "default" : "outline"}
       disabled={!data || mutation.isPending}
       onClick={() => {
         if (activeView === "actual" && kind === "actual") {
@@ -452,6 +452,7 @@ function WellboreOverviewContent({
         wellId={wellId}
         refreshing={Boolean(query.isFetching && data)}
         pending={mutation.isPending}
+        actions={activeView === "actual" ? add("actual") : undefined}
       />
       {activeView !== "actual" && (
         <dl className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 @min-[850px]:grid-cols-4">
@@ -534,8 +535,6 @@ function WellboreOverviewContent({
                       More{" "}
                       <ChevronRightIcon className="size-4" aria-hidden="true" />
                     </button>
-                  ) : activeView === "actual" ? (
-                    add("actual")
                   ) : undefined
                 }
                 containerRef={visualizationRef}
@@ -543,7 +542,7 @@ function WellboreOverviewContent({
                 loading={loading}
                 failed={failed}
                 error={errorPanel("actual geometry")}
-                emptyAction={add("actual")}
+                emptyAction={activeView === "actual" ? null : add("actual")}
                 selectedSectionId={
                   selection?.kind === "actual" ? selection.id : null
                 }
@@ -614,7 +613,7 @@ function WellboreOverviewContent({
                     saved geometry.
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {add("actual")}
+                    {activeView !== "actual" && add("actual")}
                     <Button
                       size="sm"
                       variant="ghost"

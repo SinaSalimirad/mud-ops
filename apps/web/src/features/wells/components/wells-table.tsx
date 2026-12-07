@@ -9,6 +9,7 @@ import {
   ChevronRightIcon,
   MoreHorizontalIcon,
   PencilIcon,
+  RulerIcon,
   Trash2Icon,
 } from "lucide-react"
 import { Rig } from "@/components/icons/rig"
@@ -81,6 +82,7 @@ export function WellsTable({
   names,
   onOpen,
   onEdit,
+  onUnits,
   onDelete,
   empty,
   onEmptyAction,
@@ -92,6 +94,7 @@ export function WellsTable({
   loading: boolean
   names: Map<string, string>
   onOpen: (well: Well) => void
+  onUnits: (well: Well) => void
   onEdit: (well: Well) => void
   onDelete: (well: Well) => void
   onEmptyAction: () => void
@@ -135,7 +138,6 @@ export function WellsTable({
               title={row.original.name}
               onClick={(event) => {
                 event.stopPropagation()
-                onEdit(row.original)
               }}
             >
               {row.original.name}
@@ -225,7 +227,6 @@ export function WellsTable({
               className="flex min-w-52 flex-col gap-1 p-1.5"
               onClick={(event) => {
                 event.stopPropagation()
-                onEdit(row.original)
               }}
             >
               <DropdownMenuGroup>
@@ -237,6 +238,13 @@ export function WellsTable({
               >
                 <PencilIcon />
                 Edit well
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="px-2 py-2"
+                onClick={() => onUnits(row.original)}
+              >
+                <RulerIcon />
+                Units
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

@@ -119,7 +119,7 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
   const add = (
     <Button
       size="sm"
-      variant="outline"
+      variant="default"
       disabled={readOnly}
       onClick={() => setEditor({ kind: "planned", mode: "add" })}
     >
@@ -140,7 +140,6 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
       title="No planned sections yet"
       description="Add hole size, casing OD and TD to start the drilling plan."
       icon={<PlusIcon className="size-6" />}
-      action={add}
     />
   )
   return (
@@ -149,6 +148,7 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
         wellId={wellId}
         refreshing={Boolean(data && query.isFetching)}
         pending={mutation.isPending}
+        actions={add}
       />
       {query.isError && data && (
         <InlineQueryError
@@ -163,7 +163,6 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
           <CardHeading
             title="Planned Wellbore"
             description="Planned section geometry"
-            action={add}
           />
           <div className="grid min-w-0 flex-1 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <div className="min-w-0 border-b @min-[720px]:border-r @min-[720px]:border-b-0">

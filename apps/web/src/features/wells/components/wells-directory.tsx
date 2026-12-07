@@ -26,7 +26,9 @@ import { useProjectOptions } from "@/features/projects/data"
 import { queryErrorDescription } from "@/lib/notifications"
 import { useWells, type Well } from "../data"
 import { DeleteWellDialog } from "./delete-well-dialog"
-import { Choice, choices, WellFormDialog } from "./well-form-dialog"
+import { Choice, choices } from "./well-choice"
+import { WellFormDialog } from "./well-form-dialog"
+import { WellUnitsDialog } from "./well-units-dialog"
 import { WellsTable } from "./wells-table"
 
 export type DirectorySearch = {
@@ -60,6 +62,7 @@ export function WellsDirectory() {
   const projects = useProjectOptions()
   const unavailable = wells.data === undefined
   const failed = unavailable && (wells.isError || wells.errorUpdatedAt > 0)
+  const [unitWell, setUnitWell] = useState<Well | null>(null)
   const [editor, setEditor] = useState<Well | "new" | null>(null)
   const [deletingWell, setDeletingWell] = useState<Well | null>(null)
   const update = (patch: Partial<DirectorySearch>) =>
@@ -382,6 +385,7 @@ export function WellsDirectory() {
             names={names}
             onOpen={open}
             onEdit={setEditor}
+            onUnits={setUnitWell}
             onDelete={setDeletingWell}
             onEmptyAction={changed ? clear : () => setEditor("new")}
             emptyActionLabel={changed ? "Clear filters" : "New well"}
@@ -412,6 +416,9 @@ export function WellsDirectory() {
             if (!open) setDeletingWell(null)
           }}
         />
+      )}
+      {unitWell && (
+        <WellUnitsDialog well={unitWell} onClose={() => setUnitWell(null)} />
       )}
       {editor && (
         <WellFormDialog

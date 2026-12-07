@@ -2,6 +2,7 @@ import {
   wellCreateSchema,
   wellResponseSchema,
   wellStatusSchema,
+  wellUnitsSchema,
   wellUpdateSchema,
 } from "@mud-ops/schemas"
 import * as z from "zod"
@@ -16,6 +17,8 @@ export const wellModel = {
       plannedSections: z.number().int(),
     }),
   }),
+  units: wellUnitsSchema,
+  unitsResponse: z.object({ data: wellUnitsSchema }),
   create: wellCreateSchema,
   update: wellUpdateSchema,
   params: z.strictObject({ id: z.uuid() }),

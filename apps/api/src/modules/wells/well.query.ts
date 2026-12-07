@@ -1,6 +1,8 @@
-import type { Well } from "@mud-ops/schemas"
+import { DEFAULT_WELL_UNITS } from "@mud-ops/constants"
+import { type Well, type WellUnits, wellUnitsSchema } from "@mud-ops/schemas"
 import { and, count, desc, eq } from "drizzle-orm"
 import { db, type Transaction } from "../../db"
+import { wellUnits } from "../../db/schemas/unit.schema"
 import { wells } from "../../db/schemas/well.schema"
 import {
   wellboreGeometries,
@@ -54,9 +56,49 @@ export const wellQuery = {
   },
 
   async create(body: WellCreate) {
-    const [row] = await db.insert(wells).values(body).returning()
-    if (!row) throw new Error("Well insert returned no row")
-    return response(row)
+    const { units = DEFAULT_WELL_UNITS, ...general } = body
+    return db.transaction(async (tx) => {
+      const [row] = await tx.insert(wells).values(general).returning()
+      if (!row) throw new Error("Well insert returned no row")
+      await tx.insert(wellUnits).values({ well_id: row.id, ...units })
+      return response(row)
+    })
+  },
+  async getUnits(id: string) {
+    const [row] = await db
+      .select()
+      .from(wellUnits)
+      .where(eq(wellUnits.well_id, id))
+    return row
+      ? wellUnitsSchema.parse({
+          volume: row.volume,
+          mud_weight: row.mud_weight,
+          temperature: row.temperature,
+          pressure: row.pressure,
+          flow_rate: row.flow_rate,
+          concentration: row.concentration,
+          length: row.length,
+          viscosity: row.viscosity,
+        })
+      : { ...DEFAULT_WELL_UNITS }
+  },
+  async saveUnits(id: string, units: WellUnits, tx: Transaction) {
+    const [row] = await tx
+      .insert(wellUnits)
+      .values({ well_id: id, ...units })
+      .onConflictDoUpdate({ target: wellUnits.well_id, set: units })
+      .returning()
+    if (!row) throw new Error("Unit settings save returned no row")
+    return wellUnitsSchema.parse({
+      volume: row.volume,
+      mud_weight: row.mud_weight,
+      temperature: row.temperature,
+      pressure: row.pressure,
+      flow_rate: row.flow_rate,
+      concentration: row.concentration,
+      length: row.length,
+      viscosity: row.viscosity,
+    })
   },
 
   async lock(id: string, tx: Transaction) {

@@ -6,6 +6,7 @@ import {
 } from "@mud-ops/constants"
 import * as z from "zod"
 import { requiredText } from "./libs/required-text"
+import { wellUnitsSchema } from "./well-units.schema"
 
 export const wellDesignationSchema = z.enum(WELL_DESIGNATIONS)
 export const wellTypeSchema = z.enum(WELL_TYPES)
@@ -46,7 +47,9 @@ export const wellRigStateSchema = wellBodySchema
   .pick({ rig_type: true, water_depth: true })
   .superRefine(validateWaterDepth)
 
-export const wellCreateSchema = wellBodySchema.superRefine(validateWaterDepth)
+export const wellCreateSchema = wellBodySchema
+  .extend({ units: wellUnitsSchema.optional() })
+  .superRefine(validateWaterDepth)
 export const wellUpdateSchema = wellBodySchema
   .partial()
   .refine((body) => Object.values(body).some((value) => value !== undefined), {

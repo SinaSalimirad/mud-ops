@@ -1,4 +1,12 @@
+import { Link } from "@tanstack/react-router"
+import {
+  ClipboardListIcon,
+  Layers2Icon,
+  LayersIcon,
+  LayoutDashboardIcon,
+} from "lucide-react"
 import type { ReactNode } from "react"
+import { Rig } from "@/components/icons/rig"
 import { RefreshingIndicator } from "@/components/shared/query-feedback"
 import {
   Select,
@@ -8,40 +16,57 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { directorySearch } from "@/features/wells/components/wells-directory"
 import { useActiveWell } from "../active-well"
 import { wellboreViews } from "../navigation"
 import { useWells } from "../workspace-data"
+
+const viewIcons = {
+  overview: LayoutDashboardIcon,
+  actual: Layers2Icon,
+  planned: ClipboardListIcon,
+}
 
 export function WellboreHeader({
   wellId,
   refreshing,
   pending,
-  title,
   actions,
 }: {
   wellId: string
   refreshing: boolean
   pending: boolean
-  title?: string
   actions?: ReactNode
 }) {
   const { well, switchWell } = useActiveWell()
   const wells = useWells()
   return (
-    <>
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        {title ? (
-          <div className="min-w-0">
-            <p className="mb-1 break-words text-sm text-muted-foreground">
-              Wellbore / {well.name}
-            </p>
-            <h1 className="text-[30px] font-bold">{title}</h1>
-          </div>
-        ) : (
-          <h2 className="text-lg font-semibold">Wellbore</h2>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          {refreshing && <RefreshingIndicator />}
+    <header className="relative min-w-0 space-y-3">
+      <div className="absolute top-0 right-0">
+        {refreshing && <RefreshingIndicator />}
+      </div>
+      <nav
+        aria-label="Well breadcrumb"
+        className="flex min-h-4 min-w-0 items-center gap-2 pr-28 text-xs text-muted-foreground"
+      >
+        <Link
+          to="/wells"
+          search={directorySearch({})}
+          className="shrink-0 rounded-sm hover:text-foreground focus-visible:outline-ring"
+        >
+          Wells
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" className="truncate" title={well.name}>
+          {well.name}
+        </span>
+      </nav>
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <LayersIcon aria-hidden="true" className="size-7 shrink-0" />
+          <h1 className="text-[30px] font-bold leading-tight">Wellbore</h1>
+        </div>
+        <div className="flex min-w-0 items-center gap-3">
           <Select
             value={wellId}
             onValueChange={(id) => {
@@ -50,12 +75,23 @@ export function WellboreHeader({
           >
             <SelectTrigger
               aria-label="Switch well"
-              className="w-48 max-w-full"
+              className="h-14! w-full min-w-0 gap-3 rounded-lg px-3 sm:w-64"
               disabled={!wells.data?.length || pending}
             >
-              <SelectValue>{well.name}</SelectValue>
+              <Rig
+                aria-hidden="true"
+                className="size-5! text-muted-foreground"
+              />
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
+                <span className="text-xs font-normal text-muted-foreground">
+                  Current well
+                </span>
+                <SelectValue className="block w-full truncate font-semibold">
+                  {well.name}
+                </SelectValue>
+              </span>
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent align="end" alignItemWithTrigger={false}>
               {wells.data?.map((item) => (
                 <SelectItem key={item.id} value={item.id}>
                   {item.name}
@@ -63,28 +99,36 @@ export function WellboreHeader({
               ))}
             </SelectContent>
           </Select>
+        </div>
+      </div>
+      <div className="grid min-w-0 grid-cols-1 gap-2 border-b pb-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-4">
+        <div className="min-w-0 overflow-x-auto overflow-y-hidden pb-2">
+          <TabsList
+            aria-label="Wellbore views"
+            variant="line"
+            activateOnFocus={false}
+            className="h-10! gap-2 p-0 sm:gap-4"
+          >
+            {wellboreViews.map((item) => {
+              const Icon = viewIcons[item.value]
+              return (
+                <TabsTrigger
+                  key={item.value}
+                  value={item.value}
+                  disabled={pending}
+                  className="h-10 min-h-10 shrink-0 gap-2 px-2 after:bg-nav-active"
+                >
+                  <Icon aria-hidden="true" className="size-4" />
+                  {item.label}
+                </TabsTrigger>
+              )
+            })}
+          </TabsList>
+        </div>
+        <div className="flex min-h-10 items-center justify-end lg:min-w-48 [&_button]:h-10 [&_button]:whitespace-nowrap">
           {actions}
         </div>
-      </header>
-      <div className="min-w-0 overflow-x-auto border-b pb-1">
-        <TabsList
-          aria-label="Wellbore views"
-          variant="line"
-          activateOnFocus={false}
-          className="gap-4"
-        >
-          {wellboreViews.map((item) => (
-            <TabsTrigger
-              key={item.value}
-              value={item.value}
-              disabled={pending}
-              className="px-2 after:bg-nav-active"
-            >
-              {item.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
       </div>
-    </>
+    </header>
   )
 }
