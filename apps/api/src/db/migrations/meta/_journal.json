@@ -8,6 +8,13 @@
       "when": 1796631627815,
       "tag": "0000_steep_ares",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796637119692,
+      "tag": "0001_pink_golden_guardian",
+      "breakpoints": true
     }
   ]
 }
