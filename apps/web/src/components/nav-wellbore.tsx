@@ -1,18 +1,12 @@
-import { Link, useLocation, useParams, useSearch } from "@tanstack/react-router"
+import { Link, useLocation } from "@tanstack/react-router"
 import { LayersIcon } from "lucide-react"
 import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { directorySearch } from "@/features/wells/components/wells-directory"
 
 export function NavWellbore() {
-  const { wellId } = useParams({ strict: false })
-  const search = useSearch({ strict: false })
-  const directory =
-    ("directory" in search ? search.directory : undefined) ??
-    directorySearch({})
   const path = useLocation({ select: (location) => location.pathname })
   const active = path === "/wellbore" || path.endsWith("/wellbore")
   const { isMobile, setOpenMobile } = useSidebar()
@@ -27,18 +21,7 @@ export function NavWellbore() {
         tooltip="Wellbore"
         aria-label="Wellbore"
         aria-current={active ? "page" : undefined}
-        render={
-          wellId ? (
-            <Link
-              to="/wells/$wellId/wellbore"
-              params={{ wellId }}
-              search={{ directory }}
-              onClick={closeMobile}
-            />
-          ) : (
-            <Link to="/wellbore" onClick={closeMobile} />
-          )
-        }
+        render={<Link to="/wellbore" onClick={closeMobile} />}
       >
         <LayersIcon />
         <span>Wellbore</span>

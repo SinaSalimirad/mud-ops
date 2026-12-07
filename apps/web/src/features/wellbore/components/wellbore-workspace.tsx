@@ -35,8 +35,8 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notificationError, toast } from "@/components/ui/toast"
-import { useActiveWell } from "@/features/wells/components/well-workspace"
 import { queryErrorDescription } from "@/lib/notifications"
+import { useActiveWell } from "../active-well"
 import { demoWellbore } from "../data"
 import { measurementText } from "../measurements"
 import {

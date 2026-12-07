@@ -35,6 +35,7 @@ import {
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { notificationError } from "@/lib/notifications"
+import { useActiveWell } from "../../active-well"
 import { diameterText, measurementText } from "../../measurements"
 import type { WellboreView } from "../../navigation"
 import {
@@ -72,11 +73,16 @@ const workspaceGrid =
   "grid min-w-0 gap-4 @min-[960px]:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]"
 
 export function WellboreOverview({ wellId }: { wellId: string }) {
+  const { onDraftChange } = useActiveWell()
   const [view, setView] = useState<WellboreView>("overview")
   const draft = useRef({ dirty: false, pending: false })
-  const trackDraft = useCallback((dirty: boolean, pending: boolean) => {
-    draft.current = { dirty, pending }
-  }, [])
+  const trackDraft = useCallback(
+    (dirty: boolean, pending: boolean) => {
+      draft.current = { dirty, pending }
+      onDraftChange(dirty, pending)
+    },
+    [onDraftChange],
+  )
   const changeView = (next: WellboreView) => {
     if (next === view || draft.current.pending) return
     if (

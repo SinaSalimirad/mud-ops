@@ -5,85 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796230958813,
-      "tag": "0000_high_sleepwalker",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796232571639,
-      "tag": "0001_daffy_korath",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1796242766234,
-      "tag": "0002_ancient_meltdown",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1796268560039,
-      "tag": "0003_nostalgic_corsair",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1796275772946,
-      "tag": "0004_wise_morlocks",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1796276815069,
-      "tag": "0005_flowery_catseye",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1796306237172,
-      "tag": "0006_milky_imperial_guard",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1796319413847,
-      "tag": "0007_spicy_morph",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1796418622776,
-      "tag": "0008_loud_lethal_legion",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "7",
-      "when": 1796461756679,
-      "tag": "0009_narrow_thor_girl",
-      "breakpoints": true
-    },
-    {
-      "idx": 10,
-      "version": "7",
-      "when": 1796462897562,
-      "tag": "0010_glamorous_green_goblin",
-      "breakpoints": true
-    },
-    {
-      "idx": 11,
-      "version": "7",
-      "when": 1796629555031,
-      "tag": "0011_remove_directional_survey",
+      "when": 1796631627815,
+      "tag": "0000_steep_ares",
       "breakpoints": true
     }
   ]

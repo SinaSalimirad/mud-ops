@@ -1,4 +1,3 @@
-import { useNavigate, useSearch } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { RefreshingIndicator } from "@/components/shared/query-feedback"
 import {
@@ -9,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useActiveWell } from "@/features/wells/components/well-workspace"
+import { useActiveWell } from "../active-well"
 import { wellboreViews } from "../navigation"
 import { useWells } from "../workspace-data"
 
@@ -26,17 +25,15 @@ export function WellboreHeader({
   title?: string
   actions?: ReactNode
 }) {
-  const { well } = useActiveWell()
+  const { well, switchWell } = useActiveWell()
   const wells = useWells()
-  const navigate = useNavigate()
-  const search = useSearch({ from: "/wells/$wellId/wellbore" })
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-2">
         {title ? (
           <div className="min-w-0">
             <p className="mb-1 break-words text-sm text-muted-foreground">
-              Wells / {well.name} / Wellbore
+              Wellbore / {well.name}
             </p>
             <h1 className="text-[30px] font-bold">{title}</h1>
           </div>
@@ -48,12 +45,7 @@ export function WellboreHeader({
           <Select
             value={wellId}
             onValueChange={(id) => {
-              if (id && id !== wellId)
-                void navigate({
-                  to: "/wells/$wellId/wellbore",
-                  params: { wellId: id },
-                  search,
-                })
+              if (id && id !== wellId) switchWell(id)
             }}
           >
             <SelectTrigger

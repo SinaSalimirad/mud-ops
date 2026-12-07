@@ -149,12 +149,7 @@ export function WellsDirectory() {
         replace: true,
       })
   }, [wells.data, page, search, navigate])
-  const open = (well: Well) =>
-    void navigate({
-      to: "/wells/$wellId",
-      params: { wellId: well.id },
-      search: { directory: search },
-    })
+  const open = (well: Well) => setEditor(well)
   return (
     <main className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -388,7 +383,6 @@ export function WellsDirectory() {
             onOpen={open}
             onEdit={setEditor}
             onDelete={setDeletingWell}
-            directory={search}
             onEmptyAction={changed ? clear : () => setEditor("new")}
             emptyActionLabel={changed ? "Clear filters" : "New well"}
             empty={filtered ? "No wells match your filters." : "No wells yet."}

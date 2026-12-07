@@ -1,25 +1,40 @@
-import { Link, Navigate } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import { LayersIcon } from "lucide-react"
+import { useCallback, useRef, useState } from "react"
 import {
   DataTableEmptyState,
   DataTableErrorState,
 } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
+import { ActiveWellContext } from "@/features/wellbore/active-well"
+import { ScopedWellboreWorkspace } from "@/features/wellbore/components/wellbore-workspace"
 import { WorkspaceSkeleton } from "@/features/wells/components/well-workspace"
 import { directorySearch } from "@/features/wells/components/wells-directory"
 import { useWells } from "@/features/wells/data"
 
 export function WellborePage() {
+  const [selectedWellId, setSelectedWellId] = useState<string>()
+  const draft = useRef({ dirty: false, pending: false })
+  const onDraftChange = useCallback((dirty: boolean, pending: boolean) => {
+    draft.current = { dirty, pending }
+  }, [])
+  const switchWell = (id: string) => {
+    if (draft.current.pending) return
+    if (
+      draft.current.dirty &&
+      !window.confirm("Discard unsaved section changes?")
+    )
+      return
+    setSelectedWellId(id)
+  }
   const query = useWells()
-  const well = query.data?.[0]
+  const well =
+    query.data?.find((item) => item.id === selectedWellId) ?? query.data?.[0]
   if (well)
     return (
-      <Navigate
-        to="/wells/$wellId/wellbore"
-        params={{ wellId: well.id }}
-        search={{ directory: directorySearch({}) }}
-        replace
-      />
+      <ActiveWellContext.Provider value={{ well, switchWell, onDraftChange }}>
+        <ScopedWellboreWorkspace />
+      </ActiveWellContext.Provider>
     )
   return (
     <main className="min-w-0 space-y-6">

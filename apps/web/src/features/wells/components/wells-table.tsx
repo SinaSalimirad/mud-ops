@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router"
 import {
   createColumnHelper,
   rowSelectionFeature,
@@ -40,7 +39,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { label, type Well } from "../data"
-import type { DirectorySearch } from "./wells-directory"
 
 const COLUMN_WIDTHS: Record<string, number> = {
   select: 48,
@@ -84,7 +82,6 @@ export function WellsTable({
   onOpen,
   onEdit,
   onDelete,
-  directory,
   empty,
   onEmptyAction,
   emptyActionLabel,
@@ -97,7 +94,6 @@ export function WellsTable({
   onOpen: (well: Well) => void
   onEdit: (well: Well) => void
   onDelete: (well: Well) => void
-  directory: DirectorySearch
   onEmptyAction: () => void
   emptyActionLabel: string
   empty: string
@@ -133,16 +129,17 @@ export function WellsTable({
             <Rig aria-hidden="true" className="size-4" />
           </div>
           <div className="min-w-0">
-            <Link
+            <button
+              type="button"
               className="block truncate rounded-sm font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title={row.original.name}
-              to="/wells/$wellId"
-              params={{ wellId: row.original.id }}
-              search={{ directory }}
-              onClick={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation()
+                onEdit(row.original)
+              }}
             >
               {row.original.name}
-            </Link>
+            </button>
             <p
               className="mt-0.5 truncate text-xs text-muted-foreground"
               title={[row.original.rig_name, label(row.original.rig_type)]
@@ -226,7 +223,10 @@ export function WellsTable({
             <DropdownMenuContent
               align="end"
               className="flex min-w-52 flex-col gap-1 p-1.5"
-              onClick={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation()
+                onEdit(row.original)
+              }}
             >
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Well actions</DropdownMenuLabel>
