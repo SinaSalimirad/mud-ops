@@ -7,7 +7,7 @@ x-logging: &logging
 services:
   postgres:
     image: postgres:18.6-bookworm
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_DB: mud_ops
       POSTGRES_USER: postgres
