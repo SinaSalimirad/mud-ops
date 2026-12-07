@@ -56,6 +56,9 @@ export function WellWorkspace() {
   const { wellId } = useParams({ from: "/wells/$wellId" })
   const search = useSearch({ from: "/wells/$wellId" })
   const location = useLocation()
+  const surveyView =
+    location.pathname.endsWith("/wellbore") &&
+    new URLSearchParams(location.searchStr).get("view") === "survey"
   const query = useWell(wellId)
   const projects = useProjectOptions()
   const [editing, setEditing] = useState(false)
@@ -145,24 +148,28 @@ export function WellWorkspace() {
       value={{ well, project, edit: () => setEditing(true) }}
     >
       <main className="min-w-0 space-y-5">
-        {back}
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="rounded-lg border bg-card p-2.5">
-              <Rig className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="break-words text-2xl font-bold">{well.name}</h1>
-                <StatusBadge status={well.status} />
+        {!surveyView && back}
+        {!surveyView && (
+          <header className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="rounded-lg border bg-card p-2.5">
+                <Rig className="size-5" />
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {project} · {well.rig_name || "—"}
-              </p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="break-words text-2xl font-bold">
+                    {well.name}
+                  </h1>
+                  <StatusBadge status={well.status} />
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {project} · {well.rig_name || "—"}
+                </p>
+              </div>
             </div>
-          </div>
-          {query.isFetching && <RefreshingIndicator />}
-        </header>
+            {query.isFetching && <RefreshingIndicator />}
+          </header>
+        )}
         {query.isError && (
           <InlineQueryError
             title="Unable to refresh well"

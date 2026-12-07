@@ -4,17 +4,7 @@ import type {
   SurveyStation,
   SurveyStationInput,
 } from "@mud-ops/schemas"
-import {
-  ActivityIcon,
-  DownloadIcon,
-  EllipsisIcon,
-  PencilIcon,
-  Trash2Icon,
-  ListOrderedIcon,
-  NavigationIcon,
-  PlusIcon,
-  RulerIcon,
-} from "lucide-react"
+import { DownloadIcon, PlusIcon, UploadIcon } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import {
   DataTableEmptyState,
@@ -29,20 +19,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { notificationError } from "@/lib/notifications"
 import { measurementText } from "../../measurements"
 import { CardHeading } from "../overview/wellbore-visualization-card"
 import { WellboreHeader } from "../wellbore-header"
+import { KpiStrip } from "./kpi-strip"
 import { useSurvey, useSurveyMutation } from "./survey-data"
 import { SurveyForm } from "./survey-form"
+import { SurveyImport } from "./survey-import"
 import { SurveyTable } from "./survey-table"
 import { SurveyVisualizations } from "./survey-visualizations"
 
@@ -56,6 +42,7 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
   >(null)
   const [deletion, setDeletion] = useState<SurveyStation | null>(null)
   const [deleteError, setDeleteError] = useState("")
+  const [importing, setImporting] = useState(false)
   const calculated = useMemo(() => {
     if (!data) return { trajectory: null, error: null }
     try {
@@ -117,15 +104,6 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
     }
   }
 
-  const last = rows.at(-1)
-  const maxInclination = rows.reduce<(typeof rows)[number] | undefined>(
-    (max, row) =>
-      !max || row.inclination_deg > max.inclination_deg ? row : max,
-    undefined,
-  )
-  const latestDls = trajectory?.stations.findLast(
-    (p) => p.dls_deg_per_30m != null,
-  )
   const current = rows.find((row) => row.id === selectedId)
   function exportCsv() {
     const fields = [
@@ -156,67 +134,36 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  const summaries = [
-    {
-      label: "Total stations",
-      value: data ? String(rows.length) : "\u2014",
-      detail: `${rows.length} recorded survey stations`,
-      Icon: ListOrderedIcon,
-    },
-    {
-      label: "Survey TD",
-      value: last ? `${measurementText(last.md_m, "m")} MD` : "\u2014",
-      detail: `${measurementText(last?.tvd_m, "m")} TVD`,
-      Icon: RulerIcon,
-    },
-    {
-      label: "Max inclination",
-      value: maxInclination
-        ? `${measurementText(maxInclination.inclination_deg)}\u00b0`
-        : "\u2014",
-      detail: `at ${measurementText(maxInclination?.md_m, "m")} MD`,
-      Icon: NavigationIcon,
-    },
-    {
-      label: "Latest DLS",
-      value: latestDls
-        ? `${measurementText(latestDls.dls_deg_per_30m)}\u00b0/30m`
-        : "\u2014",
-      detail: latestDls
-        ? `at ${measurementText(latestDls.md_m, "m")} MD`
-        : "No valid calculated interval",
-      Icon: ActivityIcon,
-    },
-  ]
   return (
-    <div className="@container min-w-0 space-y-4">
+    <div className="@container min-w-0 space-y-6">
       <WellboreHeader
         wellId={wellId}
         refreshing={Boolean(data && query.isFetching)}
         pending={mutation.isPending}
+        title="Directional Survey"
+        actions={
+          <>
+            <Button
+              variant="outline"
+              className="h-10"
+              disabled={!data || mutation.isPending}
+              onClick={() => setImporting(true)}
+            >
+              <UploadIcon />
+              Import
+            </Button>
+            <Button
+              variant="outline"
+              className="h-10"
+              disabled={!rows.length || mutation.isPending}
+              onClick={exportCsv}
+            >
+              <DownloadIcon />
+              Export CSV
+            </Button>
+          </>
+        }
       />
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Directional Survey</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Survey stations, trajectory visualization, and directional drilling
-            analysis.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            disabled={!data || mutation.isPending}
-            onClick={() => setEditor("settings")}
-          >
-            Survey reference
-          </Button>
-          <Button variant="outline" disabled={!rows.length} onClick={exportCsv}>
-            <DownloadIcon />
-            Export CSV
-          </Button>
-        </div>
-      </header>
       {query.isError && data && (
         <InlineQueryError
           title="Unable to refresh survey"
@@ -225,26 +172,11 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
           isRetrying={query.isFetching}
         />
       )}
-      <dl className="grid grid-cols-2 divide-x overflow-hidden rounded-xl border bg-card lg:grid-cols-4">
-        {summaries.map(({ label, value, detail, Icon }) => (
-          <div key={label} className="min-w-0 border-b px-4 py-3 lg:border-b-0 [&:nth-last-child(-n+2)]:border-b-0">
-            <dt className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              {label}
-              <Icon className="size-4" />
-            </dt>
-            <dd className="mt-1 text-lg font-semibold tabular-nums">
-              {!data && query.isPending ? (
-                <Skeleton className="h-8 w-24" />
-              ) : (
-                value
-              )}
-            </dd>
-            <dd className="mt-1 text-xs text-muted-foreground">
-              {data ? detail : "Waiting for survey data"}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <KpiStrip
+        trajectory={trajectory}
+        stations={data?.stations ?? []}
+        loading={!data && query.isPending}
+      />
       {!data && !query.isPending ? (
         <DataTableErrorState
           title="Unable to load directional survey"
@@ -262,15 +194,24 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
               <Skeleton className="h-[480px]" />
             ) : !rows.length ? (
               <section className="rounded-xl border bg-card">
-                <CardHeading title="Trajectory" />
                 <DataTableEmptyState
+                  className="[&_[data-slot=empty-title]]:text-xl"
                   title="No survey stations yet"
                   description="Add measured stations to calculate a trajectory."
                   icon={<PlusIcon className="size-6" />}
                   action={
-                    <Button variant="outline" onClick={add}>
-                      Add station
-                    </Button>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button className="h-10" onClick={add}>
+                        Add station
+                      </Button>
+                      <Button
+                        className="h-10"
+                        variant="outline"
+                        onClick={() => setImporting(true)}
+                      >
+                        Paste from Excel
+                      </Button>
+                    </div>
                   }
                 />
               </section>
@@ -284,6 +225,14 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
                   Review station measurements and configure the reference
                   settings.
                 </p>
+                <Button
+                  className="m-4 h-10"
+                  variant="outline"
+                  disabled={mutation.isPending}
+                  onClick={() => setEditor("settings")}
+                >
+                  Edit survey reference
+                </Button>
               </section>
             ) : (
               <SurveyVisualizations
@@ -291,68 +240,59 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
                 settings={data.settings}
                 selectedId={selectedId}
                 onSelect={select}
+                pending={mutation.isPending}
+                onEdit={() => {
+                  if (current) setEditor(current)
+                }}
+                onDelete={() => {
+                  if (current) {
+                    setDeleteError("")
+                    setDeletion(current)
+                  }
+                }}
+                onSettings={() => setEditor("settings")}
               />
             )}
             <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
-              <CardHeading
-                title="Survey Stations"
-                description="Input survey measurements and view calculated trajectory values."
-                action={
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      MD ascending
-                    </span>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="outline" size="sm" disabled={!current || mutation.isPending} />}>
-                        <EllipsisIcon /> Actions
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => { if (current) setEditor(current) }}>
-                          <PencilIcon /> Edit station
-                        </DropdownMenuItem>
-                        <DropdownMenuItem variant="destructive" onClick={() => {
-                          if (current) { setDeleteError(""); setDeletion(current) }
-                        }}>
-                          <Trash2Icon /> Delete station
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <Button
-                      size="sm"
-                      disabled={!data || mutation.isPending}
-                      onClick={add}
-                    >
-                      <PlusIcon />
-                      Add station
-                    </Button>
-                  </div>
-                }
-              />
               <SurveyTable
                 rows={rows}
                 selectedId={selectedId}
                 onSelect={select}
                 loading={!data}
+                pending={mutation.isPending}
+                onAdd={add}
+                onImport={() => setImporting(true)}
+                onEdit={setEditor}
+                onDelete={(row) => {
+                  setDeleteError("")
+                  setDeletion(row)
+                }}
               />
-              <div className="flex flex-wrap justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
-                <span>
-                  {data
-                    ? `${rows.length} stations \u00b7 Measured MD interval ${measurementText(rows[0]?.md_m)}\u2013${measurementText(last?.md_m)} m`
-                    : "Loading stations..."}
-                </span>
-                <span>
-                  Derived values: values calculated, not directly editable
-                </span>
-              </div>
             </section>
           </div>
         </div>
+      )}
+      {data && importing && (
+        <SurveyImport
+          stations={data.stations}
+          settings={data.settings}
+          onSave={async (body) => {
+            const saved = await mutation.mutateAsync({
+              operation: "save",
+              body,
+            })
+            if ("id" in saved) setSelectedId(saved.id)
+          }}
+          onClose={() => setImporting(false)}
+        />
       )}
       {data && editor && (
         <SurveyForm
           station={typeof editor === "object" ? editor : undefined}
           settings={editor === "settings" ? data.settings : undefined}
           onSave={save}
+          stations={data.stations}
+          surveySettings={data.settings}
           onSettings={settings}
           onClose={() => setEditor(null)}
         />
@@ -364,7 +304,10 @@ export function SurveyWorkspace({ wellId }: { wellId: string }) {
             if (!open && !mutation.isPending) setDeletion(null)
           }}
         >
-          <DialogContent showCloseButton={!mutation.isPending}>
+          <DialogContent
+            className="max-w-md"
+            showCloseButton={!mutation.isPending}
+          >
             <DialogHeader>
               <DialogTitle>Delete survey station</DialogTitle>
               <DialogDescription>

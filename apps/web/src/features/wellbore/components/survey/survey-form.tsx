@@ -1,3 +1,4 @@
+import { calculateSurvey, type TrajectoryPoint } from "@mud-ops/calcs"
 import {
   type SurveySettings,
   type SurveyStation,
@@ -7,15 +8,17 @@ import {
 } from "@mud-ops/schemas"
 import { useForm, useStore } from "@tanstack/react-form"
 import { useBlocker } from "@tanstack/react-router"
+import { InfoIcon } from "lucide-react"
 import {
   type ReactNode,
   type Ref,
+  useEffect,
   useId,
   useImperativeHandle,
+  useRef,
   useState,
 } from "react"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -31,9 +34,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { fieldErrors, validationErrors } from "@/lib/form-errors"
 import { notificationError } from "@/lib/notifications"
+import { measurementText as fmt } from "../../measurements"
 import { GeometryRequestError } from "../../workspace-data"
+import { DiscardSurveyDialog } from "./discard-survey-dialog"
+import { DlsMeter } from "./dls-meter"
+import { northReferenceLabels } from "./survey-summary"
 
 export type SurveyFormHandle = { canLeave: () => boolean }
 
@@ -47,11 +55,15 @@ export function SurveyForm({
   guardRef,
   calculatedValues,
   onDelete,
+  stations,
+  surveySettings,
 }: {
   inline?: boolean
   guardRef?: Ref<SurveyFormHandle>
   calculatedValues?: ReactNode
   onDelete?: () => void
+  stations: SurveyStation[]
+  surveySettings: SurveySettings
   station?: SurveyStation
   settings?: SurveySettings
   onSave: (body: SurveyStationInput, id?: string) => Promise<void>
@@ -59,6 +71,9 @@ export function SurveyForm({
   onClose: () => void
 }) {
   const prefix = useId()
+  const mdInput = useRef<HTMLInputElement>(null)
+  const addAnother = useRef(false)
+  const [discard, setDiscard] = useState(false)
   const [tieIn, setTieIn] = useState(Boolean(settings?.reference))
   const initial: Record<string, string> = settings
     ? {
@@ -138,8 +153,14 @@ export function SurveyForm({
           })
           await onSettings(parsed)
         } else await onSave(surveyStationInputSchema.parse(value), station?.id)
-        formApi.reset(value)
-        if (!inline || !station) onClose()
+        if (addAnother.current && !settings && !station) {
+          formApi.reset({ md_m: "", inclination_deg: "", azimuth_deg: "" })
+          addAnother.current = false
+          requestAnimationFrame(() => mdInput.current?.focus())
+        } else {
+          formApi.reset(value)
+          if (!inline || !station) onClose()
+        }
       } catch (error) {
         formApi.setErrorMap({
           onSubmit: {
@@ -158,6 +179,7 @@ export function SurveyForm({
     attempts: s.submissionAttempts,
     dirty: s.isDirty,
     errors: s.errors,
+    values: s.values,
   }))
   const errors = fieldErrors(
     Object.fromEntries(
@@ -166,28 +188,79 @@ export function SurveyForm({
       ),
     ),
   )
-  useBlocker({
-    disabled:
-      !state.pending && !state.dirty && tieIn === Boolean(settings?.reference),
-    enableBeforeUnload:
-      state.pending || state.dirty || tieIn !== Boolean(settings?.reference),
-    shouldBlockFn: () =>
-      state.pending || !window.confirm("Discard unsaved survey changes?"),
+  const dirty = state.dirty || tieIn !== Boolean(settings?.reference)
+  const blocker = useBlocker({
+    disabled: !state.pending && !dirty,
+    enableBeforeUnload: state.pending || dirty,
+    shouldBlockFn: () => state.pending || dirty,
+    withResolver: true,
   })
+  useEffect(() => {
+    if (state.pending && blocker.status === "blocked") blocker.reset()
+  }, [state.pending, blocker])
   const close = () => {
-    if (
-      !state.pending &&
-      (!(state.dirty || tieIn !== Boolean(settings?.reference)) ||
-        window.confirm("Discard unsaved survey changes?"))
-    )
-      onClose()
+    if (state.pending) return
+    if (dirty) setDiscard(true)
+    else onClose()
   }
   useImperativeHandle(guardRef, () => ({
-    canLeave: () =>
-      !state.pending &&
-      (!(state.dirty || tieIn !== Boolean(settings?.reference)) ||
-        window.confirm("Discard unsaved survey changes?")),
+    canLeave: () => {
+      if (state.pending) return false
+      if (dirty) {
+        setDiscard(true)
+        return false
+      }
+      return true
+    },
   }))
+  let preview: TrajectoryPoint | undefined
+  let previewError = ""
+  if (!settings) {
+    const parsed = surveyStationInputSchema.safeParse(state.values)
+    if (parsed.success) {
+      try {
+        const draft = { ...parsed.data, id: station?.id ?? "survey-draft" }
+        preview = calculateSurvey(
+          [...stations.filter((s) => s.id !== station?.id), draft],
+          surveySettings.reference,
+          surveySettings.vs_azimuth_deg,
+        ).stations.find((s) => s.id === draft.id)
+      } catch (error) {
+        previewError =
+          error instanceof Error ? error.message : "Preview unavailable."
+      }
+    }
+  }
+  const lastMd = stations.reduce<number | undefined>(
+    (max, s) => (max == null || s.md_m > max ? s.md_m : max),
+    undefined,
+  )
+  const hints: Record<string, string> = {
+    md_m:
+      settings || station
+        ? "Measured depth in meters."
+        : lastMd == null
+          ? "Start at MD 0, or configure a tie-in for a deeper start."
+          : `Last station is ${fmt(lastMd)} m. ${Number(state.values.md_m) > lastMd ? "This station is added below it." : "Stations are sorted by MD."}`,
+    inclination_deg: "0 \u2013 180",
+    azimuth_deg: "0 \u2013 under 360",
+    vs_azimuth_deg:
+      "Direction used to project the vertical section; 0 \u2013 under 360 degrees.",
+  }
+  const confirmation = (
+    <DiscardSurveyDialog
+      open={discard || (blocker.status === "blocked" && !state.pending)}
+      onKeep={() => {
+        setDiscard(false)
+        if (blocker.status === "blocked") blocker.reset()
+      }}
+      onDiscard={() => {
+        setDiscard(false)
+        if (blocker.status === "blocked") blocker.proceed()
+        else onClose()
+      }}
+    />
+  )
   const fields = settings
     ? [
         ...["vs_azimuth_deg"],
@@ -204,13 +277,13 @@ export function SurveyForm({
       ]
     : ["md_m", "inclination_deg", "azimuth_deg"]
   const labels: Record<string, string> = {
-    md_m: "MD (m)",
-    inclination_deg: "Inclination (°)",
-    azimuth_deg: "Azimuth (°)",
-    tvd_m: "Tie-in TVD (m)",
-    north_m: "Tie-in North (m)",
-    east_m: "Tie-in East (m)",
-    vs_azimuth_deg: "Vertical-section reference azimuth (°)",
+    md_m: "Measured depth",
+    inclination_deg: "Inclination",
+    azimuth_deg: "Azimuth",
+    tvd_m: "Tie-in TVD",
+    north_m: "Tie-in North",
+    east_m: "Tie-in East",
+    vs_azimuth_deg: "Vertical-section azimuth",
   }
   const content = (
     <form
@@ -219,113 +292,194 @@ export function SurveyForm({
         event.preventDefault()
         if (!form.state.isSubmitting) void form.handleSubmit().catch(() => {})
       }}
-      className="space-y-4 px-4 pb-4"
+      className="flex min-h-0 flex-col gap-4"
     >
-      <fieldset disabled={state.pending} className="grid grid-cols-2 gap-3">
-        {settings && (
-          <>
-            <label
-              htmlFor={`${prefix}-tie`}
-              className="flex items-center gap-2 text-sm col-span-2"
-            >
-              <Checkbox
-                id={`${prefix}-tie`}
-                checked={tieIn}
-                onCheckedChange={setTieIn}
-              />
-              Use explicit tie-in coordinates and orientation
-            </label>
-            <form.Field name="north_reference">
-              {(control) => (
-                <div className="grid gap-1.5 col-span-2">
-                  <label
-                    htmlFor={`${prefix}-north`}
-                    className="text-sm font-medium"
-                  >
-                    North reference
-                  </label>
-                  <Select
-                    value={control.state.value}
-                    onValueChange={(value) => {
-                      if (value) control.handleChange(value)
-                    }}
-                  >
-                    <SelectTrigger id={`${prefix}-north`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {["unknown", "true", "grid", "magnetic"].map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {value}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+      <div className="min-h-0 space-y-4 overflow-y-auto px-4">
+        <fieldset
+          disabled={state.pending}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        >
+          {settings && (
+            <>
+              {!tieIn && stations.some((s) => s.md_m === 0) && (
+                <div className="flex gap-2 rounded-md border border-info-border bg-info-bg p-3 text-xs text-info-fg sm:col-span-2">
+                  <InfoIcon className="size-4 shrink-0" />
+                  <p>
+                    Station 1 is at MD 0, so TVD, North and East start at 0. A
+                    tie-in is only needed if the survey starts deeper.
+                  </p>
                 </div>
               )}
-            </form.Field>
-          </>
-        )}
-        {fields.map((name) => (
-          <form.Field key={name} name={name}>
-            {(control) => {
-              const error =
-                errors[name]?.[0] ?? errors[`reference.${name}`]?.[0]
-              return (
-                <div
-                  className={`grid gap-1.5 ${name === "md_m" || name === "vs_azimuth_deg" ? "col-span-2" : ""}`}
-                >
-                  <label
-                    htmlFor={`${prefix}-${name}`}
-                    className="text-sm font-medium"
-                  >
-                    {labels[name]} *
-                  </label>
-                  <Input
-                    id={`${prefix}-${name}`}
-                    type="number"
-                    step="any"
-                    inputMode="decimal"
-                    value={control.state.value}
-                    onChange={(event) =>
-                      control.handleChange(event.target.value)
-                    }
-                    onBlur={control.handleBlur}
-                    aria-invalid={Boolean(error)}
-                    aria-describedby={
-                      error ? `${prefix}-${name}-error` : undefined
-                    }
-                  />
-                  {error && (
-                    <p
-                      id={`${prefix}-${name}-error`}
-                      className="text-xs text-danger-fg"
+              <label
+                htmlFor={`${prefix}-tie`}
+                className="flex items-center justify-between gap-4 rounded-md border p-3 sm:col-span-2"
+              >
+                <span>
+                  <span className="text-sm font-medium">
+                    Use an explicit tie-in
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    Set the starting coordinates and orientation.
+                  </span>
+                </span>
+                <Switch
+                  id={`${prefix}-tie`}
+                  checked={tieIn}
+                  onCheckedChange={setTieIn}
+                />
+              </label>
+              <form.Field name="north_reference">
+                {(control) => (
+                  <div className="grid gap-1.5 sm:col-span-2">
+                    <label
+                      htmlFor={`${prefix}-north`}
+                      className="text-sm font-medium"
                     >
-                      {error}
+                      North reference
+                    </label>
+                    <Select
+                      value={control.state.value}
+                      onValueChange={(value) => {
+                        if (value) control.handleChange(value)
+                      }}
+                    >
+                      <SelectTrigger id={`${prefix}-north`}>
+                        <SelectValue>
+                          {
+                            northReferenceLabels[
+                              control.state
+                                .value as SurveySettings["north_reference"]
+                            ]
+                          }
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {["unknown", "true", "grid", "magnetic"].map(
+                          (value) => (
+                            <SelectItem key={value} value={value}>
+                              {
+                                northReferenceLabels[
+                                  value as SurveySettings["north_reference"]
+                                ]
+                              }
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </form.Field>
+            </>
+          )}
+          {fields.map((name) => (
+            <form.Field key={name} name={name}>
+              {(control) => {
+                const error =
+                  errors[name]?.[0] ?? errors[`reference.${name}`]?.[0]
+                return (
+                  <div
+                    className={`grid gap-1.5 ${name === "md_m" || name === "vs_azimuth_deg" ? "sm:col-span-2" : ""}`}
+                  >
+                    <label
+                      htmlFor={`${prefix}-${name}`}
+                      className="text-sm font-medium"
+                    >
+                      {labels[name]}
+                    </label>
+                    <div className="relative">
+                      <Input
+                        ref={name === "md_m" ? mdInput : undefined}
+                        className="pr-9 tabular-nums"
+                        id={`${prefix}-${name}`}
+                        type="number"
+                        required
+                        step="any"
+                        inputMode="decimal"
+                        value={control.state.value}
+                        onChange={(event) =>
+                          control.handleChange(event.target.value)
+                        }
+                        onBlur={control.handleBlur}
+                        aria-invalid={Boolean(error)}
+                        aria-describedby={`${prefix}-${name}-hint${error ? ` ${prefix}-${name}-error` : ""}`}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground"
+                      >
+                        {name.endsWith("_deg") ? "\u00b0" : "m"}
+                      </span>
+                    </div>
+                    <p
+                      id={`${prefix}-${name}-hint`}
+                      className="text-xs text-muted-foreground"
+                    >
+                      {hints[name] ?? "Tie-in coordinate in meters."}
                     </p>
-                  )}
+                    {error && (
+                      <p
+                        id={`${prefix}-${name}-error`}
+                        className="text-xs text-danger-fg"
+                      >
+                        {error}
+                      </p>
+                    )}
+                  </div>
+                )
+              }}
+            </form.Field>
+          ))}
+        </fieldset>
+        {state.errors
+          .filter((error): error is string => typeof error === "string")
+          .map((error) => (
+            <p role="alert" key={error} className="text-sm text-danger-fg">
+              {error}
+            </p>
+          ))}
+        {calculatedValues ??
+          (!settings && (
+            <div className="rounded-md border bg-surface-subtle p-3">
+              <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+                Calculated preview
+              </h3>
+              <dl className="grid grid-cols-2 gap-3 text-xs tabular-nums sm:grid-cols-3">
+                {(
+                  [
+                    ["TVD", preview?.tvd_m],
+                    ["North", preview?.north_m],
+                    ["East", preview?.east_m],
+                    ["VS", preview?.vs_m],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="mt-1 font-medium">{fmt(value, "m")}</dd>
+                  </div>
+                ))}
+                <div>
+                  <dt className="text-muted-foreground">DLS (°/30 m)</dt>
+                  <dd className="mt-1">
+                    <DlsMeter value={preview?.dls_deg_per_30m} />
+                  </dd>
                 </div>
-              )
-            }}
-          </form.Field>
-        ))}
-      </fieldset>
-      {state.errors
-        .filter((error): error is string => typeof error === "string")
-        .map((error) => (
-          <p role="alert" key={error} className="text-sm text-danger-fg">
-            {error}
-          </p>
-        ))}
-      {calculatedValues}
-      <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+              </dl>
+              {previewError && (
+                <p role="status" className="mt-2 text-xs text-muted-foreground">
+                  {previewError}
+                </p>
+              )}
+            </div>
+          ))}
+      </div>
+      <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t px-4 pt-4">
         {onDelete && (
           <Button
             type="button"
             variant="destructive"
-            size="sm"
+            className="h-10"
             disabled={state.pending}
-            className="mr-auto"
             onClick={onDelete}
           >
             Delete
@@ -335,7 +489,7 @@ export function SurveyForm({
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            className="h-10"
             disabled={state.pending}
             onClick={() => {
               form.reset(initial)
@@ -348,14 +502,37 @@ export function SurveyForm({
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            className="h-10"
             disabled={state.pending}
             onClick={close}
           >
             Cancel
           </Button>
         )}
-        <Button type="submit" size="sm" disabled={state.pending}>
+        {!station && !settings && (
+          <Button
+            type="button"
+            className="h-10"
+            variant="outline"
+            disabled={state.pending}
+            onClick={() => {
+              addAnother.current = true
+              void form.handleSubmit().catch(() => {
+                addAnother.current = false
+              })
+            }}
+          >
+            Save &amp; add another
+          </Button>
+        )}
+        <Button
+          type="submit"
+          className="h-10"
+          disabled={state.pending}
+          onClick={() => {
+            addAnother.current = false
+          }}
+        >
           {state.pending
             ? "Saving..."
             : settings
@@ -367,30 +544,42 @@ export function SurveyForm({
       </div>
     </form>
   )
-  if (inline) return content
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) close()
-      }}
-    >
-      <DialogContent className="max-w-lg" showCloseButton={!state.pending}>
-        <DialogHeader>
-          <DialogTitle>
-            {settings
-              ? "Survey reference"
-              : station
-                ? "Edit survey station"
-                : "Add survey station"}
-          </DialogTitle>
-          <DialogDescription>
-            Measured values in meters and degrees. A nonzero start MD requires a
-            configured tie-in.
-          </DialogDescription>
-        </DialogHeader>
+  if (inline)
+    return (
+      <>
         {content}
-      </DialogContent>
-    </Dialog>
+        {confirmation}
+      </>
+    )
+  return (
+    <>
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) close()
+        }}
+      >
+        <DialogContent
+          className="overflow-hidden"
+          showCloseButton={!state.pending}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {settings
+                ? "Survey reference"
+                : station
+                  ? "Edit survey station"
+                  : "Add survey station"}
+            </DialogTitle>
+            <DialogDescription>
+              Measured values in meters and degrees. A nonzero start MD requires
+              a configured tie-in.
+            </DialogDescription>
+          </DialogHeader>
+          {content}
+        </DialogContent>
+      </Dialog>
+      {confirmation}
+    </>
   )
 }

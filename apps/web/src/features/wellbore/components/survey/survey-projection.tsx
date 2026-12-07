@@ -1,5 +1,3 @@
-// biome-ignore-all lint/a11y/useSemanticElements: SVG station groups are focusable interactive engineering markers.
-
 import type { SurveyTrajectory, TrajectoryPoint } from "@mud-ops/calcs"
 import { useEffect, useId, useRef, useState } from "react"
 import { measurementText } from "../../measurements"
@@ -17,7 +15,9 @@ export function SurveyProjection({
   grid = true,
   labels = true,
   showStations = true,
+  zoom = 1,
 }: {
+  zoom?: number
   grid?: boolean
   labels?: boolean
   showStations?: boolean
@@ -36,8 +36,8 @@ export function SurveyProjection({
     if (!node) return
     const observer = new ResizeObserver(([entry]) =>
       setCanvasSize({
-        width: Math.max(260, entry.contentRect.width),
-        height: Math.max(240, entry.contentRect.height),
+        width: Math.max(180, entry.contentRect.width),
+        height: Math.max(180, entry.contentRect.height),
       }),
     )
     observer.observe(node)
@@ -63,8 +63,9 @@ export function SurveyProjection({
   const width = canvasWidth - 90,
     height = canvasHeight - 85,
     scale =
-      Math.max((xmax - xmin) / width, (ymax - ymin) / height, 10 / height) *
-      1.16
+      (Math.max((xmax - xmin) / width, (ymax - ymin) / height, 10 / height) *
+        1.16) /
+      zoom
   const cx = (xmin + xmax) / 2,
     cy = (ymin + ymax) / 2
   xmin = cx - (width * scale) / 2
@@ -80,11 +81,12 @@ export function SurveyProjection({
   return (
     <div
       ref={container}
-      className="absolute inset-0 min-w-0 overflow-hidden p-3"
+      className="absolute inset-0 min-w-0 overflow-hidden px-4 pt-10 pb-4"
     >
+      {/* biome-ignore lint/a11y/useSemanticElements: An interactive SVG groups vector plots and real station buttons; a fieldset cannot render these graphics. */}
       <svg
         viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-        className="block h-full w-full"
+        className="block h-full w-full tabular-nums"
         role="group"
         aria-labelledby={prefix}
       >
@@ -92,7 +94,8 @@ export function SurveyProjection({
           {plan
             ? "Plan View — North upward, East right"
             : "Vertical Section — TVD increases downward"}
-          . Equal spatial scales in meters.
+          . Equal spatial scales in meters. North reference: {northReference}.
+          VS azimuth: {vsAzimuth} degrees.
         </title>
         {Array.from({ length: 5 }, (_, i) => i).map((i) => {
           const xv = xmin + ((xmax - xmin) * i) / 4,
@@ -105,7 +108,7 @@ export function SurveyProjection({
                 x2={px(xv)}
                 y1="30"
                 y2={30 + height}
-                className="stroke-border"
+                className="stroke-chart-grid"
               />
               <line
                 visibility={grid ? "visible" : "hidden"}
@@ -113,7 +116,7 @@ export function SurveyProjection({
                 x2={65 + width}
                 y1={py(yv)}
                 y2={py(yv)}
-                className="stroke-border"
+                className="stroke-chart-grid"
               />
               <text
                 visibility={labels ? "visible" : "hidden"}
@@ -156,16 +159,6 @@ export function SurveyProjection({
         >
           {plan ? "North (m)" : "True Vertical Depth (m)"}
         </text>
-        <text
-          visibility={labels ? "visible" : "hidden"}
-          x="65"
-          y="17"
-          className="fill-muted-foreground text-xs"
-        >
-          {plan
-            ? `↑ N · ${northReference} north reference`
-            : `VS azimuth ${vsAzimuth}° · relative to reference`}
-        </text>
         <defs>
           <clipPath id={`${prefix}-clip`}>
             <rect x="65" y="30" width={width} height={height} />
@@ -177,7 +170,7 @@ export function SurveyProjection({
               .map((p) => `${px(x(p))},${py(y(p))}`)
               .join(" ")}
             fill="none"
-            className="stroke-chart-3"
+            className="stroke-chart-1"
             strokeWidth="2.5"
           />
           {origin && (
@@ -187,45 +180,74 @@ export function SurveyProjection({
                 y={py(y(origin)) - 5}
                 width="10"
                 height="10"
-                className="fill-card stroke-chart-3"
+                className="fill-card stroke-chart-1"
                 strokeWidth="2"
               />
               <title>Survey reference · {stationDescription(origin)}</title>
             </g>
           )}
-          {trajectory.stations.filter((p) => showStations || p.id === selectedId).map((p) => (
-            <g
-              key={p.id}
-              role="button"
-              tabIndex={0}
-              aria-label={stationDescription(p)}
-              aria-pressed={p.id === selectedId}
-              className="cursor-pointer outline-none focus:stroke-ring"
-              onClick={() => onSelect(p.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault()
-                  onSelect(p.id)
-                }
-              }}
-            >
-              <title>
-                {stationDescription(p)}
-                {p.id === last?.id ? " · Last surveyed station" : ""}
-              </title>
-              <circle
-                cx={px(x(p))}
-                cy={py(y(p))}
-                r={p.id === selectedId ? 7 : p.id === last?.id ? 5 : 3.5}
-                className={
-                  p.id === selectedId
-                    ? "fill-chart-3 stroke-foreground"
-                    : "fill-card stroke-chart-3"
-                }
-                strokeWidth="2"
-              />
-            </g>
-          ))}
+          {trajectory.stations
+            .filter((p) => showStations || p.id === selectedId)
+            .map((p) => (
+              <g key={p.id}>
+                <title>
+                  {stationDescription(p)}
+                  {p.id === last?.id ? " · Last surveyed station" : ""}
+                </title>
+                {p.id === selectedId && (
+                  <circle
+                    cx={px(x(p))}
+                    cy={py(y(p))}
+                    r="13"
+                    className="fill-chart-1/20"
+                  />
+                )}
+                <circle
+                  cx={px(x(p))}
+                  cy={py(y(p))}
+                  r={p.id === selectedId ? 7 : p.id === last?.id ? 5 : 3.5}
+                  className={
+                    p.id === selectedId
+                      ? "fill-chart-1 stroke-chart-1"
+                      : "fill-card stroke-chart-1"
+                  }
+                  strokeWidth="2"
+                />
+                <foreignObject
+                  x={px(x(p)) - 12}
+                  y={py(y(p)) - 12}
+                  width="24"
+                  height="24"
+                >
+                  <button
+                    type="button"
+                    className="block size-6 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
+                    aria-label={stationDescription(p)}
+                    aria-pressed={p.id === selectedId}
+                    onClick={() => onSelect(p.id)}
+                  >
+                    <span className="sr-only">
+                      Select station at MD {measurementText(p.md_m)} m
+                    </span>
+                  </button>
+                </foreignObject>
+                {p.id === selectedId && labels && (
+                  <g
+                    transform={`translate(${Math.min(65 + width - 100, Math.max(65, px(x(p)) + 12))} ${Math.max(32, Math.min(30 + height - 24, py(y(p)) - 26))})`}
+                  >
+                    <rect
+                      width="100"
+                      height="23"
+                      rx="6"
+                      className="fill-card stroke-border"
+                    />
+                    <text x="8" y="16" className="fill-foreground text-[11px]">
+                      MD {measurementText(p.md_m)} m
+                    </text>
+                  </g>
+                )}
+              </g>
+            ))}
         </g>
       </svg>
     </div>

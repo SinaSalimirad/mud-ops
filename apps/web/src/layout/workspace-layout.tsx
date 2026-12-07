@@ -28,7 +28,7 @@ export function WorkspaceLayout() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <header className="flex h-16 shrink-0 items-center gap-2 bg-sidebar text-sidebar-foreground transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
@@ -51,7 +51,7 @@ export function WorkspaceLayout() {
             </Breadcrumb>
           </div>
         </header>
-        <div className="flex min-w-0 flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div className="flex min-w-0 flex-1 flex-col px-4 py-6 sm:px-8 lg:px-16 lg:py-8">
           <Outlet />
         </div>
       </SidebarInset>

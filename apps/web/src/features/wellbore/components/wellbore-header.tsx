@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router"
+import type { ReactNode } from "react"
 import { RefreshingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,10 +17,14 @@ export function WellboreHeader({
   wellId,
   refreshing,
   pending,
+  title,
+  actions,
 }: {
   wellId: string
   refreshing: boolean
   pending: boolean
+  title?: string
+  actions?: ReactNode
 }) {
   const { well } = useActiveWell()
   const wells = useWells()
@@ -28,8 +33,17 @@ export function WellboreHeader({
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Wellbore</h2>
-        <div className="flex items-center gap-2">
+        {title ? (
+          <div className="min-w-0">
+            <p className="mb-1 break-words text-sm text-muted-foreground">
+              Wells / {well.name} / Wellbore
+            </p>
+            <h1 className="text-[30px] font-bold">{title}</h1>
+          </div>
+        ) : (
+          <h2 className="text-lg font-semibold">Wellbore</h2>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
           {refreshing && <RefreshingIndicator />}
           <Select
             value={wellId}
@@ -57,17 +71,19 @@ export function WellboreHeader({
               ))}
             </SelectContent>
           </Select>
+          {actions}
         </div>
       </header>
       <nav
         aria-label="Wellbore views"
-        className="flex max-w-full items-center gap-1 overflow-x-auto border-b pb-2"
+        className="flex max-w-full items-center gap-4 overflow-x-auto border-b"
       >
         {wellboreViews.map((item) => (
           <Button
             key={item.value}
             size="sm"
-            variant={search.view === item.value ? "secondary" : "ghost"}
+            variant="ghost"
+            className={`h-10 rounded-none border-0 border-b-2 px-1 ${search.view === item.value ? "border-nav-active font-semibold text-foreground" : "border-transparent text-muted-foreground"}`}
             aria-current={search.view === item.value ? "page" : undefined}
             disabled={pending}
             onClick={() => {
