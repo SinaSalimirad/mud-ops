@@ -78,8 +78,7 @@ bun run dev
 ```
 
 The development seed inserts four fictional demo organizations, five projects,
-five wells, 25 actual geometry sections, 25 planned sections, 40 survey stations
-and five survey reference configurations. Project and well
+five wells, 25 actual geometry sections and 25 planned sections. Project and well
 examples cover every lifecycle status; one completed project has no wells.
 Operator/contractor assignments include shared organizations and multiple parties.
 Stable UUIDs make repeat runs skip existing records, preserving user edits; the
@@ -87,23 +86,23 @@ whole seed is transactional. Assignments are added only for newly inserted
 projects, so repeat runs preserve changed or cleared relationships. Existing demo
 projects from earlier seed versions are not given new assignments automatically.
 Seeding is disabled when `NODE_ENV=production`. It never truncates tables.
-Survey examples include vertical paths, a horizontal landing, and an azimuth
-transition from 359 to 1 degree. Each starts at MD 0 with an explicitly identified
-zero-coordinate origin; north reference remains unknown. Survey seeding skips an
-entire well if any stations or reference settings already exist, preserving user
-measurements, deleted stations and configured references on subsequent runs.
 
 ## Wellbore workspace
 
-Wellbore navigation contains Overview, Actual Geometry, Planned Geometry and
-Directional Survey. Actual's 2D/3D controls remain inside its workspace; the
+Wellbore navigation contains Overview, Actual Geometry and Planned Geometry. Actual's 2D/3D controls remain inside its workspace; the
 standalone Schematic, Cutaway, Compare and Validation navigation items are removed.
 
-Open a well from `/wells` and select its **Wellbore** tab. The existing geometry
-tables, validation, inspector, section forms and interactive Three.js cutaway use
-that well's persisted actual and planned sections. Switching wells loads the new
-well's geometry. The standalone Wellbore implementation and sample data remain in
-the source; the old `/wellbore` URL redirects to `/wells`.
+Open **Wellbore** from the main sidebar. It opens the current well, or the first
+available well when entering from outside a well workspace. Use the well switcher
+to load another well's persisted actual and planned sections. The geometry tables,
+validation, inspector, section forms and interactive Three.js cutaway remain
+available. `/wellbore` opens this same workspace.
+
+Directional Survey has been removed. Run `bun run migrate` before using this
+version against an existing database. Migration `0011_remove_directional_survey.sql`
+drops the retired measurement and reference tables and their data; it does not
+change wells or actual/planned geometry. Earlier migrations are retained so new
+and existing databases follow the same migration history.
 
 Migration `0006_milky_imperial_guard.sql` creates the actual/planned geometry tables,
 constraints and indexes. Apply it before opening the tab or running the seed.
@@ -129,14 +128,14 @@ Calculations live in `@mud-ops/calcs`; shared request/response validation lives
 in `@mud-ops/schemas`. The Wellbore API exposes the following read-only operations
 under `/api/wells/:id/wellbore`. All require an existing well.
 
-| Method | Path | Input |
-| ------ | ---- | ----- |
-| POST | `/calculations/circular-capacity` | `bore_diameter_inch` |
-| POST | `/calculations/circular-volume` | `bore_diameter_inch`, `length_m` |
-| POST | `/calculations/annular-capacity` | `outer_diameter_inch`, `inner_diameter_inch` |
-| POST | `/calculations/annular-volume` | `outer_diameter_inch`, `inner_diameter_inch`, `length_m` |
-| POST | `/calculations/section-annulus` | `outer_section_id`, `inner_section_id` |
-| GET | `/actual/:sectionId/volume` | Actual section ID in the path |
+| Method | Path                              | Input                                                    |
+| ------ | --------------------------------- | -------------------------------------------------------- |
+| POST   | `/calculations/circular-capacity` | `bore_diameter_inch`                                     |
+| POST   | `/calculations/circular-volume`   | `bore_diameter_inch`, `length_m`                         |
+| POST   | `/calculations/annular-capacity`  | `outer_diameter_inch`, `inner_diameter_inch`             |
+| POST   | `/calculations/annular-volume`    | `outer_diameter_inch`, `inner_diameter_inch`, `length_m` |
+| POST   | `/calculations/section-annulus`   | `outer_section_id`, `inner_section_id`                   |
+| GET    | `/actual/:sectionId/volume`       | Actual section ID in the path                            |
 
 Bodies are strict JSON objects. Diameters are inches; lengths are metres of MD.
 Capacity responses contain `capacity_m3_per_m` and `capacity_bbl_per_m`.

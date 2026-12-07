@@ -1,6 +1,7 @@
 "use client"
 
 import { Link, type LinkProps, useMatchRoute } from "@tanstack/react-router"
+import { NavWellbore } from "@/components/nav-wellbore"
 import { NavWells } from "@/components/nav-wells"
 import {
   SidebarGroup,
@@ -32,6 +33,8 @@ export function NavProjects({
         {projects.map((item) =>
           item.url === "/wells" ? (
             <NavWells key={item.name} />
+          ) : item.url === "/wellbore" ? (
+            <NavWellbore key={item.name} />
           ) : (
             <SidebarMenuItem key={item.name}>
               <SidebarMenuButton

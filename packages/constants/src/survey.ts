@@ -1,1 +1,0 @@
-export const DEFAULT_DLS_LIMIT_DEG_PER_30M = 3

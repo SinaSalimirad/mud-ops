@@ -45,9 +45,7 @@ export function DeleteWellDialog({
   const cascade =
     forceDelete ||
     (details !== undefined &&
-      (details.actualSections > 0 ||
-        details.plannedSections > 0 ||
-        details.surveyRecords > 0))
+      (details.actualSections > 0 || details.plannedSections > 0))
   const error = cascade ? deleteAll.error : deletion.error
   const form = useForm({
     defaultValues: { confirmation: "" },
@@ -221,10 +219,6 @@ export function DeleteWellDialog({
                     ["Well", 1],
                     ["Actual wellbore sections", details.actualSections],
                     ["Planned wellbore sections", details.plannedSections],
-                    [
-                      "Survey stations and reference settings",
-                      details.surveyRecords,
-                    ],
                   ].map(([label, value]) => (
                     <tr key={label}>
                       <th

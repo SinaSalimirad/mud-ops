@@ -7,7 +7,6 @@ import {
 } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
 import { projectsSearch } from "@/features/projects/projects-search"
-import { wellboreSearch } from "@/features/wellbore/navigation"
 import {
   EngineeringPlaceholder,
   WellOverview,
@@ -56,12 +55,20 @@ const dataRoute = createRoute({
   staticData: { breadcrumb: "Data" },
 })
 
+const WellboreEntry = lazy(() =>
+  import("@/page/wellbore-page").then((module) => ({
+    default: module.WellborePage,
+  })),
+)
+
 const wellboreRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/wellbore",
-  beforeLoad: () => {
-    throw redirect({ to: "/wells", search: directorySearch({}), replace: true })
-  },
+  component: () => (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <WellboreEntry />
+    </Suspense>
+  ),
   staticData: { breadcrumb: "Wellbore" },
 })
 
@@ -105,8 +112,6 @@ const ScopedWellbore = lazy(() =>
 const scopedWellboreRoute = createRoute({
   getParentRoute: () => wellRoute,
   path: "wellbore",
-  validateSearch: wellboreSearch,
-  search: { middlewares: [stripSearchParams({ view: "overview" })] },
   component: () => (
     <Suspense fallback={<WorkspaceSkeleton />}>
       <ScopedWellbore />

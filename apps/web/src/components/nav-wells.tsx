@@ -1,6 +1,6 @@
 import { Collapsible } from "@animate-ui/react/primitives/base-ui/collapsible"
 import { Link, useLocation, useParams, useSearch } from "@tanstack/react-router"
-import { ChevronRightIcon, LayersIcon, LayoutDashboardIcon } from "lucide-react"
+import { ChevronRightIcon, LayoutDashboardIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Rig } from "@/components/icons/rig"
 import {
@@ -18,9 +18,10 @@ export function NavWells() {
   const { wellId } = useParams({ strict: false })
   const search = useSearch({ strict: false })
   const path = useLocation({ select: (location) => location.pathname })
-  const active = path === "/wells" || path.startsWith("/wells/")
+  const active =
+    (path === "/wells" || path.startsWith("/wells/")) &&
+    !path.endsWith("/wellbore")
   const overviewActive = Boolean(wellId && path === `/wells/${wellId}`)
-  const wellboreActive = Boolean(wellId && path === `/wells/${wellId}/wellbore`)
   const directory =
     ("directory" in search ? search.directory : undefined) ??
     directorySearch({})
@@ -83,28 +84,6 @@ export function NavWells() {
             >
               <LayoutDashboardIcon />
               <span>Overview</span>
-            </SidebarMenuSubButton>
-          </SidebarMenuSubItem>
-          <SidebarMenuSubItem>
-            <SidebarMenuSubButton
-              isActive={wellboreActive}
-              aria-current={wellboreActive ? "page" : undefined}
-              title={wellId ? "Wellbore" : "Select a well to open Wellbore"}
-              render={
-                wellId ? (
-                  <Link
-                    to="/wells/$wellId/wellbore"
-                    params={{ wellId }}
-                    search={{ directory, view: "overview" }}
-                    onClick={closeMobile}
-                  />
-                ) : (
-                  <Link to="/wells" search={directory} onClick={closeMobile} />
-                )
-              }
-            >
-              <LayersIcon />
-              <span>Wellbore</span>
             </SidebarMenuSubButton>
           </SidebarMenuSubItem>
         </SidebarMenuSub>

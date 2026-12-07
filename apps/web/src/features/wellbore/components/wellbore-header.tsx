@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { RefreshingIndicator } from "@/components/shared/query-feedback"
-import { Button } from "@/components/ui/button"
 import {
   Select,
   SelectContent,
@@ -9,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useActiveWell } from "@/features/wells/components/well-workspace"
 import { wellboreViews } from "../navigation"
 import { useWells } from "../workspace-data"
@@ -74,30 +74,25 @@ export function WellboreHeader({
           {actions}
         </div>
       </header>
-      <nav
-        aria-label="Wellbore views"
-        className="flex max-w-full items-center gap-4 overflow-x-auto border-b"
-      >
-        {wellboreViews.map((item) => (
-          <Button
-            key={item.value}
-            size="sm"
-            variant="ghost"
-            className={`h-10 rounded-none border-0 border-b-2 px-1 ${search.view === item.value ? "border-nav-active font-semibold text-foreground" : "border-transparent text-muted-foreground"}`}
-            aria-current={search.view === item.value ? "page" : undefined}
-            disabled={pending}
-            onClick={() => {
-              void navigate({
-                to: "/wells/$wellId/wellbore",
-                params: { wellId },
-                search: { ...search, view: item.value },
-              })
-            }}
-          >
-            {item.label}
-          </Button>
-        ))}
-      </nav>
+      <div className="min-w-0 overflow-x-auto border-b pb-1">
+        <TabsList
+          aria-label="Wellbore views"
+          variant="line"
+          activateOnFocus={false}
+          className="gap-4"
+        >
+          {wellboreViews.map((item) => (
+            <TabsTrigger
+              key={item.value}
+              value={item.value}
+              disabled={pending}
+              className="px-2 after:bg-nav-active"
+            >
+              {item.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
     </>
   )
 }

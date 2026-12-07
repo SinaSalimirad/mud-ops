@@ -178,11 +178,7 @@ export function SectionSheet({
     disabled: !inline || (!dirty && !pending),
     enableBeforeUnload: inline && (dirty || pending),
     shouldBlockFn: ({ current, next }) =>
-      current.pathname === next.pathname &&
-      !(
-        "view" in next.search &&
-        (next.search.view === "planned" || next.search.view === "survey")
-      )
+      current.pathname === next.pathname
         ? false
         : pending || !window.confirm("Discard unsaved section changes?"),
   })

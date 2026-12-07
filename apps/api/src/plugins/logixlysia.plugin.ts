@@ -1,5 +1,5 @@
 import { logixlysia } from "logixlysia"
-import { geoEnricher, traceparentEnricher } from 'logixlysia/enrichers'
+import { geoEnricher, traceparentEnricher } from "logixlysia/enrichers"
 
 export const logging = logixlysia({
   config: {

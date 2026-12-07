@@ -14,7 +14,6 @@ export const wellModel = {
       name: z.string(),
       actualSections: z.number().int(),
       plannedSections: z.number().int(),
-      surveyRecords: z.number().int(),
     }),
   }),
   create: wellCreateSchema,

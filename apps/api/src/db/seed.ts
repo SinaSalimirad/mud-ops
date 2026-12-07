@@ -1,19 +1,15 @@
 import {
   organizationCreateSchema,
   projectCreateSchema,
-  surveySettingsSchema,
-  surveyStationInputSchema,
   wellboreGeometryCreateSchema,
   wellboreGeometryPlannedCreateSchema,
   wellCreateSchema,
 } from "@mud-ops/schemas"
-import { eq } from "drizzle-orm"
 import { env } from "../configs/env.config"
 import { closeDb, db } from "./index"
 import { organizations } from "./schemas/organization.schema"
 import { projects } from "./schemas/project.schema"
 import { projectOrganizations } from "./schemas/project-organization.schema"
-import { survey, surveySettings } from "./schemas/survey.schema"
 import { wells } from "./schemas/well.schema"
 import {
   wellboreGeometries,
@@ -99,8 +95,8 @@ export async function seed() {
       },
       {
         // Deliberately has no wells: exercises zero dependency counts.
-        name: "Demo · Completed Survey",
-        field: "Survey Block",
+        name: "Demo · Completed Project",
+        field: "West Block",
         status: "completed",
         currency: "USD",
         startDate: "2025-01-01",
@@ -224,8 +220,6 @@ export async function seed() {
       .returning({ id: wells.id })
     let actualCount = 0
     let plannedCount = 0
-    let surveyStationCount = 0
-    let surveySettingsCount = 0
     for (const [index, well_id] of wellIds.entries()) {
       const records = [
         {
@@ -332,80 +326,6 @@ export async function seed() {
         .onConflictDoNothing({ target: wellboreGeometryPlanned.id })
         .returning({ id: wellboreGeometryPlanned.id })
       plannedCount += planned.length
-
-      // Seed a complete survey only when the well has neither measurements nor
-      // reference settings. Never mix demo stations into a user's survey.
-      await tx
-        .select({ id: wells.id })
-        .from(wells)
-        .where(eq(wells.id, well_id))
-        .for("update")
-      const [existingStation] = await tx
-        .select({ id: survey.id })
-        .from(survey)
-        .where(eq(survey.well_id, well_id))
-        .limit(1)
-      const [existingSettings] = await tx
-        .select({ well_id: surveySettings.well_id })
-        .from(surveySettings)
-        .where(eq(surveySettings.well_id, well_id))
-        .limit(1)
-      if (!existingStation && !existingSettings) {
-        const depths = [0, 500, 1000, 1500, 2000, 2500, 3000, 3450]
-        const orientations =
-          index === 1
-            ? [
-                [0, 90],
-                [0, 90],
-                [10, 90],
-                [30, 95],
-                [60, 105],
-                [90, 115],
-                [90, 115],
-                [90, 115],
-              ]
-            : index === 3
-              ? [
-                  [0, 359],
-                  [5, 359],
-                  [15, 1],
-                  [30, 15],
-                  [45, 45],
-                  [60, 90],
-                  [75, 135],
-                  [90, 180],
-                ]
-              : depths.map(() => [0, 0])
-        const stations = await tx
-          .insert(survey)
-          .values(
-            depths.map((md_m, row) => ({
-              ...surveyStationInputSchema.parse({
-                md_m,
-                inclination_deg: orientations[row][0],
-                azimuth_deg: orientations[row][1],
-              }),
-              id: `a10dd006-0000-4000-800${index}-${String(row + 1).padStart(12, "0")}`,
-              well_id,
-            })),
-          )
-          .onConflictDoNothing()
-          .returning({ id: survey.id })
-        surveyStationCount += stations.length
-        const settings = await tx
-          .insert(surveySettings)
-          .values({
-            ...surveySettingsSchema.parse({
-              reference: null,
-              vs_azimuth_deg: index === 1 ? 90 : 0,
-              north_reference: "unknown",
-            }),
-            well_id,
-          })
-          .onConflictDoNothing({ target: surveySettings.well_id })
-          .returning({ well_id: surveySettings.well_id })
-        surveySettingsCount += settings.length
-      }
     }
     return {
       organizations: organizationRows.length,
@@ -414,8 +334,6 @@ export async function seed() {
       wells: wellRows.length,
       actual: actualCount,
       planned: plannedCount,
-      surveyStations: surveyStationCount,
-      surveySettings: surveySettingsCount,
     }
   })
 }

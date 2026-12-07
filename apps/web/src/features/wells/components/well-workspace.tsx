@@ -55,20 +55,12 @@ export function WorkspaceSkeleton() {
 export function WellWorkspace() {
   const { wellId } = useParams({ from: "/wells/$wellId" })
   const search = useSearch({ from: "/wells/$wellId" })
-  const location = useLocation()
-  const surveyView =
-    location.pathname.endsWith("/wellbore") &&
-    new URLSearchParams(location.searchStr).get("view") === "survey"
   const query = useWell(wellId)
   const projects = useProjectOptions()
   const [editing, setEditing] = useState(false)
   const projectNames = new Map(
     projects.data?.map((project) => [project.id, project.name]),
   )
-  const currentModule =
-    wellModules.find(
-      (module) => location.pathname === module.path.replace("$wellId", wellId),
-    ) ?? wellModules[0]
   const back = (
     <Link
       to="/wells"
@@ -78,27 +70,6 @@ export function WellWorkspace() {
       <ArrowLeftIcon className="size-4" />
       All wells
     </Link>
-  )
-  const navigation = (
-    <nav
-      aria-label="Well modules"
-      className="flex max-w-full gap-5 overflow-x-auto border-b"
-    >
-      {wellModules.map((module) => (
-        <Link
-          key={module.path}
-          to={module.path}
-          params={{ wellId }}
-          search={search}
-          activeOptions={{ exact: true }}
-          aria-current={module === currentModule ? "page" : undefined}
-          className={`flex shrink-0 items-center gap-2 border-b-2 py-3 text-sm focus-visible:outline-ring ${module === currentModule ? "border-foreground font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-        >
-          <module.icon className="size-4" />
-          {module.label}
-        </Link>
-      ))}
-    </nav>
   )
   if (!query.data) {
     const failed = query.isError || query.errorUpdatedAt > 0
@@ -115,7 +86,6 @@ export function WellWorkspace() {
             </p>
           </div>
         </header>
-        {navigation}
         {failed ? (
           <DataTableErrorState
             className="rounded-xl border bg-card"
@@ -148,28 +118,24 @@ export function WellWorkspace() {
       value={{ well, project, edit: () => setEditing(true) }}
     >
       <main className="min-w-0 space-y-5">
-        {!surveyView && back}
-        {!surveyView && (
-          <header className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="rounded-lg border bg-card p-2.5">
-                <Rig className="size-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="break-words text-2xl font-bold">
-                    {well.name}
-                  </h1>
-                  <StatusBadge status={well.status} />
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {project} · {well.rig_name || "—"}
-                </p>
-              </div>
+        {back}
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="rounded-lg border bg-card p-2.5">
+              <Rig className="size-5" />
             </div>
-            {query.isFetching && <RefreshingIndicator />}
-          </header>
-        )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="break-words text-2xl font-bold">{well.name}</h1>
+                <StatusBadge status={well.status} />
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {project} · {well.rig_name || "—"}
+              </p>
+            </div>
+          </div>
+          {query.isFetching && <RefreshingIndicator />}
+        </header>
         {query.isError && (
           <InlineQueryError
             title="Unable to refresh well"
@@ -196,7 +162,6 @@ export function WellWorkspace() {
             }}
           />
         )}
-        {navigation}
         <div key={`well-module:${well.id}`} className="min-w-0">
           <Outlet />
         </div>

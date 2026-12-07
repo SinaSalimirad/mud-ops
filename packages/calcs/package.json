@@ -8,7 +8,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
-   "dependencies": {
+  "dependencies": {
     "@mud-ops/constants": "workspace:*"
   }
 }

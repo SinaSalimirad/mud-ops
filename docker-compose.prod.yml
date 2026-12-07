@@ -24,8 +24,7 @@ services:
       start_period: 10s
     logging: *logging
 
-
-  api: 
+  api:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -33,8 +32,8 @@ services:
     expose:
       - 5000
     logging: *logging
-  
-  web: 
+
+  web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile

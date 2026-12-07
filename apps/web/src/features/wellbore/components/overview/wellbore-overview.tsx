@@ -1,4 +1,3 @@
-import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import {
   BoxDashedIcon,
   ChevronRightIcon,
@@ -33,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { notificationError } from "@/lib/notifications"
 import { diameterText, measurementText } from "../../measurements"
@@ -53,7 +53,6 @@ import {
   sectionColorStyle,
 } from "../schematic-2d/wellbore-schematic-2d"
 import { type SectionEditor, SectionSheet } from "../section-sheet"
-import { SurveyWorkspace } from "../survey/survey-workspace"
 import { WellboreHeader } from "../wellbore-header"
 import { calculateActualGeometry } from "./actual-calculations"
 import {
@@ -61,6 +60,7 @@ import {
   ActualCalculationSummary,
 } from "./actual-calculations-panel"
 import { deriveGeometry } from "./derived-geometry"
+import { WellboreStatistics } from "./wellbore-statistics"
 import {
   CardHeading,
   WellboreGeometrySummary,
@@ -72,19 +72,64 @@ const workspaceGrid =
   "grid min-w-0 gap-4 @min-[960px]:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]"
 
 export function WellboreOverview({ wellId }: { wellId: string }) {
-  const search = useSearch({ from: "/wells/$wellId/wellbore" })
-  if (search.view === "survey")
-    return <SurveyWorkspace key={wellId} wellId={wellId} />
-  return search.view === "planned" ? (
-    <PlannedWellboreWorkspace key={wellId} wellId={wellId} />
-  ) : (
-    <WellboreOverviewContent key={wellId} wellId={wellId} />
+  const [view, setView] = useState<WellboreView>("overview")
+  const draft = useRef({ dirty: false, pending: false })
+  const trackDraft = useCallback((dirty: boolean, pending: boolean) => {
+    draft.current = { dirty, pending }
+  }, [])
+  const changeView = (next: WellboreView) => {
+    if (next === view || draft.current.pending) return
+    if (
+      draft.current.dirty &&
+      !window.confirm("Discard unsaved section changes?")
+    )
+      return
+    setView(next)
+  }
+  return (
+    <Tabs
+      value={view}
+      className="min-w-0"
+      onValueChange={(value) => {
+        if (value !== "overview" && value !== "actual" && value !== "planned")
+          return
+        changeView(value)
+      }}
+    >
+      <TabsContent value="overview" className="min-w-0">
+        <WellboreStatistics
+          key={wellId}
+          wellId={wellId}
+          onViewChange={changeView}
+        />
+      </TabsContent>
+      <TabsContent value="actual" className="min-w-0">
+        <WellboreOverviewContent
+          key={wellId}
+          wellId={wellId}
+          activeView="actual"
+          onViewChange={changeView}
+          onDraftChange={trackDraft}
+        />
+      </TabsContent>
+      <TabsContent value="planned" className="min-w-0">
+        <PlannedWellboreWorkspace key={wellId} wellId={wellId} />
+      </TabsContent>
+    </Tabs>
   )
 }
 
-function WellboreOverviewContent({ wellId }: { wellId: string }) {
-  const navigate = useNavigate()
-  const search = useSearch({ from: "/wells/$wellId/wellbore" })
+function WellboreOverviewContent({
+  wellId,
+  activeView,
+  onViewChange: openView,
+  onDraftChange,
+}: {
+  wellId: string
+  activeView: WellboreView
+  onViewChange: (view: WellboreView) => void
+  onDraftChange: (dirty: boolean, pending: boolean) => void
+}) {
   const query = useWellboreData(wellId)
   const data = query.data?.well.id === wellId ? query.data : undefined
   const loading = !data && query.isPending && query.errorUpdatedAt === 0
@@ -92,14 +137,6 @@ function WellboreOverviewContent({ wellId }: { wellId: string }) {
   const geometry = useMemo(() => deriveGeometry(data), [data])
   const { actual, planned, actualTD, plannedTD } = geometry
   const calculations = useMemo(() => calculateActualGeometry(actual), [actual])
-  const activeView = search.view === "actual" ? "actual" : "overview"
-  const openView = (view: WellboreView) => {
-    void navigate({
-      to: "/wells/$wellId/wellbore",
-      params: { wellId },
-      search: { ...search, view },
-    })
-  }
   const [selection, setSelection] = useState<Selection>(null)
   const [creation, setCreation] = useState<SectionEditor | null>(null)
   const [dialogCreation, setDialogCreation] = useState<SectionEditor | null>(
@@ -136,9 +173,13 @@ function WellboreOverviewContent({ wellId }: { wellId: string }) {
       ? { kind: selection.kind, mode: "edit", record: selectedRecord }
       : null)
 
-  const onDraftStateChange = useCallback((dirty: boolean, pending: boolean) => {
-    draft.current = { dirty, pending }
-  }, [])
+  const onDraftStateChange = useCallback(
+    (dirty: boolean, pending: boolean) => {
+      draft.current = { dirty, pending }
+      onDraftChange(dirty, pending)
+    },
+    [onDraftChange],
+  )
   useEffect(() => {
     if (!data) return
     const ids = new Set(data.actual.map((record) => record.id))
@@ -477,17 +518,16 @@ function WellboreOverviewContent({ wellId }: { wellId: string }) {
                   ) : undefined
                 }
                 headerAction={
-                  search.view === "overview" ? (
-                    <Link
-                      to="/wells/$wellId/wellbore"
-                      params={{ wellId }}
-                      search={{ ...search, view: "actual" }}
+                  activeView === "overview" ? (
+                    <button
+                      type="button"
+                      onClick={() => openView("actual")}
                       aria-label="More actual geometry details"
                       className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-bold outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       More{" "}
                       <ChevronRightIcon className="size-4" aria-hidden="true" />
-                    </Link>
+                    </button>
                   ) : activeView === "actual" ? (
                     add("actual")
                   ) : undefined
