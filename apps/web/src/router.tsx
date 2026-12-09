@@ -13,7 +13,7 @@ import {
   WellsDirectory,
 } from "@/features/wells/components/wells-directory"
 import { WorkspaceLayout } from "@/layout/workspace-layout"
-import { DataPage } from "@/page/data-page"
+import { InventoryPage } from "@/page/inventory-page"
 import { NotFoundPage } from "@/page/not-found-page"
 import { ProjectsPage } from "@/page/projects-page"
 
@@ -43,13 +43,6 @@ const projectsRoute = createRoute({
   staticData: { breadcrumb: "Project" },
 })
 
-const dataRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/data",
-  component: DataPage,
-  staticData: { breadcrumb: "Data" },
-})
-
 const WellboreEntry = lazy(() =>
   import("@/page/wellbore-page").then((module) => ({
     default: module.WellborePage,
@@ -77,13 +70,27 @@ const wellsRoute = createRoute({
   component: WellsDirectory,
   staticData: { breadcrumb: "Wells" },
 })
+
+const productsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/products",
+})
+
+const inventoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/inventory",
+  component: InventoryPage,
+  staticData: { breadcrumb: "Inventory" },
+})
+
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     wellsRoute,
     indexRoute,
     projectsRoute,
-    dataRoute,
     wellboreRoute,
+    productsRoute,
+    inventoryRoute,
   ]),
 })
 
