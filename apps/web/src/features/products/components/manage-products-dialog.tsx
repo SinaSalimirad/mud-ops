@@ -1,15 +1,15 @@
-﻿import { useIsMutating } from "@tanstack/react-query";
+﻿import { useIsMutating } from "@tanstack/react-query"
 import {
   CheckIcon,
   PackagePlusIcon,
   PencilIcon,
   Trash2Icon,
   XIcon,
-} from "lucide-react";
-import { useId, useState } from "react";
-import { DataTableSkeleton } from "@/components/shared/data-table-skeleton";
-import { InlineQueryError } from "@/components/shared/query-feedback";
-import { Button } from "@/components/ui/button";
+} from "lucide-react"
+import { useId, useState } from "react"
+import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
+import { InlineQueryError } from "@/components/shared/query-feedback"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -17,8 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import {
   Table,
   TableBody,
@@ -26,167 +26,130 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { toast } from "@/components/ui/toast";
-import { ProjectsPagination } from "@/features/projects/components/projects-pagination";
-import { Choice } from "@/features/wells/components/well-choice";
+} from "@/components/ui/table"
+import { toast } from "@/components/ui/toast"
+import { Choice } from "@/features/wells/components/well-choice"
 import {
-  PRODUCT_UNITS,
-  type Product,
-  useDeleteProduct,
-  useProducts,
-  useSaveProduct,
-} from "../data";
-import { ProductForm } from "./product-form";
+  ORIGINS,
+  type Origin,
+  type ProjectProduct,
+  useCatalog,
+  useChangeProjectProduct,
+  useProjectProducts,
+} from "../project-product-data"
 
-export function ManageProductsDialog() {
-  const [open, setOpen] = useState(false);
-  const pending = useIsMutating({ mutationKey: ["products"] }) > 0;
+const PRICE_MAX = 999_999_999.99999
+const toPrice = (text: string) => (text.trim() === "" ? null : Number(text))
+const toOrigin = (value: string): Origin =>
+  value === "foreign" ? "foreign" : "local"
+
+export function ManageProductsDialog({ projectId }: { projectId: string }) {
+  const [open, setOpen] = useState(false)
+  const pending =
+    useIsMutating({ mutationKey: ["project-products", projectId] }) > 0
   return (
     <Dialog
       open={open}
       onOpenChange={(next, details) => {
         if (!next && pending) {
-          details.cancel();
-          return;
+          details.cancel()
+          return
         }
-        setOpen(next);
+        setOpen(next)
       }}
     >
       <DialogTrigger
         render={
-          <Button variant="outline" className="h-10 border-0 bg-card px-4" />
+          <Button
+            disabled={!projectId}
+            variant="outline"
+            className="h-10 border-0 bg-card px-4"
+          />
         }
       >
-        <PackagePlusIcon data-icon="inline-start" />
+        <PackagePlusIcon />
         Manage products
       </DialogTrigger>
-      {open && <ProductManager pending={pending} />}
+      {open && (
+        <DialogContent
+          className="max-w-2xl overflow-y-auto"
+          showCloseButton={!pending}
+        >
+          <DialogHeader>
+            <DialogTitle>Manage products</DialogTitle>
+            <DialogDescription>
+              Add, edit or remove products used in this project.
+            </DialogDescription>
+          </DialogHeader>
+          <ProductManager projectId={projectId} />
+        </DialogContent>
+      )}
     </Dialog>
-  );
+  )
 }
-
-function ProductRow({
-  item,
-  onRemoved,
-}: {
-  item: Product;
-  onRemoved: () => void;
-}) {
-  const formId = useId();
-  const [editing, setEditing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [name, setName] = useState(item.name);
-  const [unit, setUnit] = useState(item.unit);
-  const [size, setSize] = useState(String(item.size));
-  const [gravity, setGravity] = useState(String(item.specific_gravity ?? ""));
-  const save = useSaveProduct(item);
-  const remove = useDeleteProduct();
-  const pending = save.isPending || remove.isPending;
-  const equipment = unit === "equipment";
-  const error = save.error ?? remove.error;
-
-  function startEditing() {
-    setName(item.name);
-    setUnit(item.unit);
-    setSize(String(item.size));
-    setGravity(String(item.specific_gravity ?? ""));
-    save.reset();
-    remove.reset();
-    setEditing(true);
-  }
-
+function ProductRow({ item }: { item: ProjectProduct }) {
+  const id = useId()
+  const [editing, setEditing] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [origin, setOrigin] = useState(item.origin)
+  const [price, setPrice] = useState(String(item.price ?? ""))
+  const change = useChangeProjectProduct(item.project_id)
+  const pending = change.isPending
   return (
     <TableRow>
-      <TableCell className="font-medium">
-        {editing ? (
-          <Input
-            form={formId}
-            aria-label={`Name of ${item.name}`}
-            required
-            pattern=".*\S.*"
-            disabled={pending}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        ) : (
-          item.name
-        )}
-      </TableCell>
+      <TableCell className="font-medium">{item.product.name}</TableCell>
       <TableCell className="text-center">
         {editing ? (
           <Choice
-            name={`Unit of ${item.name}`}
-            value={unit}
+            name={`Origin of ${item.product.name}`}
+            value={origin}
             disabled={pending}
-            options={PRODUCT_UNITS.map((value) => ({ value, label: value }))}
-            onChange={(value) => {
-              const next = PRODUCT_UNITS.find((entry) => entry === value);
-              if (next) setUnit(next);
-            }}
+            options={ORIGINS}
+            onChange={(value) => setOrigin(toOrigin(value))}
           />
+        ) : item.origin === "local" ? (
+          "Local"
         ) : (
-          item.unit
+          "Foreign"
         )}
       </TableCell>
       <TableCell className="text-center tabular-nums">
         {editing ? (
           <Input
-            form={formId}
-            aria-label={
-              equipment ? `Quantity of ${item.name}` : `Size of ${item.name}`
-            }
+            form={id}
             type="number"
-            required
-            min={equipment ? 1 : 0.001}
-            max={equipment ? 999 : 999.999}
-            step={equipment ? 1 : 0.001}
-            disabled={pending}
-            value={size}
-            onChange={(event) => setSize(event.target.value)}
-          />
-        ) : (
-          item.size
-        )}
-      </TableCell>
-      <TableCell className="text-center tabular-nums">
-        {editing && !equipment ? (
-          <Input
-            form={formId}
-            aria-label={`Specific gravity of ${item.name}`}
-            type="number"
-            min={0.001}
-            max={999.999}
-            step={0.001}
+            min={0.00001}
+            max={PRICE_MAX}
+            step={0.00001}
             placeholder="Optional"
+            aria-label={`Price of ${item.product.name}`}
             disabled={pending}
-            value={gravity}
-            onChange={(event) => setGravity(event.target.value)}
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
           />
-        ) : editing ? (
+        ) : item.price === null ? (
           "—"
         ) : (
-          (item.specific_gravity ?? "—")
+          item.price.toLocaleString("en-US", { maximumFractionDigits: 5 })
         )}
       </TableCell>
       <TableCell>
         <form
-          id={formId}
+          id={id}
           onSubmit={async (event) => {
-            event.preventDefault();
-            if (pending) return;
+            event.preventDefault()
+            if (pending) return
             try {
-              await save.mutateAsync({
-                name: name.trim(),
-                unit,
-                size: Number(size),
-                specific_gravity:
-                  equipment || !gravity.trim() ? null : Number(gravity),
-              });
-              toast.success("Product updated");
-              setEditing(false);
+              await change.mutateAsync({
+                action: "update",
+                id: item.id,
+                origin,
+                price: toPrice(price),
+              })
+              setEditing(false)
+              toast.success("Product updated")
             } catch {
-              /* Keep the editable row and display the request error. */
+              /* Keep the editable row and error visible. */
             }
           }}
         >
@@ -197,8 +160,8 @@ function ProductRow({
                   type="submit"
                   variant="ghost"
                   size="icon"
-                  aria-label={`Save ${item.name}`}
                   disabled={pending}
+                  aria-label={`Save ${item.product.name}`}
                 >
                   <CheckIcon />
                 </Button>
@@ -206,11 +169,11 @@ function ProductRow({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label="Cancel editing"
                   disabled={pending}
+                  aria-label="Cancel editing"
                   onClick={() => {
-                    setEditing(false);
-                    save.reset();
+                    setEditing(false)
+                    change.reset()
                   }}
                 >
                   <XIcon />
@@ -221,31 +184,31 @@ function ProductRow({
                 <Button
                   type="button"
                   variant="destructive"
-                  className="w-24"
-                  aria-label={`Confirm removing ${item.name}`}
                   disabled={pending}
                   onClick={async () => {
-                    if (pending) return;
+                    if (pending) return
                     try {
-                      await remove.mutateAsync(item.id);
-                      toast.success("Product removed");
-                      onRemoved();
+                      await change.mutateAsync({
+                        action: "remove",
+                        id: item.id,
+                      })
+                      toast.success("Product removed from project")
                     } catch {
-                      /* Keep the confirmation and display the dependency or request error. */
+                      /* Keep the confirmation and error visible. */
                     }
                   }}
                 >
-                  {remove.isPending ? "Removing…" : "Confirm"}
+                  {pending ? "Removing…" : "Confirm"}
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label="Cancel removing"
                   disabled={pending}
+                  aria-label="Cancel removing"
                   onClick={() => {
-                    setConfirming(false);
-                    remove.reset();
+                    setConfirming(false)
+                    change.reset()
                   }}
                 >
                   <XIcon />
@@ -257,8 +220,13 @@ function ProductRow({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={`Edit ${item.name}`}
-                  onClick={startEditing}
+                  aria-label={`Edit ${item.product.name}`}
+                  onClick={() => {
+                    setOrigin(item.origin)
+                    setPrice(String(item.price ?? ""))
+                    change.reset()
+                    setEditing(true)
+                  }}
                 >
                   <PencilIcon />
                 </Button>
@@ -266,11 +234,10 @@ function ProductRow({
                   type="button"
                   variant="destructive"
                   size="icon"
-                  aria-label={`Remove ${item.name}`}
+                  aria-label={`Remove ${item.product.name}`}
                   onClick={() => {
-                    save.reset();
-                    remove.reset();
-                    setConfirming(true);
+                    change.reset()
+                    setConfirming(true)
                   }}
                 >
                   <Trash2Icon />
@@ -278,113 +245,183 @@ function ProductRow({
               </>
             )}
           </div>
-          {error && (
+          {change.isError && (
             <p
               role="alert"
-              className="mt-1 max-w-36 whitespace-normal text-xs text-destructive"
+              className="max-w-36 whitespace-normal text-xs text-destructive"
             >
-              {error.message}
+              {change.error.message}
             </p>
           )}
         </form>
       </TableCell>
     </TableRow>
-  );
+  )
 }
-
-const columns = [
-  { id: "name" },
-  { id: "unit" },
-  { id: "size" },
-  { id: "gravity" },
-  { id: "actions" },
-];
-
-function ProductManager({ pending }: { pending: boolean }) {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [formKey, setFormKey] = useState(0);
-  const products = useProducts(page, pageSize);
+function ProductManager({ projectId }: { projectId: string }) {
+  const products = useProjectProducts(projectId)
+  const catalog = useCatalog()
+  const add = useChangeProjectProduct(projectId)
+  const id = useId()
+  const [productId, setProductId] = useState("")
+  const [origin, setOrigin] = useState<Origin>("local")
+  const [price, setPrice] = useState("")
+  const options = (catalog.data ?? [])
+    .filter(
+      (product) =>
+        !products.data?.some((item) => item.product_id === product.id),
+    )
+    .map((product) => ({ value: product.id, label: product.name }))
   return (
-    <DialogContent
-      className="max-w-2xl overflow-y-auto"
-      showCloseButton={!pending}
-    >
-      <DialogHeader>
-        <DialogTitle>Manage products</DialogTitle>
-        <DialogDescription>
-          Add, edit or remove products and equipment from the product catalog.
-        </DialogDescription>
-      </DialogHeader>
-      <div className="flex flex-col gap-4 px-4 pb-4">
-        {products.isError && (
-          <InlineQueryError
-            title="Unable to load products"
-            description={products.error.message}
-            onRetry={() => void products.refetch()}
-            isRetrying={products.isFetching}
-          />
-        )}
-        <div className="max-h-72 overflow-y-auto">
-          <Table className="min-w-160" aria-busy={products.isPending}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-center">Unit</TableHead>
-                <TableHead className="text-center">Size / Quantity</TableHead>
-                <TableHead className="text-center">Specific gravity</TableHead>
-                <TableHead className="w-40 text-end">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {products.isPending ? (
-                <DataTableSkeleton columns={columns} />
-              ) : products.data?.data.length ? (
-                products.data.data.map((item) => (
-                  <ProductRow
-                    key={item.id}
-                    item={item}
-                    onRemoved={() => {
-                      if (products.data?.data.length === 1 && page > 1)
-                        setPage(page - 1);
-                    }}
-                  />
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="h-20 text-center text-muted-foreground"
-                  >
-                    {products.isError
-                      ? "Products unavailable."
-                      : "No products yet."}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        {products.data && products.data.meta.total > pageSize && (
-          <ProjectsPagination
-            className="mt-0 px-0 pt-3"
-            page={page}
-            pageSize={pageSize}
-            total={products.data.meta.total}
-            itemLabel="products"
-            onPageChange={setPage}
-            onPageSizeChange={(size) => {
-              setPageSize(size);
-              setPage(1);
-            }}
-          />
-        )}
-        <ProductForm
-          key={formKey}
-          showCancel={false}
-          onClose={() => setFormKey((key) => key + 1)}
+    <div className="flex flex-col gap-4 px-4 pb-4">
+      {products.isError && (
+        <InlineQueryError
+          title="Unable to load project products"
+          description={products.error.message}
+          onRetry={() => void products.refetch()}
+          isRetrying={products.isFetching}
         />
+      )}
+      <div className="max-h-72 overflow-y-auto">
+        <Table aria-busy={products.isPending}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Product name</TableHead>
+              <TableHead className="text-center">Origin</TableHead>
+              <TableHead className="text-center">Price (USD)</TableHead>
+              <TableHead className="w-40">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {products.isPending ? (
+              <DataTableSkeleton
+                columns={[
+                  { id: "name" },
+                  { id: "origin" },
+                  { id: "price" },
+                  { id: "actions" },
+                ]}
+              />
+            ) : products.data?.length ? (
+              products.data.map((item) => (
+                <ProductRow key={item.id} item={item} />
+              ))
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  className="h-20 text-center text-muted-foreground"
+                >
+                  {products.isError
+                    ? "Products unavailable."
+                    : "No products in this project yet."}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
-    </DialogContent>
-  );
+      <form
+        className="flex flex-col gap-3 border-t pt-4"
+        onSubmit={async (event) => {
+          event.preventDefault()
+          if (!productId || add.isPending) return
+          try {
+            await add.mutateAsync({
+              action: "add",
+              product_id: productId,
+              origin,
+              price: toPrice(price),
+            })
+            setProductId("")
+            setOrigin("local")
+            setPrice("")
+            toast.success("Product added")
+          } catch {
+            /* Preserve the draft and display the request error. */
+          }
+        }}
+      >
+        <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-product`} className="text-sm font-medium">
+              Product name
+            </label>
+            <Choice
+              id={`${id}-product`}
+              name="Product name"
+              value={productId}
+              placeholder="Select a product"
+              disabled={
+                add.isPending || !products.isSuccess || !catalog.isSuccess
+              }
+              options={options}
+              onChange={setProductId}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-origin`} className="text-sm font-medium">
+              Origin
+            </label>
+            <Choice
+              id={`${id}-origin`}
+              name="Origin"
+              value={origin}
+              disabled={add.isPending}
+              options={ORIGINS}
+              onChange={(value) => setOrigin(toOrigin(value))}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-price`} className="text-sm font-medium">
+              Price (USD)
+            </label>
+            <Input
+              id={`${id}-price`}
+              type="number"
+              min={0.00001}
+              max={PRICE_MAX}
+              step={0.00001}
+              placeholder="Optional"
+              value={price}
+              disabled={add.isPending}
+              onChange={(event) => setPrice(event.target.value)}
+            />
+          </div>
+        </div>
+        {catalog.isError && (
+          <InlineQueryError
+            title="Unable to load catalog"
+            onRetry={() => void catalog.refetch()}
+            isRetrying={catalog.isFetching}
+          />
+        )}
+        {catalog.isSuccess && !options.length && (
+          <p className="text-sm text-muted-foreground">
+            No additional catalog products available.
+          </p>
+        )}
+        {add.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {add.error.message}
+          </p>
+        )}
+        <div className="flex justify-end">
+          <Button
+            className="h-10"
+            type="submit"
+            disabled={
+              add.isPending ||
+              !products.isSuccess ||
+              !options.some((option) => option.value === productId)
+            }
+          >
+            {add.isPending ? "Adding…" : "Add product"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  )
 }

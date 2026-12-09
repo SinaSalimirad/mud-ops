@@ -1,17 +1,45 @@
 import { LayoutListIcon } from "lucide-react"
+import { useState } from "react"
+import { InlineQueryError } from "@/components/shared/query-feedback"
 import { InventoryTable } from "@/features/inventory/components/inventory-table"
 import { ManageProductsDialog } from "@/features/products/components/manage-products-dialog"
+import { useProjectOptions } from "@/features/projects/data"
+import { Choice } from "@/features/wells/components/well-choice"
 
 export function InventoryPage() {
+  const [projectId, setProjectId] = useState("")
+  const projects = useProjectOptions()
   return (
     <main className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">Inventory</h1>
-        <ManageProductsDialog />
+        <div className="flex flex-wrap gap-2">
+          <div className="w-56">
+            <Choice
+              name="Inventory project"
+              placeholder="Select a project"
+              value={projectId}
+              disabled={projects.isPending || projects.isError}
+              onChange={setProjectId}
+              options={(projects.data ?? []).map((project) => ({
+                value: project.id,
+                label: project.name,
+              }))}
+            />
+          </div>
+          <ManageProductsDialog key={projectId} projectId={projectId} />
+        </div>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
         Review product stock, usage, receipts, and costs.
       </p>
+      {projects.isError && (
+        <InlineQueryError
+          title="Unable to load projects"
+          onRetry={() => void projects.refetch()}
+          isRetrying={projects.isFetching}
+        />
+      )}
       <section
         aria-labelledby="inventory-table-title"
         className="mt-6 min-w-0 overflow-hidden rounded-xl border border-border bg-card"
