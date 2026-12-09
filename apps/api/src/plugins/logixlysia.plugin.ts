@@ -1,19 +1,30 @@
 import { logixlysia } from "logixlysia"
-import { geoEnricher, traceparentEnricher } from "logixlysia/enrichers"
 
 export const logging = logixlysia({
   config: {
     showStartupMessage: true,
     startupMessageFormat: "simple",
-    enrichers: [traceparentEnricher(), geoEnricher()],
 
-    logFilePath: "./logs/production.log",
-    logRotation: {
-      maxSize: "100m",
-      interval: "1d",
-      maxFiles: "30d",
-      compress: true,
+    /**
+     * todo: create a custom logger for the project
+     * customLogFormat: "{now}"
+     */
+
+    logFilter: {
+      level:
+        process.env.NODE_ENV === "production"
+          ? ["ERROR", "WARNING"]
+          : ["DEBUG", "INFO", "WARNING", "ERROR"],
     },
-    requestId: true,
+
+    // File logging
+    fileFormat: "json",
+    logFilePath: "./logs/app.log",
+    logRotation: {
+      maxSize: "10m", // Rotate when file reaches 10MB
+      interval: "1d", // Rotate when the live file is a day old
+      maxFiles: "7d", // Keep logs for 7 days
+      compress: true, // Compress (gzip) rotated logs
+    },
   },
 })
