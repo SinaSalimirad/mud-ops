@@ -1,0 +1,28 @@
+name: Audit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+  schedule:
+    - cron: "0 20 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      # Fails on high and critical only. Lower severities are tracked by Dependabot alerts.
+      - run: bun audit --audit-level=high
