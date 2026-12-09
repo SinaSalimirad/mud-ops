@@ -75,7 +75,7 @@ export function WellboreHeader({
           >
             <SelectTrigger
               aria-label="Switch well"
-              className="h-14! w-full min-w-0 gap-3 rounded-lg px-3 sm:w-64"
+              className="h-14! w-full min-w-0 gap-3 rounded-lg px-3 sm:w-64 bg-surface"
               disabled={!wells.data?.length || pending}
             >
               <Rig
