@@ -1,0 +1,996 @@
+{
+  "id": "325c4f66-7b45-4fc9-b048-e2f91de7c321",
+  "prevId": "67bdba5d-96e1-4a1e-b7e9-21c25d1238b0",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.organizations": {
+      "name": "organizations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "avatar": {
+          "name": "avatar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.products": {
+      "name": "products",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit": {
+          "name": "unit",
+          "type": "product_unit",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size": {
+          "name": "size",
+          "type": "numeric(6, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "specific_gravity": {
+          "name": "specific_gravity",
+          "type": "numeric(6, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "product_unique": {
+          "name": "product_unique",
+          "columns": [
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "unit",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"size\", -1)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"specific_gravity\", -1)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "product_size_positive": {
+          "name": "product_size_positive",
+          "value": "\"products\".\"size\" IS NULL OR \"products\".\"size\" > 0"
+        },
+        "product_sg_positive": {
+          "name": "product_sg_positive",
+          "value": "\"products\".\"specific_gravity\" IS NULL OR \"products\".\"specific_gravity\" > 0"
+        },
+        "product_equipment_measures": {
+          "name": "product_equipment_measures",
+          "value": "\"products\".\"unit\" <> 'equipment' OR (\"products\".\"size\" = trunc(\"products\".\"size\") AND \"products\".\"specific_gravity\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.projects": {
+      "name": "projects",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "project_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'planned'"
+        },
+        "field": {
+          "name": "field",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "start_date": {
+          "name": "start_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "end_date": {
+          "name": "end_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "project_currency",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "projects_dates_order": {
+          "name": "projects_dates_order",
+          "value": "\"projects\".\"end_date\" >= \"projects\".\"start_date\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.project_organizations": {
+      "name": "project_organizations",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "project_organization_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "project_organizations_organization_id_idx": {
+          "name": "project_organizations_organization_id_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "project_organizations_project_id_projects_id_fk": {
+          "name": "project_organizations_project_id_projects_id_fk",
+          "tableFrom": "project_organizations",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_organizations_organization_id_organizations_id_fk": {
+          "name": "project_organizations_organization_id_organizations_id_fk",
+          "tableFrom": "project_organizations",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "project_organizations_project_id_organization_id_role_pk": {
+          "name": "project_organizations_project_id_organization_id_role_pk",
+          "columns": [
+            "project_id",
+            "organization_id",
+            "role"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.well_units": {
+      "name": "well_units",
+      "schema": "",
+      "columns": {
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "volume": {
+          "name": "volume",
+          "type": "unit_volume",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'bbl'"
+        },
+        "mud_weight": {
+          "name": "mud_weight",
+          "type": "unit_mud_weight",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pcf'"
+        },
+        "temperature": {
+          "name": "temperature",
+          "type": "unit_temperature",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'F'"
+        },
+        "pressure": {
+          "name": "pressure",
+          "type": "unit_pressure",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'psi'"
+        },
+        "flow_rate": {
+          "name": "flow_rate",
+          "type": "unit_flow_rate",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'gal/min'"
+        },
+        "concentration": {
+          "name": "concentration",
+          "type": "unit_concentration",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'lb/bbl'"
+        },
+        "length": {
+          "name": "length",
+          "type": "unit_length",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'m'"
+        },
+        "viscosity": {
+          "name": "viscosity",
+          "type": "unit_viscosity",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'s/qt'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "well_units_well_id_wells_id_fk": {
+          "name": "well_units_well_id_wells_id_fk",
+          "tableFrom": "well_units",
+          "tableTo": "wells",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.wells": {
+      "name": "wells",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "designation": {
+          "name": "designation",
+          "type": "designation",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "well_type": {
+          "name": "well_type",
+          "type": "well_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "well_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rig_name": {
+          "name": "rig_name",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rig_type": {
+          "name": "rig_type",
+          "type": "rig_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "water_depth": {
+          "name": "water_depth",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "wells_project_id_projects_id_fk": {
+          "name": "wells_project_id_projects_id_fk",
+          "tableFrom": "wells",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "wells_project_id_name_unique": {
+          "name": "wells_project_id_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "project_id",
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "wells_water_depth_offshore_only": {
+          "name": "wells_water_depth_offshore_only",
+          "value": "\"wells\".\"rig_type\" = 'offshore' OR \"wells\".\"water_depth\" IS NULL"
+        },
+        "wells_water_depth_non_negative": {
+          "name": "wells_water_depth_non_negative",
+          "value": "\"wells\".\"water_depth\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.wellbore_geometries": {
+      "name": "wellbore_geometries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "section_type": {
+          "name": "section_type",
+          "type": "wellbore_section_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "top_md_m": {
+          "name": "top_md_m",
+          "type": "numeric(10, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bottom_md_m": {
+          "name": "bottom_md_m",
+          "type": "numeric(10, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "od_inch": {
+          "name": "od_inch",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bore_diameter_inch": {
+          "name": "bore_diameter_inch",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linear_weight_lb_ft": {
+          "name": "linear_weight_lb_ft",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "grade": {
+          "name": "grade",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "wellbore_geometries_well_depth_idx": {
+          "name": "wellbore_geometries_well_depth_idx",
+          "columns": [
+            {
+              "expression": "well_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "top_md_m",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "wellbore_geometries_well_id_wells_id_fk": {
+          "name": "wellbore_geometries_well_id_wells_id_fk",
+          "tableFrom": "wellbore_geometries",
+          "tableTo": "wells",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "wellbore_top_md_check": {
+          "name": "wellbore_top_md_check",
+          "value": "\"wellbore_geometries\".\"top_md_m\" >= 0"
+        },
+        "wellbore_finite_measurements_check": {
+          "name": "wellbore_finite_measurements_check",
+          "value": "'NaN'::numeric NOT IN (\n        \"wellbore_geometries\".\"top_md_m\", \"wellbore_geometries\".\"bottom_md_m\", \"wellbore_geometries\".\"od_inch\",\n        \"wellbore_geometries\".\"bore_diameter_inch\", \"wellbore_geometries\".\"linear_weight_lb_ft\"\n      )"
+        },
+        "wellbore_bottom_md_check": {
+          "name": "wellbore_bottom_md_check",
+          "value": "\"wellbore_geometries\".\"bottom_md_m\" > \"wellbore_geometries\".\"top_md_m\""
+        },
+        "wellbore_bore_diameter_check": {
+          "name": "wellbore_bore_diameter_check",
+          "value": "\"wellbore_geometries\".\"bore_diameter_inch\" > 0"
+        },
+        "wellbore_linear_weight_check": {
+          "name": "wellbore_linear_weight_check",
+          "value": "\"wellbore_geometries\".\"linear_weight_lb_ft\" > 0"
+        },
+        "wellbore_section_dimensions_check": {
+          "name": "wellbore_section_dimensions_check",
+          "value": "\n        (\n          \"wellbore_geometries\".\"section_type\" = 'Open Hole'\n          AND \"wellbore_geometries\".\"od_inch\" IS NULL\n          AND \"wellbore_geometries\".\"linear_weight_lb_ft\" IS NULL\n          AND \"wellbore_geometries\".\"grade\" IS NULL\n        )\n        OR (\n          \"wellbore_geometries\".\"section_type\" <> 'Open Hole'\n          AND \"wellbore_geometries\".\"od_inch\" IS NOT NULL\n          AND \"wellbore_geometries\".\"od_inch\" > \"wellbore_geometries\".\"bore_diameter_inch\"\n        )\n      "
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.wellbore_geometry_planned": {
+      "name": "wellbore_geometry_planned",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "section_size_inch": {
+          "name": "section_size_inch",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "casing_size_inch": {
+          "name": "casing_size_inch",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "section_td_m": {
+          "name": "section_td_m",
+          "type": "numeric(10, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "wellbore_planned_well_depth_idx": {
+          "name": "wellbore_planned_well_depth_idx",
+          "columns": [
+            {
+              "expression": "well_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "section_td_m",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "wellbore_geometry_planned_well_id_wells_id_fk": {
+          "name": "wellbore_geometry_planned_well_id_wells_id_fk",
+          "tableFrom": "wellbore_geometry_planned",
+          "tableTo": "wells",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "wellbore_planned_section_size_check": {
+          "name": "wellbore_planned_section_size_check",
+          "value": "\"wellbore_geometry_planned\".\"section_size_inch\" > 0"
+        },
+        "wellbore_planned_section_td_check": {
+          "name": "wellbore_planned_section_td_check",
+          "value": "\"wellbore_geometry_planned\".\"section_td_m\" > 0"
+        },
+        "wellbore_planned_finite_measurements_check": {
+          "name": "wellbore_planned_finite_measurements_check",
+          "value": "'NaN'::numeric NOT IN (\n        \"wellbore_geometry_planned\".\"section_size_inch\", \"wellbore_geometry_planned\".\"casing_size_inch\", \"wellbore_geometry_planned\".\"section_td_m\"\n      )"
+        },
+        "wellbore_planned_casing_size_check": {
+          "name": "wellbore_planned_casing_size_check",
+          "value": "\n        \"wellbore_geometry_planned\".\"casing_size_inch\" IS NULL\n        OR (\n          \"wellbore_geometry_planned\".\"casing_size_inch\" > 0\n          AND \"wellbore_geometry_planned\".\"casing_size_inch\" < \"wellbore_geometry_planned\".\"section_size_inch\"\n        )\n      "
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.product_unit": {
+      "name": "product_unit",
+      "schema": "public",
+      "values": [
+        "kg",
+        "lb",
+        "mt",
+        "gal",
+        "l",
+        "m3",
+        "bbl",
+        "bulk",
+        "drum",
+        "can",
+        "sxs",
+        "bb",
+        "equipment"
+      ]
+    },
+    "public.project_currency": {
+      "name": "project_currency",
+      "schema": "public",
+      "values": [
+        "USD",
+        "EUR",
+        "GBP",
+        "IRR",
+        "CNY",
+        "RUB"
+      ]
+    },
+    "public.project_status": {
+      "name": "project_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "on hold",
+        "suspended",
+        "planned",
+        "completed"
+      ]
+    },
+    "public.project_organization_role": {
+      "name": "project_organization_role",
+      "schema": "public",
+      "values": [
+        "operator",
+        "contractor"
+      ]
+    },
+    "public.unit_concentration": {
+      "name": "unit_concentration",
+      "schema": "public",
+      "values": [
+        "lb/bbl",
+        "kg/m3"
+      ]
+    },
+    "public.unit_flow_rate": {
+      "name": "unit_flow_rate",
+      "schema": "public",
+      "values": [
+        "m3/min",
+        "L/min",
+        "gal/min"
+      ]
+    },
+    "public.unit_length": {
+      "name": "unit_length",
+      "schema": "public",
+      "values": [
+        "m",
+        "ft"
+      ]
+    },
+    "public.unit_mud_weight": {
+      "name": "unit_mud_weight",
+      "schema": "public",
+      "values": [
+        "pcf",
+        "ppg",
+        "sg",
+        "kg/m3"
+      ]
+    },
+    "public.unit_pressure": {
+      "name": "unit_pressure",
+      "schema": "public",
+      "values": [
+        "psi",
+        "bar",
+        "kPa",
+        "MPa",
+        "k/cm2"
+      ]
+    },
+    "public.unit_temperature": {
+      "name": "unit_temperature",
+      "schema": "public",
+      "values": [
+        "C",
+        "F"
+      ]
+    },
+    "public.unit_viscosity": {
+      "name": "unit_viscosity",
+      "schema": "public",
+      "values": [
+        "s/qt",
+        "s/L"
+      ]
+    },
+    "public.unit_volume": {
+      "name": "unit_volume",
+      "schema": "public",
+      "values": [
+        "bbl",
+        "m3",
+        "L"
+      ]
+    },
+    "public.designation": {
+      "name": "designation",
+      "schema": "public",
+      "values": [
+        "development",
+        "gas injection",
+        "key well",
+        "appraisal",
+        "water_injection",
+        "water_disposal",
+        "exploration",
+        "cuttings re-injection",
+        "workover",
+        "repairing",
+        "re-entry",
+        "new leg",
+        "perforation",
+        "plugging"
+      ]
+    },
+    "public.rig_type": {
+      "name": "rig_type",
+      "schema": "public",
+      "values": [
+        "onshore",
+        "offshore"
+      ]
+    },
+    "public.well_status": {
+      "name": "well_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "on hold",
+        "suspended",
+        "planned",
+        "completed"
+      ]
+    },
+    "public.well_type": {
+      "name": "well_type",
+      "schema": "public",
+      "values": [
+        "vertical",
+        "directional"
+      ]
+    },
+    "public.wellbore_section_type": {
+      "name": "wellbore_section_type",
+      "schema": "public",
+      "values": [
+        "Conductor",
+        "Casing",
+        "Liner",
+        "Open Hole"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

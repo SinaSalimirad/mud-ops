@@ -4,16 +4,12 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  text,
   uniqueIndex,
-  varchar,
 } from "drizzle-orm/pg-core"
 import { id, timestamps } from "./shared/columns.schema"
 
-export const productType = pgEnum("product_type", [
-  "packaged",
-  "dimensional",
-  "equipment",
-])
+// PostgreSQL enum: allowed measurement units, package types, and equipment.
 export const productUnit = pgEnum("product_unit", [
   "kg",
   "lb",
@@ -22,77 +18,51 @@ export const productUnit = pgEnum("product_unit", [
   "l",
   "m3",
   "bbl",
+  "bulk",
+  "drum",
+  "can",
+  "sxs",
+  "bb",
+  "equipment",
 ])
 
 export const products = pgTable(
   "products",
   {
     ...id,
-    name: varchar({ length: 128 }).notNull(),
-    type: productType("type").notNull(),
-
-    // packaged only
-    size: numeric({ precision: 5, scale: 2, mode: "string" }),
-    unit: productUnit("unit"),
-    specific_gravity: numeric({ precision: 5, scale: 2, mode: "string" }),
-
-    // dimensional only (meters)
-    length_m: numeric({ precision: 8, scale: 2, mode: "string" }),
-    width_m: numeric({ precision: 8, scale: 2, mode: "string" }),
-
+    name: text().notNull(),
+    unit: productUnit("unit").notNull(),
+    // For equipment, size stores a positive whole-number quantity.
+    size: numeric({ precision: 6, scale: 3, mode: "number" }).notNull(),
+    specific_gravity: numeric({ precision: 6, scale: 3, mode: "number" }),
     ...timestamps,
   },
   (table) => [
-    // The same product cannot be saved twice. What makes two products "the same" depends on the
-    // unit, and the name ignores upper/lower case. One partial index per unit:
-    // *  packaged    = name + package size + package unit + specific gravity
-    // *  dimensional = name + length + width
-    // *  equipment   = name
-
-    uniqueIndex("product_packaged_unique")
-      .on(
-        sql`lower(${table.name})`,
-        table.size,
-        table.unit,
-        table.specific_gravity,
-      )
-      .where(sql`${table.type} = 'packaged'`),
-    uniqueIndex("product_dimensional_unique")
-      .on(sql`lower(${table.name})`, table.length_m, table.width_m)
-      .where(sql`${table.type} = 'dimensional'`),
-    uniqueIndex("product_equipment_unique")
-      .on(sql`lower(${table.name})`)
-      .where(sql`${table.type} = 'equipment'`),
+    // Reject zero and negative sizes. The column's notNull() also requires a size.
     check(
-      "product_type_fields",
-      sql`
-        (
-          ${table.type} = "packaged"
-          AND ${table.size} IS NOT NULL
-          AND ${table.unit} IS NOT NULL
-          AND ${table.specific_gravity} IS NOT NULL
-          AND ${table.length_m} IS NULL
-          AND ${table.width_m} IS NULL
-        ) OR (
-          ${table.type} = 'dimensional'
-          AND ${table.length_m} IS NOT NULL
-          AND ${table.width_m} IS NOT NULL
-          AND ${table.size} IS NULL
-          AND ${table.unit} IS NULL
-          AND ${table.specific_gravity} IS NULL
-        ) OR (
-          ${table.type} = 'equipment'
-          AND ${table.size} IS NULL
-          AND ${table.unit} IS NULL
-          AND ${table.specific_gravity} IS NULL
-          AND ${table.length_m} IS NULL
-          AND ${table.width_m} IS NULL
-        )
-      `,
+      "product_size_positive",
+      sql`${table.size} IS NULL OR ${table.size} > 0`,
     ),
     check(
-      "product_dimensions_positive",
-      sql`${table.length_m} > 0 AND ${table.width_m} > 0`,
+      // Specific gravity may be omitted, but must be positive when provided.
+      "product_sg_positive",
+      sql`${table.specific_gravity} IS NULL OR ${table.specific_gravity} > 0`,
+    ),
+    check(
+      // Equipment uses size as a quantity and has no specific gravity.
+      "product_equipment_measures",
+      sql`${table.unit} <> 'equipment' OR (${table.size} = trunc(${table.size}) AND ${table.specific_gravity} IS NULL)`,
+    ),
+    // A product is unique by name + unit + size + specific gravity.
+    // lower() makes name matching case-insensitive ("Barite" equals "barite").
+    uniqueIndex("product_unique").on(
+      sql`lower(${table.name})`,
+      table.unit,
+      // Unique indexes normally treat NULLs as distinct. coalesce() uses -1
+      // for missing measurements so matching products cannot be duplicated.
+      // The positive checks above prevent -1 from being a real measurement.
+      sql`coalesce(${table.size}, -1)`,
+      sql`coalesce(${table.specific_gravity}, -1)`,
     ),
   ],
 )

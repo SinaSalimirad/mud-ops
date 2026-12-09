@@ -1,4 +1,5 @@
 export * from "./organization.schema"
+export * from "./product.schema"
 export * from "./project.schema"
 export * from "./project-organization.schema"
 export * from "./unit.schema"

@@ -1,5 +1,6 @@
 import { Elysia } from "elysia"
 import { organizationRoutes } from "./modules/organizations/organization.route"
+import { productRoutes } from "./modules/products/product.route"
 import { projectRoutes } from "./modules/projects/project.route"
 import { wellboreRoutes } from "./modules/wellbore/wellbore.route"
 import { wellRoutes } from "./modules/wells/well.route"
@@ -11,6 +12,7 @@ export const app = new Elysia({ normalize: false })
   .use(corsPlugin)
   .use(projectRoutes)
   .use(organizationRoutes)
+  .use(productRoutes)
   .use(wellRoutes)
   .use(wellboreRoutes)
 
