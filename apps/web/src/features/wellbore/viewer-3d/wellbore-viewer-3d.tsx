@@ -172,7 +172,6 @@ function Viewport({
   const [localGrid, setLocalGrid] = useState(true)
   const showGrid = grid ?? localGrid
   const setShowGrid = onGridChange ?? setLocalGrid
-  const [showCenterline, setShowCenterline] = useState(true)
   const references = useMemo(() => createReferences(model), [model])
   const depthLabels = useMemo(
     () => createDepthLabels(model.sections),
@@ -199,11 +198,6 @@ function Viewport({
             label="Ground grid"
             checked={showGrid}
             onChange={setShowGrid}
-          />
-          <ViewerToggle
-            label="Centerline"
-            checked={showCenterline}
-            onChange={setShowCenterline}
           />
         </div>
         {!controlsTarget && (
@@ -323,7 +317,6 @@ function Viewport({
                 hiddenSectionIds={hiddenSectionIds}
                 showDepthLabels={showDepthLabels}
                 showGrid={showGrid}
-                showCenterline={showCenterline}
               />
             </Canvas>
           </ViewportBoundary>

@@ -32,7 +32,6 @@ export function WellboreScene({
   hiddenSectionIds,
   showDepthLabels,
   showGrid,
-  showCenterline = true,
   panEnabled = false,
 }: {
   model: DisplayGeometry
@@ -45,7 +44,6 @@ export function WellboreScene({
   hiddenSectionIds: ReadonlySet<string>
   showDepthLabels: boolean
   showGrid: boolean
-  showCenterline?: boolean
   panEnabled?: boolean
 }) {
   const annotations = useMemo<AnnotationGeometryById>(() => new Map(), [])
@@ -59,23 +57,21 @@ export function WellboreScene({
         radius={model.radius}
         actionsRef={actionsRef}
       />
-      {showCenterline && (
-        <Line
-          name="Wellbore centerline"
-          points={[
-            [0, references.gridY, 0],
-            [0, -model.height, 0],
-          ]}
-          color={palette.reference}
-          dashed
-          dashSize={0.15}
-          gapSize={0.12}
-          lineWidth={1}
-          transparent
-          opacity={0.65}
-          depthWrite={false}
-        />
-      )}
+      <Line
+        name="Wellbore centerline"
+        points={[
+          [0, references.gridY, 0],
+          [0, -model.height, 0],
+        ]}
+        color={palette.reference}
+        dashed
+        dashSize={0.15}
+        gapSize={0.12}
+        lineWidth={1}
+        transparent
+        opacity={0.65}
+        depthWrite={false}
+      />
       <SceneReferences
         references={references}
         palette={palette}
