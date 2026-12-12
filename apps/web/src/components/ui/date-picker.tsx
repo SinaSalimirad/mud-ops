@@ -91,7 +91,8 @@ export function DatePicker({
   const selected = dateValue(value)
   const year = month.getFullYear()
   const firstPageYear =
-    FIRST_YEAR + Math.floor((year - FIRST_YEAR) / YEAR_PAGE_SIZE) * YEAR_PAGE_SIZE
+    FIRST_YEAR +
+    Math.floor((year - FIRST_YEAR) / YEAR_PAGE_SIZE) * YEAR_PAGE_SIZE
   const lastPageYear = Math.min(LAST_YEAR, firstPageYear + YEAR_PAGE_SIZE - 1)
   const invalidDate = Boolean(value && !selected)
 
@@ -266,6 +267,7 @@ export function DatePicker({
             />
           ) : (
             <div
+              role="group"
               aria-label={view === "month" ? "Choose month" : "Choose year"}
               className="grid min-h-64 grid-cols-3 gap-1 p-2"
             >
@@ -274,9 +276,7 @@ export function DatePicker({
                 (_, index) => {
                   const item = view === "month" ? index : firstPageYear + index
                   const active =
-                    view === "month"
-                      ? item === month.getMonth()
-                      : item === year
+                    view === "month" ? item === month.getMonth() : item === year
                   return (
                     <Button
                       key={item}
