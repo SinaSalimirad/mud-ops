@@ -1,5 +1,6 @@
 import { CalendarIcon } from "lucide-react"
 import { useState } from "react"
+import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -17,6 +18,9 @@ function dateValue(value: string | null | undefined) {
 function serialize(date: Date) {
   return `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 }
+const dateControlClassName =
+  "h-9 rounded-md border-input bg-transparent px-2.5 font-normal shadow-xs hover:bg-popover dark:bg-input/30 dark:hover:bg-input/30"
+
 export function DatePicker({
   id,
   name,
@@ -56,7 +60,7 @@ export function DatePicker({
               disabled={disabled}
               aria-invalid={invalid}
               aria-describedby={describedBy}
-              className="h-9 w-full min-w-0 flex-1 justify-start gap-2 rounded-md border-input bg-transparent px-2.5 font-normal shadow-xs hover:bg-popover dark:bg-input/30 dark:hover:bg-input/30"
+              className={cn(dateControlClassName, "w-full min-w-0 flex-1 justify-start gap-2")}
             />
           }
         >
@@ -121,6 +125,7 @@ export function DatePicker({
           type="button"
           variant="outline"
           size="lg"
+          className={dateControlClassName}
           disabled={disabled}
           onClick={() => {
             onChange(serialize(new Date()))
