@@ -3,6 +3,7 @@ import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -33,10 +34,7 @@ export function DeleteSectionDialog({
         onClose()
       } catch (error) {
         formApi.setErrorMap({
-          onSubmit: {
-            form: notificationError(error, "The section could not be deleted."),
-            fields: {},
-          },
+          onSubmit: notificationError(error, "The section could not be deleted."),
         })
         throw error
       }
@@ -59,7 +57,7 @@ export function DeleteSectionDialog({
         if (!open) close()
       }}
     >
-      <DialogContent className="max-w-md" showCloseButton={!pending}>
+      <DialogContent className="max-w-md overflow-y-auto" showCloseButton={!pending}>
         <DialogHeader>
           <DialogTitle>Delete {kind} section</DialogTitle>
           <DialogDescription>
@@ -74,17 +72,15 @@ export function DeleteSectionDialog({
           </p>
         )}
         <DialogFooter className="flex-row justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={pending}
-            onClick={close}
+          <DialogClose
+            render={<Button type="button" variant="outline" className="h-10" disabled={pending} />}
           >
             Cancel
-          </Button>
+          </DialogClose>
           <Button
             type="button"
             variant="destructive"
+            className="h-10"
             disabled={pending}
             onClick={() => {
               if (!form.state.isSubmitting) {
