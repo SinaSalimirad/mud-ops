@@ -259,6 +259,7 @@ export function DeleteWellDialog({
           <form.Field name="confirmation">
             {(field) => (
               <Input
+                className="focus-visible:ring-0"
                 id={id}
                 value={confirmation}
                 onChange={(event) => field.handleChange(event.target.value)}
