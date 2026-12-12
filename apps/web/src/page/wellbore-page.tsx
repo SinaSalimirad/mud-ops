@@ -25,6 +25,7 @@ export function WellborePage() {
       !window.confirm("Discard unsaved section changes?")
     )
       return
+    draft.current = { dirty: false, pending: false }
     setSelectedWellId(id)
   }
   const query = useWells()

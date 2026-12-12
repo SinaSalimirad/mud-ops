@@ -75,21 +75,24 @@ const workspaceGrid =
 export function WellboreOverview({ wellId }: { wellId: string }) {
   const { onDraftChange } = useActiveWell()
   const [view, setView] = useState<WellboreView>("overview")
-  const draft = useRef({ dirty: false, pending: false })
+  const draft = useRef({ wellId, dirty: false, pending: false })
   const trackDraft = useCallback(
     (dirty: boolean, pending: boolean) => {
-      draft.current = { dirty, pending }
+      draft.current = { wellId, dirty, pending }
       onDraftChange(dirty, pending)
     },
-    [onDraftChange],
+    [onDraftChange, wellId],
   )
   const changeView = (next: WellboreView) => {
-    if (next === view || draft.current.pending) return
+    if (next === view) return
+    const currentDraft = draft.current.wellId === wellId ? draft.current : null
+    if (currentDraft?.pending) return
     if (
-      draft.current.dirty &&
+      currentDraft?.dirty &&
       !window.confirm("Discard unsaved section changes?")
     )
       return
+    trackDraft(false, false)
     setView(next)
   }
   return (
