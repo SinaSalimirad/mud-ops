@@ -301,6 +301,7 @@ function WellForm({
                       />
                     ) : (
                       <Input
+                        className="focus-visible:ring-0"
                         id={`${id}-${field}`}
                         type={field === "water_depth" ? "number" : "text"}
                         disabled={
