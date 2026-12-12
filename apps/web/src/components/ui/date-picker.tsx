@@ -266,8 +266,7 @@ export function DatePicker({
               onSelect={choose}
             />
           ) : (
-            <div
-              role="group"
+            <fieldset
               aria-label={view === "month" ? "Choose month" : "Choose year"}
               className="grid min-h-64 grid-cols-3 gap-1 p-2"
             >
@@ -303,7 +302,7 @@ export function DatePicker({
                   )
                 },
               )}
-            </div>
+            </fieldset>
           )}
           <div className="flex justify-between border-t p-2">
             <Button
