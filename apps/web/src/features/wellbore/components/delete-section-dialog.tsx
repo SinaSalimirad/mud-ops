@@ -1,4 +1,5 @@
 import { useForm, useStore } from "@tanstack/react-form"
+import { useState } from "react"
 import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,27 +26,21 @@ export function DeleteSectionDialog({
   onClose: () => void
   onDelete: () => Promise<void>
 }) {
+  const [error, setError] = useState<string>()
   const form = useForm({
     defaultValues: {},
-    onSubmit: async ({ formApi }) => {
-      formApi.setErrorMap({ onSubmit: undefined })
+    onSubmit: async () => {
+      setError(undefined)
       try {
         await onDelete()
         onClose()
       } catch (error) {
-        formApi.setErrorMap({
-          onSubmit: notificationError(error, "The section could not be deleted."),
-        })
+        setError(notificationError(error, "The section could not be deleted."))
         throw error
       }
     },
   })
   const pending = useStore(form.store, (state) => state.isSubmitting)
-  const error = useStore(form.store, (state) =>
-    typeof state.errorMap.onSubmit === "string"
-      ? state.errorMap.onSubmit
-      : undefined,
-  )
   const close = () => {
     if (!form.state.isSubmitting) onClose()
   }
@@ -57,7 +52,10 @@ export function DeleteSectionDialog({
         if (!open) close()
       }}
     >
-      <DialogContent className="max-w-md overflow-y-auto" showCloseButton={!pending}>
+      <DialogContent
+        className="max-w-md overflow-y-auto"
+        showCloseButton={!pending}
+      >
         <DialogHeader>
           <DialogTitle>Delete {kind} section</DialogTitle>
           <DialogDescription>
@@ -73,7 +71,14 @@ export function DeleteSectionDialog({
         )}
         <DialogFooter className="flex-row justify-end">
           <DialogClose
-            render={<Button type="button" variant="outline" className="h-10" disabled={pending} />}
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10"
+                disabled={pending}
+              />
+            }
           >
             Cancel
           </DialogClose>
@@ -84,7 +89,6 @@ export function DeleteSectionDialog({
             disabled={pending}
             onClick={() => {
               if (!form.state.isSubmitting) {
-                form.setErrorMap({ onSubmit: undefined })
                 void form.handleSubmit().catch(() => {})
               }
             }}
