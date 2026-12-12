@@ -5,6 +5,7 @@ import {
 } from "@mud-ops/schemas"
 import { useForm, useStore } from "@tanstack/react-form"
 import { useBlocker } from "@tanstack/react-router"
+import { LockIcon } from "lucide-react"
 import { useEffect, useId } from "react"
 import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
@@ -230,29 +231,52 @@ export function SectionSheet({
       <form.Field name={key}>
         {(control) => (
           <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor={inputId} className="text-sm font-medium">
+            <label
+              htmlFor={inputId}
+              className={
+                options?.disabled
+                  ? "text-sm font-medium text-muted-foreground"
+                  : "text-sm font-medium"
+              }
+            >
               {label}
               {!options?.optional && " *"}
             </label>
-            <Input
-              className="focus-visible:ring-0"
-              id={inputId}
-              name={key}
-              inputMode={options?.text ? "text" : "decimal"}
-              value={options?.disabled ? "" : (values[key] ?? "")}
-              onChange={(event) => control.handleChange(event.target.value)}
-              onBlur={control.handleBlur}
-              required={!options?.optional}
-              placeholder={
-                options?.optional && !options.disabled ? "Optional" : undefined
-              }
-              disabled={pending || options?.disabled}
-              maxLength={options?.text ? 32 : undefined}
-              aria-invalid={Boolean(error) && !options?.disabled}
-              aria-describedby={
-                error && !options?.disabled ? `${inputId}-error` : undefined
-              }
-            />
+            <div className="relative">
+              <Input
+                className={
+                  options?.disabled
+                    ? "border-dashed bg-muted pl-9 shadow-none disabled:opacity-100 dark:bg-muted/50"
+                    : "focus-visible:ring-0"
+                }
+                id={inputId}
+                name={key}
+                inputMode={options?.text ? "text" : "decimal"}
+                value={options?.disabled ? "" : (values[key] ?? "")}
+                onChange={(event) => control.handleChange(event.target.value)}
+                onBlur={control.handleBlur}
+                required={!options?.optional}
+                placeholder={
+                  options?.disabled
+                    ? "Not applicable — no casing planned"
+                    : options?.optional
+                      ? "Optional"
+                      : undefined
+                }
+                disabled={pending || options?.disabled}
+                maxLength={options?.text ? 32 : undefined}
+                aria-invalid={Boolean(error) && !options?.disabled}
+                aria-describedby={
+                  error && !options?.disabled ? `${inputId}-error` : undefined
+                }
+              />
+              {options?.disabled && (
+                <LockIcon
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+              )}
+            </div>
             {error && !options?.disabled && (
               <p id={`${inputId}-error`} className="text-sm text-danger-fg">
                 {error}
