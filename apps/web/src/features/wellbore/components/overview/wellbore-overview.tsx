@@ -170,8 +170,6 @@ function WellboreOverviewContent({
   )
   const [depthLabels, setDepthLabels] = useState(true)
   const [grid, setGrid] = useState(true)
-  const [viewerControlsTarget, setViewerControlsTarget] =
-    useState<HTMLDivElement | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [deletion, setDeletion] = useState<{
     record: GeometrySection
@@ -391,6 +389,25 @@ function WellboreOverviewContent({
     </section>
   )
 
+  const displaySettings = (
+    <>
+      <Toggle
+        label="Depth labels"
+        checked={depthLabels}
+        disabled={loading || failed || !actual.length}
+        onChange={setDepthLabels}
+      />
+      {mode === "3d" && (
+        <Toggle
+          label="Ground grid"
+          checked={grid}
+          disabled={loading || failed || !actual.length}
+          onChange={setGrid}
+        />
+      )}
+    </>
+  )
+
   const visualizationControls = (
     <div className="font-normal">
       <div
@@ -466,7 +483,7 @@ function WellboreOverviewContent({
             <p className="text-xs font-medium text-muted-foreground">
               Display settings
             </p>
-            <div ref={setViewerControlsTarget} />
+            {displaySettings}
           </div>
         )}
       </div>
@@ -536,7 +553,7 @@ function WellboreOverviewContent({
                     : undefined
                 }
                 showModeSelector={false}
-                viewerControlsTarget={viewerControlsTarget}
+                externalDisplayControls
                 showSummary={activeView !== "actual"}
                 leftPanel={
                   activeView === "actual" ? (
@@ -683,16 +700,7 @@ function WellboreOverviewContent({
           >
             <CardHeading title="Display settings" />
             <div className="space-y-2 p-4">
-              {mode === "3d" ? (
-                <div ref={setViewerControlsTarget} />
-              ) : (
-                <Toggle
-                  label="Depth labels"
-                  checked={depthLabels}
-                  disabled={loading || failed || !actual.length}
-                  onChange={setDepthLabels}
-                />
-              )}
+              {displaySettings}
             </div>
           </section>
         </div>

@@ -24,7 +24,7 @@ export function WellboreVisualizationCard({
   emptyAction,
   headerAction,
   showModeSelector = true,
-  viewerControlsTarget,
+  externalDisplayControls = false,
   showSummary = true,
   leftPanel,
   containerRef,
@@ -51,7 +51,7 @@ export function WellboreVisualizationCard({
   emptyAction: ReactNode
   headerAction?: ReactNode
   showModeSelector?: boolean
-  viewerControlsTarget?: HTMLElement | null
+  externalDisplayControls?: boolean
   showSummary?: boolean
   leftPanel?: ReactNode
   containerRef?: Ref<HTMLElement>
@@ -155,7 +155,7 @@ export function WellboreVisualizationCard({
                     }
                   >
                     <Viewer3D
-                      controlsTarget={viewerControlsTarget}
+                      externalDisplayControls={externalDisplayControls}
                       records={actual}
                       hiddenSectionIds={hiddenIds}
                       setSectionVisible={setVisibility}

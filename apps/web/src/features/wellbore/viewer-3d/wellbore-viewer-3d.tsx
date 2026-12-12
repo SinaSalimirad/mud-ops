@@ -19,7 +19,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
-import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -49,13 +48,13 @@ export default function WellboreViewer3D({
   onDepthLabelsChange,
   onGridChange,
   embedded = false,
-  controlsTarget,
+  externalDisplayControls = false,
 }: {
   displaySettings?: { depthLabels: boolean; grid: boolean }
   onDepthLabelsChange?: (visible: boolean) => void
   onGridChange?: (visible: boolean) => void
   embedded?: boolean
-  controlsTarget?: HTMLElement | null
+  externalDisplayControls?: boolean
   records: readonly WellboreGeometryRecord[]
   hiddenSectionIds: ReadonlySet<string>
   setSectionVisible: (id: string, visible: boolean) => void
@@ -114,7 +113,7 @@ export default function WellboreViewer3D({
           expanded={expanded}
           grid={displaySettings?.grid}
           onGridChange={onGridChange}
-          controlsTarget={controlsTarget}
+          externalDisplayControls={externalDisplayControls}
           onFullscreen={() => setExpanded((previous) => !previous)}
         />
       ) : (
@@ -148,10 +147,10 @@ function Viewport({
   setShowDepthLabels,
   grid,
   onGridChange,
-  controlsTarget,
+  externalDisplayControls = false,
   onFullscreen,
 }: {
-  controlsTarget?: HTMLElement | null
+  externalDisplayControls?: boolean
   onFullscreen: () => void
   grid?: boolean
   onGridChange?: (visible: boolean) => void
@@ -180,13 +179,7 @@ function Viewport({
   const allHidden = model.sections.every(({ id }) => hiddenSectionIds.has(id))
 
   const toolbar = (
-    <div
-      className={
-        controlsTarget && !expanded
-          ? "py-1"
-          : "shrink-0 border-b border-border px-4 py-2"
-      }
-    >
+    <div className="shrink-0 border-b border-border px-4 py-2">
       <div className="flex flex-wrap items-center gap-2">
         <div className="w-full space-y-2">
           <ViewerToggle
@@ -200,7 +193,7 @@ function Viewport({
             onChange={setShowGrid}
           />
         </div>
-        {!controlsTarget && (
+        {!externalDisplayControls && (
           <SectionLayers
             sections={model.sections}
             palette={palette}
@@ -214,9 +207,7 @@ function Viewport({
   )
   return (
     <>
-      {controlsTarget && !expanded
-        ? createPortal(toolbar, controlsTarget)
-        : toolbar}
+      {(!externalDisplayControls || expanded) && toolbar}
       <div
         className={
           expanded
