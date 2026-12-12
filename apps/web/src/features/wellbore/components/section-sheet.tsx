@@ -205,7 +205,7 @@ export function SectionSheet({
   function close() {
     if (
       !form.state.isSubmitting &&
-      (!dirty || window.confirm("Discard unsaved section changes?"))
+      (isDialog || !dirty || window.confirm("Discard unsaved section changes?"))
     )
       onClose()
   }
