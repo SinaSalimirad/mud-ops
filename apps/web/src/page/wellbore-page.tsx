@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { LayersIcon } from "lucide-react"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   DataTableEmptyState,
   DataTableErrorState,
@@ -8,29 +8,56 @@ import {
 import { Button } from "@/components/ui/button"
 import { ActiveWellContext } from "@/features/wellbore/active-well"
 import { ScopedWellboreWorkspace } from "@/features/wellbore/components/wellbore-workspace"
+import { resolveActiveWell } from "@/features/wellbore/resolve-active-well"
 import { WorkspaceSkeleton } from "@/features/wells/components/well-workspace"
 import { directorySearch } from "@/features/wells/components/wells-directory"
 import { useWells } from "@/features/wells/data"
+import { getLastSelectedWellId, saveLastSelectedWellId } from "@/lib/preferences"
 
 export function WellborePage() {
-  const [selectedWellId, setSelectedWellId] = useState<string>()
+  const search = useSearch({ from: "/wellbore" })
+  const navigate = useNavigate()
+  const [lastSelectedWellId, setLastSelectedWellId] = useState(getLastSelectedWellId)
+  const query = useWells()
+  const well = resolveActiveWell(query.data, search.wellId, lastSelectedWellId)
+
+  // Remove an invalid URL selection only after the well directory has loaded.
+  const invalidUrlWellId =
+    query.isSuccess && !query.isFetching && search.wellId &&
+    !query.data.some((item) => item.id === search.wellId)
+      ? search.wellId
+      : undefined
+  useEffect(() => {
+    if (!invalidUrlWellId) return
+    void navigate({
+      to: "/wellbore",
+      search: (previous) =>
+        previous.wellId === invalidUrlWellId
+          ? { ...previous, wellId: undefined }
+          : previous,
+      replace: true,
+    })
+  }, [invalidUrlWellId, navigate])
   const draft = useRef({ dirty: false, pending: false })
   const onDraftChange = useCallback((dirty: boolean, pending: boolean) => {
     draft.current = { dirty, pending }
   }, [])
   const switchWell = (id: string) => {
-    if (draft.current.pending) return
+    if (draft.current.pending || !query.data?.some((item) => item.id === id)) return
     if (
       draft.current.dirty &&
       !window.confirm("Discard unsaved section changes?")
     )
       return
     draft.current = { dirty: false, pending: false }
-    setSelectedWellId(id)
+    saveLastSelectedWellId(id)
+    setLastSelectedWellId(id)
+    void navigate({
+      to: "/wellbore",
+      search: (previous) => ({ ...previous, wellId: id }),
+      replace: true,
+    })
   }
-  const query = useWells()
-  const well =
-    query.data?.find((item) => item.id === selectedWellId) ?? query.data?.[0]
   if (well)
     return (
       <ActiveWellContext.Provider value={{ well, switchWell, onDraftChange }}>
