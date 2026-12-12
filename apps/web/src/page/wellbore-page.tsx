@@ -12,18 +12,25 @@ import { resolveActiveWell } from "@/features/wellbore/resolve-active-well"
 import { WorkspaceSkeleton } from "@/features/wells/components/well-workspace"
 import { directorySearch } from "@/features/wells/components/wells-directory"
 import { useWells } from "@/features/wells/data"
-import { getLastSelectedWellId, saveLastSelectedWellId } from "@/lib/preferences"
+import {
+  getLastSelectedWellId,
+  saveLastSelectedWellId,
+} from "@/lib/preferences"
 
 export function WellborePage() {
   const search = useSearch({ from: "/wellbore" })
   const navigate = useNavigate()
-  const [lastSelectedWellId, setLastSelectedWellId] = useState(getLastSelectedWellId)
+  const [lastSelectedWellId, setLastSelectedWellId] = useState(
+    getLastSelectedWellId,
+  )
   const query = useWells()
   const well = resolveActiveWell(query.data, search.wellId, lastSelectedWellId)
 
   // Remove an invalid URL selection only after the well directory has loaded.
   const invalidUrlWellId =
-    query.isSuccess && !query.isFetching && search.wellId &&
+    query.isSuccess &&
+    !query.isFetching &&
+    search.wellId &&
     !query.data.some((item) => item.id === search.wellId)
       ? search.wellId
       : undefined
@@ -43,7 +50,8 @@ export function WellborePage() {
     draft.current = { dirty, pending }
   }, [])
   const switchWell = (id: string) => {
-    if (draft.current.pending || !query.data?.some((item) => item.id === id)) return
+    if (draft.current.pending || !query.data?.some((item) => item.id === id))
+      return
     if (
       draft.current.dirty &&
       !window.confirm("Discard unsaved section changes?")
