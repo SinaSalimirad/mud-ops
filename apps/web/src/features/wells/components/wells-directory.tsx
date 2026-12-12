@@ -230,7 +230,7 @@ export function WellsDirectory() {
               placeholder="Search wells or rigs..."
               type="search"
               value={search.q}
-              className="h-9 w-full pl-9"
+              className="h-9 w-full pl-9 focus-visible:ring-0"
               onChange={(event) => update({ q: event.target.value })}
             />
           </div>
