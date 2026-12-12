@@ -177,6 +177,7 @@ export function ProjectPicker({
         <form.Field name="name">
           {(field) => (
             <Input
+              className="focus-visible:ring-0"
               value={query}
               onChange={(event) => field.handleChange(event.target.value)}
               onBlur={field.handleBlur}
