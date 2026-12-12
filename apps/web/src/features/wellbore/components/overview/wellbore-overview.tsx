@@ -39,6 +39,7 @@ import { useActiveWell } from "../../active-well"
 import { diameterText, measurementText } from "../../measurements"
 import type { WellboreView } from "../../navigation"
 import {
+  GeometryRequestError,
   type GeometrySection,
   type SectionKind,
   type SectionWrite,
@@ -248,6 +249,7 @@ function WellboreOverviewContent({
     if (!query.isFetching) void query.refetch({ cancelRefetch: false })
   }
   async function save(write: SectionWrite, id?: string) {
+    const notificationId = toast.loading(id ? "Saving section…" : "Adding section…")
     try {
       const result = await mutation.mutateAsync({
         operation: "save",
@@ -257,11 +259,16 @@ function WellboreOverviewContent({
       setCreation(null)
       setSelection({ kind: write.kind, id: result.id })
       setEditorVersion((version) => version + 1)
-      toast.success(id ? "Section updated" : "Section added")
+      toast.success(id ? "Section updated" : "Section added", { id: notificationId })
     } catch (error) {
-      toast.error("Unable to save section", {
-        description: notificationError(error, "Please try saving again."),
-      })
+      if (error instanceof GeometryRequestError && Object.keys(error.fieldErrors).length) {
+        toast.dismiss(notificationId)
+      } else {
+        toast.error("Unable to save section", {
+          id: notificationId,
+          description: notificationError(error, "Please try saving again."),
+        })
+      }
       throw error
     }
   }
