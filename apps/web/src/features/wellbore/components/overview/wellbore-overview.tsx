@@ -699,9 +699,7 @@ function WellboreOverviewContent({
             className="min-w-0 overflow-hidden rounded-xl border bg-card @min-[1100px]:-mt-4 @min-[1100px]:rounded-t-none"
           >
             <CardHeading title="Display settings" />
-            <div className="space-y-2 p-4">
-              {displaySettings}
-            </div>
+            <div className="space-y-2 p-4">{displaySettings}</div>
           </section>
         </div>
       )}
