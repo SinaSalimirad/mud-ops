@@ -1,4 +1,4 @@
-import { createLucideIcon } from "lucide-react"
+import { CircleCheckIcon, createLucideIcon } from "lucide-react"
 import { InlineQueryError } from "@/components/shared/query-feedback"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -19,11 +19,6 @@ const ProjectActivity = createLucideIcon("ProjectActivity", [
 const ProjectSchedule = createLucideIcon("ProjectSchedule", [
   ["rect", { x: "3", y: "4", width: "18", height: "17", rx: "2", key: "frame" }],
   ["path", { d: "M7 2v4M17 2v4M3 9h18M7 13h4M7 17h8", key: "schedule" }],
-])
-
-const ProjectDelivered = createLucideIcon("ProjectDelivered", [
-  ["path", { d: "M12 3 21 8v8l-9 5-9-5V8l9-5Z", key: "seal" }],
-  ["path", { d: "m8 12 3 3 5-6", key: "check" }],
 ])
 
 export function ProjectsSummary() {
@@ -52,7 +47,7 @@ export function ProjectsSummary() {
     {
       name: "Completed",
       value: projects.data?.filter((project) => project.status === "completed").length,
-      icon: ProjectDelivered,
+      icon: CircleCheckIcon,
       tone: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
     },
   ] as const
@@ -91,12 +86,12 @@ export function ProjectsSummary() {
                     )}
                   </span>
                   {index !== 0 && (
-                    <span className="flex shrink-0 flex-col items-center justify-center self-center text-center text-xs text-muted-foreground tabular-nums">
+                    <span className="flex shrink-0 flex-col items-center justify-center self-center text-center text-sm text-muted-foreground tabular-nums">
                       {loading ? (
                         <Skeleton aria-hidden="true" className="h-4 w-8" />
                       ) : (
                         <>
-                          <span className="block text-sm font-medium text-foreground">
+                          <span className="block text-base font-medium text-foreground">
                             {percentage === undefined ? "—" : `${percentage}%`}
                           </span>
                           <span className="block whitespace-nowrap">of total</span>
