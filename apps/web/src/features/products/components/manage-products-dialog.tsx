@@ -85,7 +85,7 @@ export function ManageProductsDialog({ projectId }: { projectId: string }) {
             <DialogDescription>
               Add, edit or remove products used in{" "}
               <strong className="font-bold text-foreground">
-                [{projectName ?? "Selected project"}]
+                {projectName ?? "Selected project"}
               </strong>
               .
             </DialogDescription>
