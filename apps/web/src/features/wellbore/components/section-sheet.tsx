@@ -66,6 +66,10 @@ type SectionValues = {
   noCasing: boolean
 }
 const actualFields = wellboreGeometryCreateSchema.shape
+const measurementFields = {
+  ...actualFields,
+  ...wellboreGeometryPlannedCreateSchema.shape,
+}
 
 export function SectionSheet({
   editor,
@@ -251,20 +255,31 @@ export function SectionSheet({
                 }
                 id={inputId}
                 name={key}
-                inputMode={options?.text ? "text" : "decimal"}
+                type="text"
+                inputMode="text"
                 value={options?.disabled ? "" : (values[key] ?? "")}
                 onChange={(event) => control.handleChange(event.target.value)}
-                onBlur={control.handleBlur}
+                onBlur={(event) => {
+                  if (!options?.text && !options?.disabled) {
+                    const parsed = measurementFields[key].safeParse(
+                      event.target.value,
+                    )
+                    if (parsed.success && typeof parsed.data === "number") {
+                      control.handleChange(String(parsed.data))
+                    }
+                  }
+                  control.handleBlur()
+                }}
                 required={!options?.optional}
                 placeholder={
                   options?.disabled
                     ? "Not applicable — no casing planned"
                     : options?.optional
                       ? "Optional"
-                      : undefined
+                      : "e.g. 9.5 or 9 2/4"
                 }
                 disabled={pending || options?.disabled}
-                maxLength={options?.text ? 32 : undefined}
+                maxLength={options?.text ? 32 : 128}
                 aria-invalid={Boolean(error) && !options?.disabled}
                 aria-describedby={
                   error && !options?.disabled ? `${inputId}-error` : undefined
@@ -310,6 +325,9 @@ export function SectionSheet({
             : "min-h-0 flex-1 overflow-y-auto px-4 pb-4"
         }
       >
+        <p className="mb-3 text-xs text-muted-foreground">
+          Enter a decimal or fraction, for example 9.5, 1/2 or 9 2/4.
+        </p>
         <fieldset disabled={pending} className="grid gap-4">
           {actual ? (
             <>

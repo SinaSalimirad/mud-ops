@@ -1,21 +1,64 @@
 import * as z from "zod"
 
-export function measurement(precision: number, scale: number, minimum: number) {
-  const decimalText = z
-    .string()
-    .trim()
-    .regex(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/, "Enter a decimal number.")
-    .refine(
-      (value) => (value.split(".")[1] ?? "").replace(/0+$/, "").length <= scale,
-      `Enter at most ${scale} decimal places.`,
-    )
-    .transform(Number)
+// Parse exact ratios before converting to Number so truncation does not
+// introduce floating-point errors (for example, 1.001 must stay 1.001).
+function parseMeasurement(text: string, scale: number) {
+  if (text.length > 128) return null
 
-  return z.union([z.number(), decimalText]).pipe(
-    z
-      .number()
-      .min(minimum)
-      .lt(10 ** (precision - scale))
-      .multipleOf(10 ** -scale),
-  )
+  const fraction = text.match(/^([+-]?)(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/)
+  const decimal = text.match(/^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/)
+  let numerator: bigint
+  let denominator: bigint
+  let sign: string
+
+  if (fraction) {
+    const [, prefix, whole, part, divisor] = fraction
+    denominator = BigInt(divisor)
+    if (denominator === 0n) return null
+    numerator = BigInt(whole ?? "0") * denominator + BigInt(part)
+    sign = prefix
+  } else if (decimal) {
+    const [, prefix, whole, trailing, leading] = decimal
+    const digits = trailing ?? leading ?? ""
+    denominator = 10n ** BigInt(digits.length)
+    numerator = BigInt((whole ?? "0") + digits)
+    sign = prefix
+  } else {
+    return null
+  }
+
+  // All wellbore measurements are nonnegative; don't let truncation
+  // turn a negative input into a valid zero.
+  if (sign === "-" && numerator !== 0n) return null
+
+  const nativeFactor = 10n ** BigInt(scale)
+  const factor =
+    (numerator * nativeFactor) % denominator === 0n
+      ? nativeFactor
+      : 10n ** BigInt(Math.min(scale, 3))
+
+  return Number((numerator * factor) / denominator) / Number(factor)
+}
+
+export function measurement(precision: number, scale: number, minimum: number) {
+  return z
+    .union([z.number(), z.string().trim().max(128)])
+    .transform((value, context) => {
+      const parsed = parseMeasurement(String(value), scale)
+      if (parsed === null || !Number.isFinite(parsed)) {
+        context.addIssue({
+          code: "custom",
+          message: "Enter a nonnegative decimal or fraction with a nonzero denominator.",
+        })
+        return z.NEVER
+      }
+      return parsed
+    })
+    .pipe(
+      z
+        .number()
+        .min(minimum)
+        .lt(10 ** (precision - scale))
+        .multipleOf(10 ** -scale),
+    )
 }

@@ -29,3 +29,4 @@ jobs:
       # Lint, format, code smell and complexity rules, all from biome.json.
       - run: bunx biome ci .
       - run: bun run typecheck
+      - run: bun test packages/schemas/tests/measurement.test.ts
