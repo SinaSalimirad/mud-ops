@@ -12,6 +12,7 @@ import { InlineQueryError } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -90,7 +91,7 @@ export function ManageProductsDialog({ projectId }: { projectId: string }) {
               .
             </DialogDescription>
           </DialogHeader>
-          <ProductManager projectId={projectId} />
+          <ProductManager projectId={projectId} pending={pending} />
         </DialogContent>
       )}
     </Dialog>
@@ -267,7 +268,13 @@ function ProductRow({ item }: { item: ProjectProduct }) {
     </TableRow>
   )
 }
-function ProductManager({ projectId }: { projectId: string }) {
+function ProductManager({
+  projectId,
+  pending,
+}: {
+  projectId: string
+  pending: boolean
+}) {
   const products = useProjectProducts(projectId)
   const catalog = useCatalog()
   const add = useChangeProjectProduct(projectId)
@@ -298,9 +305,7 @@ function ProductManager({ projectId }: { projectId: string }) {
               <TableHead>Product name</TableHead>
               <TableHead className="text-center">Origin</TableHead>
               <TableHead className="text-center">Price (USD)</TableHead>
-              <TableHead className="w-40">
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              <TableHead className="w-40 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -417,7 +422,19 @@ function ProductManager({ projectId }: { projectId: string }) {
             {add.error.message}
           </p>
         )}
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          <DialogClose
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10"
+                disabled={pending}
+              />
+            }
+          >
+            Cancel
+          </DialogClose>
           <Button
             className="h-10"
             type="submit"
