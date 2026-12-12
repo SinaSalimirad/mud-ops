@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -27,7 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notificationError, toast } from "@/components/ui/toast"
 import { useProjectOptions } from "@/features/projects/data"
 import { fieldErrors, validationErrors } from "@/lib/form-errors"
-import { useSaveWell, type Well } from "../data"
+import { useSaveWell, type Well, WellRequestError } from "../data"
 import { ProjectPicker } from "./project-picker"
 import { Choice, choices } from "./well-choice"
 import { WellUnitFields } from "./well-unit-fields"
@@ -47,14 +48,14 @@ export function WellFormDialog({
         if (!open && !pending) onClose()
       }}
     >
-      <DialogContent showCloseButton={!pending} className="overflow-y-auto">
+      <DialogContent className="overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{well ? "Edit well" : "New well"}</DialogTitle>
           <DialogDescription>
-            Well identity and operating context.
+            {well ? `Change the details of ${well.name}.` : "Add a well to start tracking its drilling operations and daily reports."}
           </DialogDescription>
         </DialogHeader>
-        <WellForm well={well} onSaved={onClose} onPending={setPending} />
+        <WellForm well={well} onSaved={onClose} onPendingChange={setPending} />
       </DialogContent>
     </Dialog>
   )
@@ -62,11 +63,11 @@ export function WellFormDialog({
 function WellForm({
   well,
   onSaved,
-  onPending,
+  onPendingChange,
 }: {
   well?: Well
   onSaved: () => void
-  onPending: (pending: boolean) => void
+  onPendingChange: (pending: boolean) => void
 }) {
   const [tab, setTab] = useState("general")
   const [attempted, setAttempted] = useState(false)
@@ -108,7 +109,11 @@ function WellForm({
         })
         onSaved()
       } catch (error) {
-        toast.error("Unable to save well", {
+        const fields = error instanceof WellRequestError ? error.fieldErrors : {}
+        if (Object.keys(fields).length) {
+          toast.dismiss(notificationId)
+          if (Object.keys(fields).some((key) => key !== "units" && !key.startsWith("units."))) setTab("general")
+        } else toast.error("Unable to save well", {
           id: notificationId,
           description: notificationError(
             error,
@@ -118,7 +123,7 @@ function WellForm({
         formApi.setErrorMap({
           onSubmit: {
             form: notificationError(error, "Unable to save well."),
-            fields: {},
+            fields,
           },
         })
         throw error
@@ -129,9 +134,9 @@ function WellForm({
   const submitting = useStore(form.store, (state) => state.isSubmitting)
   const pending = submitting || creatingProject
   useEffect(() => {
-    onPending(pending)
-    return () => onPending(false)
-  }, [pending, onPending])
+    onPendingChange(pending)
+    return () => onPendingChange(false)
+  }, [pending, onPendingChange])
   const errors = Object.fromEntries(
     Object.entries(
       fieldErrors(useStore(form.store, (state) => state.fieldMeta)),
@@ -249,7 +254,7 @@ function WellForm({
             {fields.map((field) => (
               <form.Field key={field} name={field}>
                 {(control) => (
-                  <div className="grid min-w-0 gap-1.5">
+                  <div className="flex min-w-0 flex-col gap-1.5">
                     <label
                       htmlFor={`${id}-${field}`}
                       className="text-sm font-medium"
@@ -274,6 +279,7 @@ function WellForm({
                         onBlur={control.handleBlur}
                         id={`${id}-${field}`}
                         error={errors[field]}
+                        disabled={pending}
                         name={names[field]}
                         placeholder={
                           field === "status" ? "Optional" : undefined
@@ -303,10 +309,13 @@ function WellForm({
                       <Input
                         className="focus-visible:ring-0"
                         id={`${id}-${field}`}
+                        name={field}
+                        required={field === "name"}
+                        maxLength={field === "water_depth" ? undefined : 64}
                         type={field === "water_depth" ? "number" : "text"}
                         disabled={
-                          field === "water_depth" &&
-                          value.rig_type === "onshore"
+                          pending || (field === "water_depth" &&
+                          value.rig_type === "onshore")
                         }
                         placeholder={
                           field === "name"
@@ -339,7 +348,7 @@ function WellForm({
                       <p
                         id={`${id}-${field}-error`}
                         role="alert"
-                        className="text-xs text-danger-fg"
+                        className="text-sm text-danger-fg"
                       >
                         {errors[field]}
                       </p>
@@ -399,26 +408,20 @@ function WellForm({
         </p>
       )}
       <DialogFooter className="flex-row justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          className="h-10 px-4"
-          disabled={pending}
-          onClick={!well && tab === "units" ? () => setTab("general") : onSaved}
-        >
-          {!well && tab === "units" ? (
-            <>
-              <ArrowLeftIcon />
-              Back
-            </>
-          ) : (
-            "Cancel"
-          )}
-        </Button>
+        {!well && tab === "units" ? (
+          <Button type="button" variant="outline" className="h-10" disabled={pending} onClick={() => setTab("general")}>
+            <ArrowLeftIcon />
+            Back
+          </Button>
+        ) : (
+          <DialogClose render={<Button type="button" variant="outline" className="h-10" disabled={pending} />}>
+            Cancel
+          </DialogClose>
+        )}
         <Button
           type="submit"
           className="h-10 px-4"
-          disabled={pending || !projects.data?.length}
+          disabled={pending}
         >
           {pending && <LoadingIndicator />}
           {creatingProject ? (
