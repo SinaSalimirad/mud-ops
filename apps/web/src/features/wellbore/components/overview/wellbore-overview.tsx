@@ -259,7 +259,9 @@ function WellboreOverviewContent({
     if (!query.isFetching) void query.refetch({ cancelRefetch: false })
   }
   async function save(write: SectionWrite, id?: string) {
-    const notificationId = toast.loading(id ? "Saving section…" : "Adding section…")
+    const notificationId = toast.loading(
+      id ? "Saving section…" : "Adding section…",
+    )
     try {
       const result = await mutation.mutateAsync({
         operation: "save",
@@ -269,9 +271,14 @@ function WellboreOverviewContent({
       setCreation(null)
       setSelection({ kind: write.kind, id: result.id })
       setEditorVersion((version) => version + 1)
-      toast.success(id ? "Section updated" : "Section added", { id: notificationId })
+      toast.success(id ? "Section updated" : "Section added", {
+        id: notificationId,
+      })
     } catch (error) {
-      if (error instanceof GeometryRequestError && Object.keys(error.fieldErrors).length) {
+      if (
+        error instanceof GeometryRequestError &&
+        Object.keys(error.fieldErrors).length
+      ) {
         toast.dismiss(notificationId)
       } else {
         toast.error("Unable to save section", {

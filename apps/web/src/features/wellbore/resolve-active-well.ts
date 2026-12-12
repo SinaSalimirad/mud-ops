@@ -15,7 +15,8 @@ export function resolveActiveWell(
   if (remembered) return remembered
 
   return wells.reduce((newest, well) => {
-    const difference = Date.parse(well.created_at) - Date.parse(newest.created_at)
+    const difference =
+      Date.parse(well.created_at) - Date.parse(newest.created_at)
     return difference > 0 || (difference === 0 && well.id > newest.id)
       ? well
       : newest

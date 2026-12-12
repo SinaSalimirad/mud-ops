@@ -1,6 +1,6 @@
+import { cn } from "cn"
 import { CalendarIcon } from "lucide-react"
 import { useState } from "react"
-import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -60,12 +60,17 @@ export function DatePicker({
               disabled={disabled}
               aria-invalid={invalid}
               aria-describedby={describedBy}
-              className={cn(dateControlClassName, "w-full min-w-0 flex-1 justify-start gap-2")}
+              className={cn(
+                dateControlClassName,
+                "w-full min-w-0 flex-1 justify-start gap-2",
+              )}
             />
           }
         >
           <CalendarIcon className="size-4 text-muted-foreground" />
-          <span className={selected ? "truncate" : "truncate text-muted-foreground"}>
+          <span
+            className={selected ? "truncate" : "truncate text-muted-foreground"}
+          >
             {selected
               ? selected.toLocaleDateString("en-US", {
                   month: "short",

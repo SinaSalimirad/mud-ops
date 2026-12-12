@@ -31,10 +31,19 @@ function checkRequestError(error: { status: number; value: unknown } | null) {
       typeof value.code === "string"
     )
       failure.code = value.code
-    if (typeof value === "object" && value !== null && "fieldErrors" in value && typeof value.fieldErrors === "object" && value.fieldErrors !== null) {
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      "fieldErrors" in value &&
+      typeof value.fieldErrors === "object" &&
+      value.fieldErrors !== null
+    ) {
       for (const [key, messages] of Object.entries(value.fieldErrors)) {
         if (typeof messages === "string") failure.fieldErrors[key] = [messages]
-        else if (Array.isArray(messages)) failure.fieldErrors[key] = messages.filter((message): message is string => typeof message === "string")
+        else if (Array.isArray(messages))
+          failure.fieldErrors[key] = messages.filter(
+            (message): message is string => typeof message === "string",
+          )
       }
     }
     throw failure

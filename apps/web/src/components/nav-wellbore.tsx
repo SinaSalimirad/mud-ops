@@ -22,7 +22,11 @@ export function NavWellbore() {
         aria-label="Wellbore"
         aria-current={active ? "page" : undefined}
         render={
-          <Link to="/wellbore" search={active ? true : {}} onClick={closeMobile} />
+          <Link
+            to="/wellbore"
+            search={active ? true : {}}
+            onClick={closeMobile}
+          />
         }
       >
         <LayersIcon />

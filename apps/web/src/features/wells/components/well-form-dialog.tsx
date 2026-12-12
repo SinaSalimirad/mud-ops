@@ -52,7 +52,9 @@ export function WellFormDialog({
         <DialogHeader>
           <DialogTitle>{well ? "Edit well" : "New well"}</DialogTitle>
           <DialogDescription>
-            {well ? `Change the details of ${well.name}.` : "Add a well to start tracking its drilling operations and daily reports."}
+            {well
+              ? `Change the details of ${well.name}.`
+              : "Add a well to start tracking its drilling operations and daily reports."}
           </DialogDescription>
         </DialogHeader>
         <WellForm well={well} onSaved={onClose} onPendingChange={setPending} />
@@ -109,17 +111,24 @@ function WellForm({
         })
         onSaved()
       } catch (error) {
-        const fields = error instanceof WellRequestError ? error.fieldErrors : {}
+        const fields =
+          error instanceof WellRequestError ? error.fieldErrors : {}
         if (Object.keys(fields).length) {
           toast.dismiss(notificationId)
-          if (Object.keys(fields).some((key) => key !== "units" && !key.startsWith("units."))) setTab("general")
-        } else toast.error("Unable to save well", {
-          id: notificationId,
-          description: notificationError(
-            error,
-            "Please try saving the well again.",
-          ),
-        })
+          if (
+            Object.keys(fields).some(
+              (key) => key !== "units" && !key.startsWith("units."),
+            )
+          )
+            setTab("general")
+        } else
+          toast.error("Unable to save well", {
+            id: notificationId,
+            description: notificationError(
+              error,
+              "Please try saving the well again.",
+            ),
+          })
         formApi.setErrorMap({
           onSubmit: {
             form: notificationError(error, "Unable to save well."),
@@ -314,8 +323,9 @@ function WellForm({
                         maxLength={field === "water_depth" ? undefined : 64}
                         type={field === "water_depth" ? "number" : "text"}
                         disabled={
-                          pending || (field === "water_depth" &&
-                          value.rig_type === "onshore")
+                          pending ||
+                          (field === "water_depth" &&
+                            value.rig_type === "onshore")
                         }
                         placeholder={
                           field === "name"
@@ -409,20 +419,31 @@ function WellForm({
       )}
       <DialogFooter className="flex-row justify-end">
         {!well && tab === "units" ? (
-          <Button type="button" variant="outline" className="h-10" disabled={pending} onClick={() => setTab("general")}>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10"
+            disabled={pending}
+            onClick={() => setTab("general")}
+          >
             <ArrowLeftIcon />
             Back
           </Button>
         ) : (
-          <DialogClose render={<Button type="button" variant="outline" className="h-10" disabled={pending} />}>
+          <DialogClose
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10"
+                disabled={pending}
+              />
+            }
+          >
             Cancel
           </DialogClose>
         )}
-        <Button
-          type="submit"
-          className="h-10 px-4"
-          disabled={pending}
-        >
+        <Button type="submit" className="h-10 px-4" disabled={pending}>
           {pending && <LoadingIndicator />}
           {creatingProject ? (
             "Creating project..."

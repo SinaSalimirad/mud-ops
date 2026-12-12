@@ -2,9 +2,9 @@ import { LIFECYCLE_STATUSES } from "@mud-ops/constants"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import {
   ActivityIcon,
+  ArrowUpDownIcon,
   CircleCheckIcon,
   createLucideIcon,
-  ArrowUpDownIcon,
   FolderIcon,
   Grid2X2Icon,
   PlusIcon,
@@ -40,7 +40,10 @@ const WellActivity = createLucideIcon("WellActivity", [
 ])
 
 const WellSchedule = createLucideIcon("WellSchedule", [
-  ["rect", { x: "3", y: "4", width: "18", height: "17", rx: "2", key: "frame" }],
+  [
+    "rect",
+    { x: "3", y: "4", width: "18", height: "17", rx: "2", key: "frame" },
+  ],
   ["path", { d: "M7 2v4M17 2v4M3 9h18M7 13h4M7 17h8", key: "schedule" }],
 ])
 
@@ -212,7 +215,12 @@ export function WellsDirectory() {
                 key={name}
                 className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4"
               >
-                <div className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", tone)}>
+                <div
+                  className={cn(
+                    "flex size-10 shrink-0 items-center justify-center rounded-lg",
+                    tone,
+                  )}
+                >
                   <Icon aria-hidden="true" className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -232,9 +240,13 @@ export function WellsDirectory() {
                         ) : (
                           <>
                             <span className="block text-base font-medium text-foreground">
-                              {percentage === undefined ? "—" : `${percentage}%`}
+                              {percentage === undefined
+                                ? "—"
+                                : `${percentage}%`}
                             </span>
-                            <span className="block whitespace-nowrap">of total</span>
+                            <span className="block whitespace-nowrap">
+                              of total
+                            </span>
                           </>
                         )}
                       </span>

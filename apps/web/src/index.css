@@ -343,16 +343,6 @@
   background: var(--muted);
   color: var(--foreground);
 }
-[data-sonner-toaster].mud-toaster
-  [data-sonner-toast]
-  [data-close-button]:focus-visible,
-[data-sonner-toaster].mud-toaster
-  [data-sonner-toast]
-  [data-button]:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  box-shadow: none;
-}
 [data-sonner-toaster].mud-toaster [data-sonner-toast] [data-button] {
   grid-column: 2;
   justify-self: start;
@@ -369,6 +359,17 @@
   white-space: normal;
   overflow-wrap: anywhere;
   font-weight: 500;
+}
+
+[data-sonner-toaster].mud-toaster
+  [data-sonner-toast]
+  [data-close-button]:focus-visible,
+[data-sonner-toaster].mud-toaster
+  [data-sonner-toast]
+  [data-button]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

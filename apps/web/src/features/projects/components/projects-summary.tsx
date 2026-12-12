@@ -17,7 +17,10 @@ const ProjectActivity = createLucideIcon("ProjectActivity", [
 ])
 
 const ProjectSchedule = createLucideIcon("ProjectSchedule", [
-  ["rect", { x: "3", y: "4", width: "18", height: "17", rx: "2", key: "frame" }],
+  [
+    "rect",
+    { x: "3", y: "4", width: "18", height: "17", rx: "2", key: "frame" },
+  ],
   ["path", { d: "M7 2v4M17 2v4M3 9h18M7 13h4M7 17h8", key: "schedule" }],
 ])
 
@@ -34,19 +37,22 @@ export function ProjectsSummary() {
     },
     {
       name: "Active",
-      value: projects.data?.filter((project) => project.status === "active").length,
+      value: projects.data?.filter((project) => project.status === "active")
+        .length,
       icon: ProjectActivity,
       tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
     },
     {
       name: "Planned",
-      value: projects.data?.filter((project) => project.status === "planned").length,
+      value: projects.data?.filter((project) => project.status === "planned")
+        .length,
       icon: ProjectSchedule,
       tone: "bg-muted text-muted-foreground",
     },
     {
       name: "Completed",
-      value: projects.data?.filter((project) => project.status === "completed").length,
+      value: projects.data?.filter((project) => project.status === "completed")
+        .length,
       icon: CircleCheckIcon,
       tone: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
     },
@@ -72,7 +78,12 @@ export function ProjectsSummary() {
               key={name}
               className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4"
             >
-              <div className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", tone)}>
+              <div
+                className={cn(
+                  "flex size-10 shrink-0 items-center justify-center rounded-lg",
+                  tone,
+                )}
+              >
                 <Icon aria-hidden="true" className="size-5" />
               </div>
               <div className="min-w-0 flex-1">
@@ -94,7 +105,9 @@ export function ProjectsSummary() {
                           <span className="block text-base font-medium text-foreground">
                             {percentage === undefined ? "—" : `${percentage}%`}
                           </span>
-                          <span className="block whitespace-nowrap">of total</span>
+                          <span className="block whitespace-nowrap">
+                            of total
+                          </span>
                         </>
                       )}
                     </span>

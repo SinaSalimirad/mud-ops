@@ -290,7 +290,11 @@ export function SectionSheet({
 
   const content = (
     <form
-      className={isDialog ? "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" : "flex min-h-0 flex-1 flex-col text-sm"}
+      className={
+        isDialog
+          ? "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
+          : "flex min-h-0 flex-1 flex-col text-sm"
+      }
       onSubmit={(event) => {
         event.preventDefault()
         event.stopPropagation()
@@ -299,18 +303,30 @@ export function SectionSheet({
       }}
       noValidate
     >
-      <div className={isDialog ? "space-y-4 px-4" : "min-h-0 flex-1 overflow-y-auto px-4 pb-4"}>
+      <div
+        className={
+          isDialog
+            ? "space-y-4 px-4"
+            : "min-h-0 flex-1 overflow-y-auto px-4 pb-4"
+        }
+      >
         <fieldset disabled={pending} className="grid gap-4">
           {actual ? (
             <>
               <form.Field name="section_type">
                 {(control) => (
                   <div className="flex min-w-0 flex-col gap-1.5">
-                    <label htmlFor={`${formId}-type`} className="text-sm font-medium">
+                    <label
+                      htmlFor={`${formId}-type`}
+                      className="text-sm font-medium"
+                    >
                       Section type *
                     </label>
                     <Select
-                      items={WELLBORE_SECTION_TYPE.map((type) => ({ value: type, label: type }))}
+                      items={WELLBORE_SECTION_TYPE.map((type) => ({
+                        value: type,
+                        label: type,
+                      }))}
                       value={values.section_type || null}
                       onOpenChange={(open) => {
                         if (!open) control.handleBlur()
@@ -364,7 +380,9 @@ export function SectionSheet({
                 />
               )}
               <div
-                className={openHole ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}
+                className={
+                  openHole ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"
+                }
               >
                 {!openHole && field("od_inch", "Outer Diameter (in)")}
                 {field("bore_diameter_inch", "Bore diameter (in)")}
@@ -432,7 +450,13 @@ export function SectionSheet({
           </p>
         )}
       </div>
-      <Footer className={isDialog ? "flex-row justify-end" : "flex flex-wrap justify-end gap-2 border-t border-border p-3"}>
+      <Footer
+        className={
+          isDialog
+            ? "flex-row justify-end"
+            : "flex flex-wrap justify-end gap-2 border-t border-border p-3"
+        }
+      >
         <Button
           type="button"
           variant="outline"
@@ -442,7 +466,11 @@ export function SectionSheet({
         >
           {inline ? "Reset" : "Cancel"}
         </Button>
-        <Button type="submit" className="h-10" disabled={pending || (editing && !dirty)}>
+        <Button
+          type="submit"
+          className="h-10"
+          disabled={pending || (editing && !dirty)}
+        >
           {pending && <LoadingIndicator />}
           {pending
             ? "Saving section..."
@@ -457,10 +485,7 @@ export function SectionSheet({
   if (presentation === "dialog")
     return (
       <Dialog open onOpenChange={(open) => !open && close()}>
-        <DialogContent
-          showCloseButton={!pending}
-          className="overflow-y-auto"
-        >
+        <DialogContent showCloseButton={!pending} className="overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
