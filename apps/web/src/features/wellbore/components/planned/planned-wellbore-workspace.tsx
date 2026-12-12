@@ -87,6 +87,7 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
         422,
       )
     }
+    const notificationId = toast.loading(id ? "Saving section…" : "Adding section…")
     try {
       const result = await mutation.mutateAsync({
         operation: "save",
@@ -94,11 +95,16 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
         id,
       })
       setSelectedId(result.id)
-      toast.success(id ? "Planned section updated" : "Planned section added")
+      toast.success(id ? "Planned section updated" : "Planned section added", { id: notificationId })
     } catch (error) {
-      toast.error("Unable to save planned section", {
-        description: notificationError(error, "Please try saving again."),
-      })
+      if (error instanceof GeometryRequestError && Object.keys(error.fieldErrors).length) {
+        toast.dismiss(notificationId)
+      } else {
+        toast.error("Unable to save planned section", {
+          id: notificationId,
+          description: notificationError(error, "Please try saving again."),
+        })
+      }
       throw error
     }
   }
