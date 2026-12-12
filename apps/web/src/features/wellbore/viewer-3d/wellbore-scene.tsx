@@ -33,7 +33,6 @@ export function WellboreScene({
   showDepthLabels,
   showGrid,
   showCenterline = true,
-  showOrientationAxes,
   panEnabled = false,
 }: {
   model: DisplayGeometry
@@ -47,7 +46,6 @@ export function WellboreScene({
   showDepthLabels: boolean
   showGrid: boolean
   showCenterline?: boolean
-  showOrientationAxes: boolean
   panEnabled?: boolean
 }) {
   const annotations = useMemo<AnnotationGeometryById>(() => new Map(), [])
@@ -83,7 +81,6 @@ export function WellboreScene({
         palette={palette}
         labelsRef={labelsRef}
         showGrid={showGrid}
-        showOrientationAxes={showOrientationAxes}
       />
       {model.sections.map((section) => {
         const color = palette.sections[section.type]

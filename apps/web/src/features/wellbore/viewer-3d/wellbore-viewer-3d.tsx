@@ -172,7 +172,6 @@ function Viewport({
   const [localGrid, setLocalGrid] = useState(true)
   const showGrid = grid ?? localGrid
   const setShowGrid = onGridChange ?? setLocalGrid
-  const [showOrientationAxes, setShowOrientationAxes] = useState(true)
   const [showCenterline, setShowCenterline] = useState(true)
   const references = useMemo(() => createReferences(model), [model])
   const depthLabels = useMemo(
@@ -205,11 +204,6 @@ function Viewport({
             label="Centerline"
             checked={showCenterline}
             onChange={setShowCenterline}
-          />
-          <ViewerToggle
-            label="Axes"
-            checked={showOrientationAxes}
-            onChange={setShowOrientationAxes}
           />
         </div>
         {!controlsTarget && (
@@ -330,7 +324,6 @@ function Viewport({
                 showDepthLabels={showDepthLabels}
                 showGrid={showGrid}
                 showCenterline={showCenterline}
-                showOrientationAxes={showOrientationAxes}
               />
             </Canvas>
           </ViewportBoundary>

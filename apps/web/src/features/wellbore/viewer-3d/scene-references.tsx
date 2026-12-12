@@ -49,13 +49,11 @@ export function SceneReferences({
   palette,
   labelsRef,
   showGrid,
-  showOrientationAxes,
 }: {
   references: References
   palette: ViewerPalette
   labelsRef: RefObject<HTMLDivElement | null>
   showGrid: boolean
-  showOrientationAxes: boolean
 }) {
   const ruler = useRef<Group>(null)
   const right = useMemo(() => new Vector3(), [])
@@ -111,10 +109,7 @@ export function SceneReferences({
         material-opacity={0.65}
         material-depthWrite={false}
       />
-      <OrientationGizmo
-        visible={showOrientationAxes}
-        referenceColor={palette.reference}
-      />
+      <OrientationGizmo referenceColor={palette.reference} />
       <group ref={ruler}>
         <lineSegments geometry={geometry}>
           <lineBasicMaterial

@@ -17,16 +17,10 @@ type AxisProps = {
   rotation: [number, number, number]
 }
 
-export function OrientationGizmo({
-  visible,
-  referenceColor,
-}: {
-  visible: boolean
-  referenceColor: string
-}) {
+export function OrientationGizmo({ referenceColor }: { referenceColor: string }) {
   return (
     <GizmoHelper alignment="bottom-right" margin={[45, 44]}>
-      <group name="Orientation axes" visible={visible}>
+      <group name="Orientation axes">
         {AXES.map((axis) => (
           <OrientationAxis
             key={axis.label}
