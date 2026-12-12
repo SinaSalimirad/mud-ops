@@ -28,6 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
+import { useProjectOptions } from "@/features/projects/data"
 import { Choice } from "@/features/wells/components/well-choice"
 import {
   ORIGINS,
@@ -45,6 +46,10 @@ const toOrigin = (value: string): Origin =>
 
 export function ManageProductsDialog({ projectId }: { projectId: string }) {
   const [open, setOpen] = useState(false)
+  const projects = useProjectOptions()
+  const projectName = projects.data?.find(
+    (project) => project.id === projectId,
+  )?.name
   const pending =
     useIsMutating({ mutationKey: ["project-products", projectId] }) > 0
   return (
@@ -78,7 +83,11 @@ export function ManageProductsDialog({ projectId }: { projectId: string }) {
           <DialogHeader>
             <DialogTitle>Manage products</DialogTitle>
             <DialogDescription>
-              Add, edit or remove products used in this project.
+              Add, edit or remove products used in{" "}
+              <strong className="font-bold text-foreground">
+                [{projectName ?? "Selected project"}]
+              </strong>
+              .
             </DialogDescription>
           </DialogHeader>
           <ProductManager projectId={projectId} />
