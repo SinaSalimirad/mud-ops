@@ -6,9 +6,10 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "bun run --parallel --filter './apps/*' dev",
     "dev:web": "bun run --filter web dev",
-    "build": "bun run --filter './apps/*' build",
+    "dev:api": "bun run --filter api dev",
+    "dev": "bun run --parallel --filter api --filter web dev",
+    "build": "bun run --filter api --filter web build",
     "generate": "bun run --filter api db:generate",
     "migrate": "bun run --filter api db:migrate",
     "push": "bun run --filter api db:push",
