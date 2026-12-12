@@ -91,12 +91,12 @@ export function ProjectsSummary() {
                     )}
                   </span>
                   {index !== 0 && (
-                    <span className="text-right text-xs text-muted-foreground tabular-nums">
+                    <span className="flex shrink-0 flex-col items-center justify-center self-center text-center text-xs text-muted-foreground tabular-nums">
                       {loading ? (
                         <Skeleton aria-hidden="true" className="h-4 w-8" />
                       ) : (
                         <>
-                          <span className="block font-medium text-foreground">
+                          <span className="block text-sm font-medium text-foreground">
                             {percentage === undefined ? "—" : `${percentage}%`}
                           </span>
                           <span className="block whitespace-nowrap">of total</span>
