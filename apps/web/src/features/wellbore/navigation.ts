@@ -13,9 +13,8 @@ export type WellboreSearch = {
 export function wellboreSearch(input: Record<string, unknown>): WellboreSearch {
   const view = wellboreViews.find((item) => item.value === input.view)?.value
   return {
-    wellId: typeof input.wellId === "string" && input.wellId.trim()
-      ? input.wellId
-      : undefined,
+    wellId:
+      typeof input.wellId === "string" ? input.wellId.trim() || undefined : undefined,
     view,
   }
 }
