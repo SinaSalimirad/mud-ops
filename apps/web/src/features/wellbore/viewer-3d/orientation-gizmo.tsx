@@ -17,7 +17,11 @@ type AxisProps = {
   rotation: [number, number, number]
 }
 
-export function OrientationGizmo({ referenceColor }: { referenceColor: string }) {
+export function OrientationGizmo({
+  referenceColor,
+}: {
+  referenceColor: string
+}) {
   return (
     <GizmoHelper alignment="bottom-right" margin={[45, 44]}>
       <group name="Orientation axes">
