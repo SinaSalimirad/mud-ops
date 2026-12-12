@@ -1,3 +1,4 @@
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import {
   BoxDashedIcon,
   ChevronRightIcon,
@@ -75,7 +76,9 @@ const workspaceGrid =
 
 export function WellboreOverview({ wellId }: { wellId: string }) {
   const { onDraftChange } = useActiveWell()
-  const [view, setView] = useState<WellboreView>("overview")
+  const search = useSearch({ from: "/wellbore" })
+  const navigate = useNavigate()
+  const view = search.view ?? "overview"
   const draft = useRef({ wellId, dirty: false, pending: false })
   const trackDraft = useCallback(
     (dirty: boolean, pending: boolean) => {
@@ -94,7 +97,11 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
     )
       return
     trackDraft(false, false)
-    setView(next)
+    void navigate({
+      to: "/wellbore",
+      search: (previous) => ({ ...previous, view: next === "overview" ? undefined : next }),
+      replace: true,
+    })
   }
   return (
     <Tabs
