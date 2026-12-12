@@ -48,7 +48,8 @@ export function measurement(precision: number, scale: number, minimum: number) {
       if (parsed === null || !Number.isFinite(parsed)) {
         context.addIssue({
           code: "custom",
-          message: "Enter a nonnegative decimal or fraction with a nonzero denominator.",
+          message:
+            "Enter a nonnegative decimal or fraction with a nonzero denominator.",
         })
         return z.NEVER
       }
