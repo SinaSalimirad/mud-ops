@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
 
+  workflow_dispatch:
   schedule:
     - cron: "0 20 * * *"
 
@@ -12,17 +13,24 @@ permissions:
   contents: read
 
 concurrency:
-  group: security-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   dependencies:
     name: Dependency audit
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Fails on high and critical only. Lower severities are tracked by Dependabot alerts.
-      - run: bun audit --audit-level=high
+      # Report every severity; the separate gate enforces high and critical.
+      - name: Report all dependency advisories
+        run: bun audit --audit-level=low
+        continue-on-error: true
+      - name: Enforce high and critical vulnerability policy
+        run: bun audit --audit-level=high
