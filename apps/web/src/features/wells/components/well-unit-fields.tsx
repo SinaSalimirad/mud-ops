@@ -42,7 +42,7 @@ export function WellUnitFields({
   return (
     <fieldset disabled={disabled} className="grid gap-4 px-4 sm:grid-cols-2">
       {quantities.map(({ key, label }) => (
-        <div key={key} className="grid min-w-0 gap-1.5">
+        <div key={key} className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-${key}`} className="text-sm font-medium">
             {label}
           </label>
@@ -52,7 +52,7 @@ export function WellUnitFields({
             value={value[key]}
             valueDisplay={
               <span className="flex min-w-0 items-baseline gap-2">
-                <span className="truncate text-base font-semibold">
+                <span className="truncate text-sm font-normal">
                   {symbols[value[key]] ?? value[key]}
                 </span>
                 {value[key] === DEFAULT_WELL_UNITS[key] && (
