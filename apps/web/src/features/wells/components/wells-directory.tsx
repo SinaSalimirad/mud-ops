@@ -6,6 +6,7 @@ import {
   createLucideIcon,
   ArrowUpDownIcon,
   FolderIcon,
+  Grid2X2Icon,
   PlusIcon,
   SearchIcon,
   SearchX,
@@ -32,11 +33,6 @@ import { Choice, choices } from "./well-choice"
 import { WellFormDialog } from "./well-form-dialog"
 import { WellUnitsDialog } from "./well-units-dialog"
 import { WellsTable } from "./wells-table"
-
-const WellPortfolio = createLucideIcon("WellPortfolio", [
-  ["path", { d: "M3 5h18M6 5v15h4V5M14 5v15h4V5M4 20h8M12 20h8", key: "wells" }],
-  ["path", { d: "M8 9v7M16 9v7", key: "bores" }],
-])
 
 const WellActivity = createLucideIcon("WellActivity", [
   ["path", { d: "M3 12h4l3-7 4 14 3-7h4", key: "pulse" }],
@@ -117,7 +113,7 @@ export function WellsDirectory() {
     {
       name: "Total wells",
       value: total,
-      icon: WellPortfolio,
+      icon: Grid2X2Icon,
       tone: "bg-muted text-muted-foreground",
     },
     {
