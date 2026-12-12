@@ -5,11 +5,11 @@ import { measurement } from "./libs/measurement"
 const wellboreGeometryShape = {
   well_id: z.uuid("Choose a well."),
   section_type: z.enum(WELLBORE_SECTION_TYPE),
-  top_md_m: measurement(10, 3, 0),
-  bottom_md_m: measurement(10, 3, 0.001),
+  top_md_m: measurement(11, 4, 0),
+  bottom_md_m: measurement(11, 4, 0.0001),
   od_inch: measurement(7, 4, 0.0001).nullish(),
   bore_diameter_inch: measurement(7, 4, 0.0001),
-  linear_weight_lb_ft: measurement(6, 2, 0.01).nullish(),
+  linear_weight_lb_ft: measurement(8, 4, 0.0001).nullish(),
   grade: z.string().max(32).nullable().optional(),
 }
 
@@ -91,7 +91,7 @@ const wellboreGeometryPlannedShape = {
   well_id: z.uuid("Choose a well."),
   section_size_inch: measurement(7, 4, 0.0001),
   casing_size_inch: measurement(7, 4, 0.0001).nullish(),
-  section_td_m: measurement(10, 3, 0.001),
+  section_td_m: measurement(11, 4, 0.0001),
 }
 
 const wellboreGeometryPlannedSchema = z.strictObject(

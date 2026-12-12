@@ -2,7 +2,7 @@ import * as z from "zod"
 import { measurement } from "./libs/measurement"
 
 const diameter = measurement(7, 4, 0.0001)
-const length = measurement(10, 3, 0.001)
+const length = measurement(11, 4, 0.0001)
 const circular = { bore_diameter_inch: diameter }
 const annular = {
   outer_diameter_inch: diameter,

@@ -31,11 +31,7 @@ function parseMeasurement(text: string, scale: number) {
   // turn a negative input into a valid zero.
   if (sign === "-" && numerator !== 0n) return null
 
-  const nativeFactor = 10n ** BigInt(scale)
-  const factor =
-    (numerator * nativeFactor) % denominator === 0n
-      ? nativeFactor
-      : 10n ** BigInt(Math.min(scale, 3))
+  const factor = 10n ** BigInt(scale)
 
   return Number((numerator * factor) / denominator) / Number(factor)
 }

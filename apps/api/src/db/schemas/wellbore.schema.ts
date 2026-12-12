@@ -26,13 +26,13 @@ export const wellboreGeometries = pgTable(
       .notNull(),
     section_type: wellboreSectionType("section_type").notNull(),
     top_md_m: numeric("top_md_m", {
-      precision: 10,
-      scale: 3,
+      precision: 11,
+      scale: 4,
       mode: "number",
     }).notNull(),
     bottom_md_m: numeric("bottom_md_m", {
-      precision: 10,
-      scale: 3,
+      precision: 11,
+      scale: 4,
       mode: "number",
     }).notNull(),
     od_inch: numeric("od_inch", {
@@ -46,8 +46,8 @@ export const wellboreGeometries = pgTable(
       mode: "number",
     }).notNull(),
     linear_weight_lb_ft: numeric("linear_weight_lb_ft", {
-      precision: 6,
-      scale: 2,
+      precision: 8,
+      scale: 4,
       mode: "number",
     }),
     grade: varchar("grade", {
@@ -118,8 +118,8 @@ export const wellboreGeometryPlanned = pgTable(
     }),
 
     section_td_m: numeric("section_td_m", {
-      precision: 10,
-      scale: 3,
+      precision: 11,
+      scale: 4,
       mode: "number",
     }).notNull(),
 

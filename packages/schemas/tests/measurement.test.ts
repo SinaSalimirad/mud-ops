@@ -3,8 +3,8 @@ import { measurement } from "../src/libs/measurement"
 
 describe("wellbore measurement input", () => {
   const diameter = measurement(7, 4, 0.0001)
-  const depth = measurement(10, 3, 0)
-  const weight = measurement(6, 2, 0.01)
+  const depth = measurement(11, 4, 0)
+  const weight = measurement(8, 4, 0.0001)
 
   test("accepts decimals, fractions and mixed numbers", () => {
     expect(diameter.parse("9.5")).toBe(9.5)
@@ -16,12 +16,18 @@ describe("wellbore measurement input", () => {
   })
 
   test("truncates excess precision without rounding", () => {
-    expect(diameter.parse("9 1/3")).toBe(9.333)
-    expect(diameter.parse("9 2/3")).toBe(9.666)
-    expect(diameter.parse("9.3333333333333333")).toBe(9.333)
-    expect(diameter.parse(9.666666666666666)).toBe(9.666)
-    expect(depth.parse("9.9999")).toBe(9.999)
-    expect(weight.parse("9 2/3")).toBe(9.66)
+    expect(diameter.parse("9 1/3")).toBe(9.3333)
+    expect(diameter.parse("9 2/3")).toBe(9.6666)
+    expect(diameter.parse("9.3333333333333333")).toBe(9.3333)
+    expect(diameter.parse(9.666666666666666)).toBe(9.6666)
+    expect(depth.parse("9.99999")).toBe(9.9999)
+    expect(weight.parse("9 2/3")).toBe(9.6666)
+    expect(depth.parse("9 1/3")).toBe(9.3333)
+    expect(diameter.parse("9.12349")).toBe(9.1234)
+    expect(diameter.parse("9.99999")).toBe(9.9999)
+    expect(weight.parse("9999.9999")).toBe(9999.9999)
+    expect(depth.parse("9999999.9999")).toBe(9999999.9999)
+    expect(weight.parse("0.0001")).toBe(0.0001)
   })
 
   test("preserves exact values within existing database precision", () => {

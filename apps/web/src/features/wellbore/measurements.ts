@@ -1,4 +1,4 @@
-const depthFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 3 })
+const depthFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 4 })
 const dimensionFormat = new Intl.NumberFormat("en", {
   maximumFractionDigits: 4,
 })
