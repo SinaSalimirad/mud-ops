@@ -165,7 +165,7 @@ export function ProjectsList({
             type="search"
             aria-label="Search projects"
             placeholder="Search projects, fields, organizations..."
-            className="h-9 pl-9"
+            className="h-9 pl-9 focus-visible:ring-0"
             value={search.q}
             onChange={(event) => update({ q: event.target.value })}
           />
@@ -216,7 +216,7 @@ export function ProjectsList({
           />
         </div>
         {changed && (
-          <Button variant="ghost" className="h-9 px-3" onClick={clear}>
+          <Button variant="destructive" size="sm" onClick={clear}>
             <XIcon aria-hidden="true" />
             Clear filters
           </Button>
@@ -282,7 +282,7 @@ export function ProjectsList({
           }
           action={
             filtered && projects.data?.length ? (
-              <Button variant="outline" onClick={clear}>
+              <Button variant="destructive" size="sm" onClick={clear}>
                 Clear filters
               </Button>
             ) : (
