@@ -99,7 +99,10 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
     trackDraft(false, false)
     void navigate({
       to: "/wellbore",
-      search: (previous) => ({ ...previous, view: next === "overview" ? undefined : next }),
+      search: (previous) => ({
+        ...previous,
+        view: next === "overview" ? undefined : next,
+      }),
       replace: true,
     })
   }
