@@ -222,6 +222,7 @@ export function ProjectForm({
                     />
                   ) : type === "date" ? (
                     <DatePicker
+                      showTodayShortcut
                       onBlur={field.handleBlur}
                       id={`${id}-${name}`}
                       name={name}
@@ -240,6 +241,7 @@ export function ProjectForm({
                     />
                   ) : (
                     <Input
+                      className="focus-visible:ring-0"
                       id={`${id}-${name}`}
                       name={name}
                       type={type}

@@ -242,6 +242,7 @@ export function CompanyPicker({
         <form.Field name="name">
           {(field) => (
             <Input
+              className="focus-visible:ring-0"
               aria-label={`Search ${name}`}
               placeholder={`Search ${name}…`}
               value={query}
