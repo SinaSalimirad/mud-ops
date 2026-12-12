@@ -21,7 +21,7 @@ export function NavWellbore() {
         tooltip="Wellbore"
         aria-label="Wellbore"
         aria-current={active ? "page" : undefined}
-        render={<Link to="/wellbore" onClick={closeMobile} />}
+        render={<Link to="/wellbore" search={active ? true : {}} onClick={closeMobile} />}
       >
         <LayersIcon />
         <span>Wellbore</span>
