@@ -63,7 +63,7 @@ const tabClassName =
 
 export function ScopedWellboreWorkspace() {
   const { well } = useActiveWell()
-  return <WellboreOverview key={well.id} wellId={well.id} />
+  return <WellboreOverview wellId={well.id} />
 }
 
 export function WellboreWorkspace() {
