@@ -2,6 +2,8 @@ import { LIFECYCLE_STATUSES } from "@mud-ops/constants"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import {
   ActivityIcon,
+  CircleCheckIcon,
+  createLucideIcon,
   ArrowUpDownIcon,
   FolderIcon,
   PlusIcon,
@@ -17,19 +19,34 @@ import {
   InlineQueryError,
   RefreshingIndicator,
 } from "@/components/shared/query-feedback"
-import { SummaryCards } from "@/components/shared/summary-cards"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ProjectsPagination } from "@/features/projects/components/projects-pagination"
 import { useProjectOptions } from "@/features/projects/data"
 import { queryErrorDescription } from "@/lib/notifications"
+import { cn } from "@/lib/utils"
 import { useWells, type Well } from "../data"
 import { DeleteWellDialog } from "./delete-well-dialog"
 import { Choice, choices } from "./well-choice"
 import { WellFormDialog } from "./well-form-dialog"
 import { WellUnitsDialog } from "./well-units-dialog"
 import { WellsTable } from "./wells-table"
+
+const WellPortfolio = createLucideIcon("WellPortfolio", [
+  ["path", { d: "M3 5h18M6 5v15h4V5M14 5v15h4V5M4 20h8M12 20h8", key: "wells" }],
+  ["path", { d: "M8 9v7M16 9v7", key: "bores" }],
+])
+
+const WellActivity = createLucideIcon("WellActivity", [
+  ["path", { d: "M3 12h4l3-7 4 14 3-7h4", key: "pulse" }],
+  ["path", { d: "M3 5v2M21 17v2", key: "markers" }],
+])
+
+const WellSchedule = createLucideIcon("WellSchedule", [
+  ["rect", { x: "3", y: "4", width: "18", height: "17", rx: "2", key: "frame" }],
+  ["path", { d: "M7 2v4M17 2v4M3 9h18M7 13h4M7 17h8", key: "schedule" }],
+])
 
 export type DirectorySearch = {
   q: string
@@ -94,23 +111,33 @@ export function WellsDirectory() {
         ? a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
         : b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
     )
+  const total = wells.data?.length
+  const loading = unavailable && !failed
   const metrics = [
-    ["Total wells", wells.data?.length, "border-l-primary"],
-    [
-      "Active",
-      wells.data?.filter((well) => well.status === "active").length,
-      "border-l-success-solid",
-    ],
-    [
-      "Planned",
-      wells.data?.filter((well) => well.status === "planned").length,
-      "border-l-neutral-solid",
-    ],
-    [
-      "Completed",
-      wells.data?.filter((well) => well.status === "completed").length,
-      "border-l-info-solid",
-    ],
+    {
+      name: "Total wells",
+      value: total,
+      icon: WellPortfolio,
+      tone: "bg-muted text-muted-foreground",
+    },
+    {
+      name: "Active",
+      value: wells.data?.filter((well) => well.status === "active").length,
+      icon: WellActivity,
+      tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    },
+    {
+      name: "Planned",
+      value: wells.data?.filter((well) => well.status === "planned").length,
+      icon: WellSchedule,
+      tone: "bg-muted text-muted-foreground",
+    },
+    {
+      name: "Completed",
+      value: wells.data?.filter((well) => well.status === "completed").length,
+      icon: CircleCheckIcon,
+      tone: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+    },
   ] as const
   const page = Math.min(
     search.page,
@@ -171,11 +198,57 @@ export function WellsDirectory() {
         </Button>
       </div>
       <div className="mt-6 space-y-3">
-        <SummaryCards
-          metrics={metrics}
-          label="Well summary"
-          loading={unavailable && !failed}
-        />
+        <dl
+          className="grid grid-cols-2 gap-4 sm:grid-cols-4"
+          aria-label="Well summary"
+          aria-busy={loading}
+        >
+          {metrics.map(({ name, value, icon: Icon, tone }, index) => {
+            const percentage =
+              value === undefined || total === undefined
+                ? undefined
+                : total === 0
+                  ? 0
+                  : Math.round((value / total) * 100)
+
+            return (
+              <div
+                key={name}
+                className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4"
+              >
+                <div className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", tone)}>
+                  <Icon aria-hidden="true" className="size-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <dt className="text-xs text-muted-foreground">{name}</dt>
+                  <dd className="mt-1 flex items-center justify-between gap-2">
+                    <span className="text-2xl font-semibold tabular-nums">
+                      {loading ? (
+                        <Skeleton aria-hidden="true" className="h-8 w-10" />
+                      ) : (
+                        (value ?? "—")
+                      )}
+                    </span>
+                    {index !== 0 && (
+                      <span className="flex shrink-0 flex-col items-center justify-center self-center text-center text-sm text-muted-foreground tabular-nums">
+                        {loading ? (
+                          <Skeleton aria-hidden="true" className="h-4 w-8" />
+                        ) : (
+                          <>
+                            <span className="block text-base font-medium text-foreground">
+                              {percentage === undefined ? "—" : `${percentage}%`}
+                            </span>
+                            <span className="block whitespace-nowrap">of total</span>
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              </div>
+            )
+          })}
+        </dl>
         {(wells.isError || failed) && (
           <InlineQueryError
             title={
