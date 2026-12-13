@@ -358,7 +358,7 @@ export function WellsDirectory() {
             />
           </div>
           {changed && (
-            <Button variant="ghost" className="h-9 px-3" onClick={clear}>
+            <Button variant="destructive" size="sm" onClick={clear}>
               <XIcon aria-hidden="true" />
               Clear filters
             </Button>
@@ -440,7 +440,7 @@ export function WellsDirectory() {
             }
             action={
               filtered && wells.data?.length ? (
-                <Button variant="outline" onClick={clear}>
+                <Button variant="destructive" size="sm" onClick={clear}>
                   Clear filters
                 </Button>
               ) : (
