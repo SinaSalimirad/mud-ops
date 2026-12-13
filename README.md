@@ -150,10 +150,12 @@ validation, inspector, section forms and interactive Three.js cutaway remain
 available. `/wellbore` opens this same workspace.
 
 Run `bun run migrate` before using this version against an existing database.
-The checked-in migration history currently contains `0000` through `0005`:
+The checked-in migration history currently contains `0000` through `0006`:
 `0000_steep_ares.sql` creates projects, wells and actual/planned wellbore geometry,
 and `0005_wellbore_measurement_scale.sql` updates the stored measurement
-precision. The checked-in migration history does not create Directional Survey
+precision. Migration `0006_archive_retired_inventory.sql` moves previously deployed
+inventory tables into the `retired_inventory` schema, preserving records and
+releasing references to active wells and project products. The checked-in migration history does not create Directional Survey
 tables; if upgrading a database from an older, separately deployed Survey
 implementation, inspect that database and back it up before cleaning up any
 retired tables.

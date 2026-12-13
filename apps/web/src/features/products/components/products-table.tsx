@@ -61,15 +61,9 @@ function formatNumber(value: number | null) {
   }).format(value)
 }
 
-// MudOps date tables use the Persian calendar with Latin digits.
+// The API returns UTC ISO timestamps. Projects displays the ISO date portion.
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-  })
-    .format(new Date(value))
-    .replace(/[\u061c\u200e\u200f]/g, "")
+  return value.slice(0, 10)
 }
 
 const columns = columnHelper.columns([

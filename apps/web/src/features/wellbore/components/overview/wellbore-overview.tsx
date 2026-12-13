@@ -857,7 +857,12 @@ function TableLoading({
       <TableHeader>
         <TableRow>
           {headings.map((heading) => (
-            <TableHead key={heading} className="text-xs">
+            <TableHead
+              key={heading}
+              className={
+                heading === "Actions" ? "pr-3 text-right text-xs" : "text-xs"
+              }
+            >
               {heading}
             </TableHead>
           ))}
@@ -865,7 +870,11 @@ function TableLoading({
       </TableHeader>
       <TableBody>
         <DataTableSkeleton
-          columns={headings.map((id) => ({ id, kind: "text" as const }))}
+          columns={headings.map((id) => ({
+            id,
+            kind: id === "Actions" ? ("action" as const) : ("text" as const),
+            className: id === "Actions" ? "pr-3 text-right" : undefined,
+          }))}
         />
       </TableBody>
     </Table>

@@ -51,9 +51,14 @@ export type DirectorySearch = {
   q: string
   project: string
   status: string
-  sort: "name" | "newest"
+  sort: "name" | "name-desc" | "oldest" | "newest"
   page: number
   pageSize: number
+}
+function parseSort(value: unknown): DirectorySearch["sort"] {
+  return value === "name" || value === "name-desc" || value === "oldest"
+    ? value
+    : "newest"
 }
 export function directorySearch(
   input: Record<string, unknown>,
@@ -62,7 +67,7 @@ export function directorySearch(
     q: typeof input.q === "string" ? input.q : "",
     project: typeof input.project === "string" ? input.project : "all",
     status: typeof input.status === "string" ? input.status : "all",
-    sort: input.sort === "name" ? "name" : "newest",
+    sort: parseSort(input.sort),
     page: Number.isFinite(Number(input.page))
       ? Math.min(1_000_000, Math.max(1, Math.floor(Number(input.page) || 1)))
       : 1,
@@ -96,20 +101,27 @@ export function WellsDirectory() {
     search.q || search.project !== "all" || search.status !== "all",
   )
   const changed = filtered || search.sort !== "newest"
+  const query = search.q.trim().toLowerCase()
   const rows = (wells.data ?? [])
     .filter(
       (well) =>
         (search.project === "all" || well.project_id === search.project) &&
         (search.status === "all" || well.status === search.status) &&
         [well.name, well.rig_name, names.get(well.project_id)].some((value) =>
-          value?.toLowerCase().includes(search.q.toLowerCase()),
+          value?.toLowerCase().includes(query),
         ),
     )
-    .sort((a, b) =>
-      search.sort === "name"
-        ? a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
-        : b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
-    )
+    .sort((a, b) => {
+      const byName = search.sort === "name" || search.sort === "name-desc"
+      const order =
+        (byName
+          ? a.name.localeCompare(b.name)
+          : a.created_at.localeCompare(b.created_at)) ||
+        a.id.localeCompare(b.id)
+      return search.sort === "name-desc" || search.sort === "newest"
+        ? -order
+        : order
+    })
   const total = wells.data?.length
   const loading = unavailable && !failed
   const metrics = [
@@ -349,11 +361,11 @@ export function WellsDirectory() {
               value={search.sort}
               options={[
                 { value: "newest", label: "Newest" },
+                { value: "oldest", label: "Oldest" },
                 { value: "name", label: "Well name A–Z" },
+                { value: "name-desc", label: "Well name Z–A" },
               ]}
-              onChange={(sort) =>
-                update({ sort: sort === "name" ? "name" : "newest" })
-              }
+              onChange={(sort) => update({ sort: parseSort(sort) })}
             />
           </div>
           {changed && (

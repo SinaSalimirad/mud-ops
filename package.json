@@ -19,7 +19,7 @@
     "format:check": "biome format .",
     "check": "biome check .",
     "check:fix": "biome check --write .",
-    "typecheck": "bun run --filter './apps/*' --filter './packages/*' typecheck",
+    "typecheck": "bun run --filter api --filter web --filter '@mud-ops/*' typecheck",
     "db:check": "bun run --filter api db:check"
   },
   "devDependencies": {

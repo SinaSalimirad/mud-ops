@@ -1,5 +1,5 @@
 import { WELLBORE_SECTION_TYPE } from "@mud-ops/constants"
-import { PlusIcon, SearchIcon } from "lucide-react"
+import { LayersIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react"
 import {
   lazy,
   type ReactNode,
@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notificationError, toast } from "@/components/ui/toast"
+import { Choice } from "@/features/wells/components/well-choice"
 import { queryErrorDescription } from "@/lib/notifications"
 import { useActiveWell } from "../active-well"
 import { demoWellbore } from "../data"
@@ -252,15 +253,17 @@ function Workspace({
   const primaryLabel = tab === "actual" ? "Add Section" : "Add Planned Section"
   const filtered = Boolean(search.trim() || sectionType !== "all")
 
+  function clearFilters() {
+    setSearch("")
+    setSectionType("all")
+  }
+
   function select(kind: SectionKind, id: string) {
     setSelected((previous) => ({ ...previous, [kind]: id }))
   }
 
   function inspectIssue(kind: SectionKind, id: string) {
-    if (kind === "actual") {
-      setSearch("")
-      setSectionType("all")
-    }
+    if (kind === "actual") clearFilters()
     select(kind, id)
     setTab(kind)
   }
@@ -443,11 +446,14 @@ function Workspace({
                 </TabsList>
               </div>
               <TabsContent value="actual" className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-3">
-                  <div className="relative min-w-32 flex-1">
+                <fieldset
+                  aria-label="Actual geometry filters"
+                  className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-4 sm:px-5"
+                >
+                  <div className="relative w-full min-w-0 sm:w-72">
                     <SearchIcon
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                      className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"
                     />
                     <Input
                       type="search"
@@ -455,32 +461,34 @@ function Workspace({
                       placeholder="Search sections"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
-                      className="pl-8"
+                      className="h-9 pl-9 focus-visible:ring-0"
                     />
                   </div>
-                  <Select
-                    value={sectionType}
-                    onValueChange={(type) => {
-                      if (type) setSectionType(type)
-                    }}
-                  >
-                    <SelectTrigger
-                      aria-label="Filter by section type"
-                      className="w-32"
+                  <div className="w-full sm:w-44">
+                    <Choice
+                      name="Filter by section type"
+                      icon={LayersIcon}
+                      value={sectionType}
+                      onChange={setSectionType}
+                      options={[
+                        { value: "all", label: "All types" },
+                        ...WELLBORE_SECTION_TYPE.map((type) => ({
+                          value: type,
+                          label: type,
+                        })),
+                      ]}
+                    />
+                  </div>
+                  {filtered && (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={clearFilters}
                     >
-                      <SelectValue>
-                        {sectionType === "all" ? "All types" : sectionType}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All types</SelectItem>
-                      {WELLBORE_SECTION_TYPE.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                      <XIcon aria-hidden="true" />
+                      Clear filters
+                    </Button>
+                  )}
                   {!readOnly && (
                     <AddButton
                       label="Add Section"
@@ -488,15 +496,19 @@ function Workspace({
                       onClick={() => setEditor({ kind: "actual", mode: "add" })}
                     />
                   )}
-                </div>
+                  <div
+                    aria-live="polite"
+                    className="ml-auto text-xs text-muted-foreground tabular-nums"
+                  >
+                    {visibleRows.length}{" "}
+                    {visibleRows.length === 1 ? "result" : "results"}
+                  </div>
+                </fieldset>
                 <GeometryTable
                   {...tableProps}
                   kind="actual"
                   records={visibleRows}
-                  onClearFilters={() => {
-                    setSearch("")
-                    setSectionType("all")
-                  }}
+                  onClearFilters={clearFilters}
                   filtered={filtered}
                   selectedId={selected.actual}
                   onSelect={(id) => select("actual", id)}
@@ -690,7 +702,11 @@ function WorkspaceSkeleton() {
                   <TableHead
                     key={label}
                     scope="col"
-                    className="px-1.5 text-xs first:pl-2"
+                    className={
+                      label === "Actions"
+                        ? "px-1.5 pr-3 text-right text-xs first:pl-2"
+                        : "px-1.5 text-xs first:pl-2"
+                    }
                   >
                     {label}
                   </TableHead>
@@ -710,6 +726,8 @@ function WorkspaceSkeleton() {
                         : label === "Section Type"
                           ? "text"
                           : "number",
+                  className:
+                    label === "Actions" ? "pr-3 text-right" : undefined,
                 }))}
               />
             </TableBody>

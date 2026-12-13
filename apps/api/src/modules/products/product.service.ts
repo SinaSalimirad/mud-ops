@@ -28,7 +28,6 @@ export const productService = {
         const current = await productQuery.lock(id, tx)
         if (!current) throw new ProductError(404, "Product not found.")
         productModel.state.parse({
-          name: patch.name ?? current.name,
           unit: patch.unit ?? current.unit,
           size: patch.size ?? current.size,
           specific_gravity:

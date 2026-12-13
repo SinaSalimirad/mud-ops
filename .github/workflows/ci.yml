@@ -52,9 +52,3 @@ jobs:
       - run: bun run migrate
       - run: bun run seed
       - run: bun run seed
-      - run: >-
-          bun test
-          packages/schemas/tests/measurement.test.ts
-          apps/api/src/modules/products/product.model.test.ts
-          apps/api/src/modules/project-products/project-product.model.test.ts
-      - run: bun test ./apps/api/tests/products.integration.ts

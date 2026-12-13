@@ -40,7 +40,11 @@ export function measurement(precision: number, scale: number, minimum: number) {
   return z
     .union([z.number(), z.string().trim().max(128)])
     .transform((value, context) => {
-      const parsed = parseMeasurement(String(value), scale)
+      // Tiny JSON numbers stringify in scientific notation but truncate to zero.
+      const parsed =
+        typeof value === "number" && value >= 0 && value < 10 ** -scale
+          ? 0
+          : parseMeasurement(String(value), scale)
       if (parsed === null || !Number.isFinite(parsed)) {
         context.addIssue({
           code: "custom",

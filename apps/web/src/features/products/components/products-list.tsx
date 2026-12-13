@@ -83,16 +83,6 @@ export function ProductsList() {
             </p>
           </div>
         </div>
-        <div
-          aria-live="polite"
-          className="text-xs tabular-nums text-muted-foreground"
-        >
-          {products.data
-            ? `${total} ${total === 1 ? "product" : "products"}`
-            : products.isPending
-              ? "Loading products…"
-              : "Records unavailable"}
-        </div>
       </header>
 
       <fieldset
@@ -122,6 +112,7 @@ export function ProductsList() {
         <div className="w-full sm:w-44">
           <Choice
             name="Filter by product unit"
+            icon={BlocksIcon}
             value={unit}
             options={unitOptions}
             onChange={(value) => {
@@ -155,6 +146,16 @@ export function ProductsList() {
             Clear filters
           </Button>
         )}
+        <div
+          aria-live="polite"
+          className="ml-auto text-xs tabular-nums text-muted-foreground"
+        >
+          {products.data
+            ? `${total} ${total === 1 ? "result" : "results"}`
+            : products.isPending
+              ? "Loading products…"
+              : "Records unavailable"}
+        </div>
       </fieldset>
 
       <div className="min-w-0">

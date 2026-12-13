@@ -61,8 +61,8 @@ export const productModel = {
       { message: "Send at least one field to update" },
     )
     .superRefine(validateEquipment),
-  // PATCH validates the complete record after merging with its locked DB row.
-  state: productBody.superRefine(validateEquipment),
+  // The patch already validates a supplied name. Only measurements depend on other fields.
+  state: productBody.omit({ name: true }).superRefine(validateEquipment),
   params: z.strictObject({ id: z.uuid() }),
   list: z.strictObject({
     page: z.coerce.number().int().min(1).max(1_000_000).default(1),
