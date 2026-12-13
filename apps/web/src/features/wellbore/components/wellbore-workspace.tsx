@@ -600,7 +600,9 @@ function WorkspaceHeader({ controls }: { controls?: ReactNode }) {
           Manage wellbore geometry and planned sections.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">{controls}</div>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {controls}
+      </div>
     </header>
   )
 }

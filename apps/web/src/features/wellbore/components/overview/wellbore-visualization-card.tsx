@@ -203,7 +203,11 @@ export function CardHeading({
           <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         )}
       </div>
-      {action}
+      {action && (
+        <div className="ml-auto flex shrink-0 items-center justify-end">
+          {action}
+        </div>
+      )}
     </header>
   )
 }
