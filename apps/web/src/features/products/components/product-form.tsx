@@ -83,7 +83,7 @@ export function ProductForm({
 
         <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-size`} className="text-sm font-medium">
-            Size / quantity
+            Size / Quantity
           </label>
           <Input
             id={`${id}-size`}
@@ -122,7 +122,7 @@ export function ProductForm({
 
         <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-sg`} className="text-sm font-medium">
-            SG
+            Specific Gravity
             <span className="ml-1 font-normal text-muted-foreground">
               (optional)
             </span>
