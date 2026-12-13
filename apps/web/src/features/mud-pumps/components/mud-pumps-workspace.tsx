@@ -34,6 +34,9 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
   const runningPumps = snapshot.pumps.filter(
     (pump) => pump.spm !== null && pump.spm > 0,
   ).length
+  const notReportedPumps = snapshot.pumps.filter(
+    (pump) => pump.spm === null,
+  ).length
   const isSampleWell =
     well.name.trim().toLowerCase() === snapshot.sourceWellName.toLowerCase()
 
@@ -136,8 +139,7 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
             </p>
           </div>
           <span className="rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-success-fg">
-            {runningPumps} running · {snapshot.pumps.length - runningPumps}{" "}
-            standby
+            {runningPumps} running · {notReportedPumps} not reported
           </span>
         </header>
         <div className="grid min-w-0 gap-4 p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-3">
@@ -189,9 +191,7 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {snapshot.pumps.map((pump) => {
-                const running = pump.spm !== null && pump.spm > 0
-                return (
+              {snapshot.pumps.map((pump) => (
                   <TableRow key={pump.id}>
                     <TableCell className="font-semibold">
                       Pump #{pump.number}
@@ -211,11 +211,10 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
                       {formatNumber(pump.gallonsPerStroke)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <PumpStatus running={running} />
+                      <PumpStatus spm={pump.spm} />
                     </TableCell>
                   </TableRow>
-                )
-              })}
+              ))}
             </TableBody>
           </Table>
         </div>
@@ -298,8 +297,6 @@ function PumpCard({
 }: {
   pump: (typeof sampleMudPumpSnapshot.pumps)[number]
 }) {
-  const running = pump.spm !== null && pump.spm > 0
-
   return (
     <article className="min-w-0 rounded-lg border border-border bg-background p-4">
       <header className="flex min-w-0 items-start gap-3">
@@ -312,7 +309,7 @@ function PumpCard({
             {pump.model} · {pump.type}
           </p>
         </div>
-        <PumpStatus running={running} />
+        <PumpStatus spm={pump.spm} />
       </header>
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
         <PumpMetric
@@ -342,7 +339,10 @@ function PumpMetric({ label, value }: { label: string; value: string }) {
   )
 }
 
-function PumpStatus({ running }: { running: boolean }) {
+function PumpStatus({ spm }: { spm: number | null }) {
+  const running = spm !== null && spm > 0
+  const label = spm === null ? "Not reported" : running ? "Running" : "Idle"
+
   return (
     <span
       className={
@@ -352,7 +352,7 @@ function PumpStatus({ running }: { running: boolean }) {
           : "bg-neutral-bg text-neutral-fg")
       }
     >
-      {running ? "Running" : "Standby"}
+      {label}
     </span>
   )
 }
