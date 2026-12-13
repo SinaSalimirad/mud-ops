@@ -89,6 +89,7 @@ export function ProductsList() {
           />
           <Input
             type="search"
+            maxLength={120}
             aria-label="Search products"
             placeholder="Search products…"
             className="h-9 pl-9"
