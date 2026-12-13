@@ -874,7 +874,7 @@ function TableLoading({
         <DataTableSkeleton
           columns={headings.map((id) => ({
             id,
-            kind: (id === "Actions" ? "action" : "text") as const,
+            kind: id === "Actions" ? ("action" as const) : ("text" as const),
             className: id === "Actions" ? "pr-3 text-right" : undefined,
           }))}
         />
