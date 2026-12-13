@@ -65,10 +65,7 @@ export function ProductForm({
         }
       }}
     >
-      <fieldset
-        disabled={pending}
-        className="grid grid-cols-2 gap-4 px-4"
-      >
+      <fieldset disabled={pending} className="grid grid-cols-2 gap-4 px-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-name`} className="text-sm font-medium">
             Product name
