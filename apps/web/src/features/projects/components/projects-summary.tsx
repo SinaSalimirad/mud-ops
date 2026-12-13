@@ -1,15 +1,8 @@
-import { CircleCheckIcon, createLucideIcon } from "lucide-react"
+import { CircleCheckIcon, createLucideIcon, Grid2X2Icon } from "lucide-react"
 import { InlineQueryError } from "@/components/shared/query-feedback"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useProjectOptions } from "../data"
-
-const ProjectPortfolio = createLucideIcon("ProjectPortfolio", [
-  ["rect", { x: "3", y: "3", width: "7", height: "7", rx: "1.5", key: "a" }],
-  ["rect", { x: "14", y: "3", width: "7", height: "7", rx: "1.5", key: "b" }],
-  ["rect", { x: "3", y: "14", width: "7", height: "7", rx: "1.5", key: "c" }],
-  ["rect", { x: "14", y: "14", width: "7", height: "7", rx: "1.5", key: "d" }],
-])
 
 const ProjectActivity = createLucideIcon("ProjectActivity", [
   ["path", { d: "M3 12h4l3-7 4 14 3-7h4", key: "pulse" }],
@@ -32,7 +25,7 @@ export function ProjectsSummary() {
     {
       name: "Total projects",
       value: total,
-      icon: ProjectPortfolio,
+      icon: Grid2X2Icon,
       tone: "bg-muted text-muted-foreground",
     },
     {
