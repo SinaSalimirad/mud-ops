@@ -139,11 +139,20 @@ export function ProductForm({
             disabled={pending || equipment}
             onChange={(event) => setGravity(event.target.value)}
           />
-          {equipment && (
-            <p className="text-xs text-muted-foreground">
-              Specific gravity is not applicable to equipment.
-            </p>
-          )}
+          <div
+            aria-hidden={!equipment}
+            className={`grid overflow-hidden transition-[grid-template-rows,opacity,margin] duration-200 ease-out motion-reduce:transition-none ${
+              equipment
+                ? "mt-0 grid-rows-[1fr] opacity-100"
+                : "-mt-1.5 grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <p className="pt-1 text-xs text-muted-foreground">
+                Specific gravity is not applicable to equipment.
+              </p>
+            </div>
+          </div>
         </div>
       </fieldset>
 
