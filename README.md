@@ -107,13 +107,13 @@ keys, a unique project-product assignment and positive optional pricing.
 
 The Product API is available at `/api/products`:
 
-| Method | Path                 | Behavior                                      |
-| ------ | -------------------- | --------------------------------------------- |
-| GET    | `/`                  | Paginated catalog; supports `q`, `unit`, `sort` |
-| GET    | `/:id`               | Product details                               |
-| POST   | `/`                  | Create a catalog product; returns 201         |
-| PATCH  | `/:id`               | Update supplied fields                        |
-| DELETE | `/:id`               | Delete an unused product; returns 204         |
+| Method | Path   | Behavior                                           |
+| ------ | ------ | -------------------------------------------------- |
+| GET    | `/`    | Paginated catalog; supports `q`, `unit`, `sort` |
+| GET    | `/:id` | Product details                                    |
+| POST   | `/`    | Create a catalog product; returns 201              |
+| PATCH  | `/:id` | Update supplied fields                             |
+| DELETE | `/:id` | Delete an unused product; returns 204              |
 
 List query parameters are `page` (default 1), `pageSize` (default 20, maximum
 100), `q` (case-insensitive name search), `unit` (optional exact unit filter)
@@ -125,12 +125,12 @@ cannot be deleted and returns 409.
 
 Project assignments are managed under `/api/projects/:id/products`:
 
-| Method | Path                 | Behavior                                      |
-| ------ | -------------------- | --------------------------------------------- |
-| GET    | `/`                  | List products assigned to the project        |
-| POST   | `/`                  | Assign a catalog product; returns 201         |
-| PATCH  | `/:assignmentId`     | Update project-specific origin and price      |
-| DELETE | `/:assignmentId`     | Remove the assignment; returns 204            |
+| Method | Path             | Behavior                                     |
+| ------ | ---------------- | -------------------------------------------- |
+| GET    | `/`              | List products assigned to the project       |
+| POST   | `/`              | Assign a catalog product; returns 201        |
+| PATCH  | `/:assignmentId` | Update project-specific origin and price     |
+| DELETE | `/:assignmentId` | Remove the assignment; returns 204           |
 
 Apply database changes with `bun run migrate`. `bun run seed` inserts five
 clearly named illustrative demo catalog products in non-production environments.
