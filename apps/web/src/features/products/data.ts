@@ -5,7 +5,7 @@ export type Product = NonNullable<
   Awaited<ReturnType<typeof api.api.products.get>>["data"]
 >["data"][number]
 export type ProductBody = Parameters<typeof api.api.products.post>[0]
-export type ProductSort = "newest" | "oldest"
+export type ProductSort = "newest" | "oldest" | "name" | "name-desc"
 
 export const PRODUCT_UNITS = [
   "kg",
