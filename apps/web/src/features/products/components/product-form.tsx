@@ -78,7 +78,7 @@ export function ProductForm({
             className="focus-visible:ring-0"
             value={name}
             required
-            pattern=".*\\S.*"
+            pattern=".*\S.*"
             maxLength={64}
             onChange={(event) => setName(event.target.value)}
           />
