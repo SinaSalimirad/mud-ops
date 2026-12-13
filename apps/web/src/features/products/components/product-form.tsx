@@ -8,7 +8,7 @@ import { Choice } from "@/features/wells/components/well-choice"
 import {
   PRODUCT_UNITS,
   type Product,
-  productUnitLabel,
+  productUnitOptionLabel,
   useSaveProduct,
 } from "../data"
 
@@ -109,7 +109,7 @@ export function ProductForm({
             disabled={pending}
             options={PRODUCT_UNITS.map((value) => ({
               value,
-              label: productUnitLabel(value),
+              label: productUnitOptionLabel(value),
             }))}
             onChange={(value) => {
               const next = PRODUCT_UNITS.find((item) => item === value)
