@@ -77,7 +77,6 @@ export function WellsTable({
   onSelectionChange,
   loading,
   names,
-  onOpen,
   onEdit,
   onUnits,
   onDelete,
@@ -90,7 +89,6 @@ export function WellsTable({
   data: Well[]
   loading: boolean
   names: Map<string, string>
-  onOpen: (well: Well) => void
   onUnits: (well: Well) => void
   onEdit: (well: Well) => void
   onDelete: (well: Well) => void
@@ -129,16 +127,12 @@ export function WellsTable({
             <Rig aria-hidden="true" className="size-4" />
           </div>
           <div className="min-w-0">
-            <button
-              type="button"
-              className="block truncate rounded-sm font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            <span
+              className="block truncate font-semibold"
               title={row.original.name}
-              onClick={(event) => {
-                event.stopPropagation()
-              }}
             >
               {row.original.name}
-            </button>
+            </span>
             <p
               className="mt-0.5 truncate text-xs text-muted-foreground"
               title={[row.original.rig_name, label(row.original.rig_type)]
@@ -336,21 +330,7 @@ export function WellsTable({
               <TableRow
                 key={row.id}
                 data-state={row.getIsSelected() ? "selected" : undefined}
-                className="group/well-row cursor-pointer transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
-                onClick={(event) => {
-                  if (
-                    event.defaultPrevented ||
-                    !(event.target instanceof Element)
-                  )
-                    return
-                  if (
-                    event.target.closest(
-                      "button,a,input,select,[role=checkbox],[role=menuitem],[data-slot=dropdown-menu-content],[data-slot=tooltip-content]",
-                    )
-                  )
-                    return
-                  onOpen(row.original)
-                }}
+                className="transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
               >
                 {row.getAllCells().map((cell) => (
                   <TableCell
