@@ -8,6 +8,7 @@ import {
 import { env } from "../configs/env.config"
 import { closeDb, db } from "./index"
 import { organizations } from "./schemas/organization.schema"
+import { products } from "./schemas/product.schema"
 import { projects } from "./schemas/project.schema"
 import { projectOrganizations } from "./schemas/project-organization.schema"
 import { wells } from "./schemas/well.schema"
@@ -39,6 +40,14 @@ const organizationIds = [
   "a10dd005-0000-4000-8000-000000000004",
 ] as const
 
+const productIds = [
+  "a10dd006-0000-4000-8000-000000000001",
+  "a10dd006-0000-4000-8000-000000000002",
+  "a10dd006-0000-4000-8000-000000000003",
+  "a10dd006-0000-4000-8000-000000000004",
+  "a10dd006-0000-4000-8000-000000000005",
+] as const
+
 export async function seed() {
   if (env.NODE_ENV === "production")
     throw new Error("Demo seeding is disabled in production.")
@@ -58,6 +67,51 @@ export async function seed() {
       )
       .onConflictDoNothing({ target: organizations.id })
       .returning({ id: organizations.id })
+
+    // Illustrative catalog examples for local development; never real inventory data.
+    const productInputs = [
+      {
+        id: productIds[0],
+        name: "Demo · Barite",
+        unit: "sxs",
+        size: 50,
+        specific_gravity: 4.2,
+      },
+      {
+        id: productIds[1],
+        name: "Demo · Bentonite",
+        unit: "sxs",
+        size: 25,
+        specific_gravity: 2.6,
+      },
+      {
+        id: productIds[2],
+        name: "Demo · Soda Ash",
+        unit: "sxs",
+        size: 25,
+        specific_gravity: 2.54,
+      },
+      {
+        id: productIds[3],
+        name: "Demo · Diesel",
+        unit: "gal",
+        size: 1,
+        specific_gravity: 0.84,
+      },
+      {
+        id: productIds[4],
+        name: "Demo · Mud Pump",
+        unit: "equipment",
+        size: 1,
+        specific_gravity: null,
+      },
+    ] satisfies (typeof products.$inferInsert)[]
+    const productRows = await tx
+      .insert(products)
+      .values(productInputs)
+      // No target intentionally handles both stable-ID and catalog-unique conflicts.
+      .onConflictDoNothing()
+      .returning({ id: products.id })
 
     const projectInputs = [
       {
@@ -329,6 +383,7 @@ export async function seed() {
     }
     return {
       organizations: organizationRows.length,
+      products: productRows.length,
       organizationAssignments: assignmentRows.length,
       projects: projectRows.length,
       wells: wellRows.length,
