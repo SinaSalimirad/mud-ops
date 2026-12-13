@@ -24,19 +24,19 @@ export const PRODUCT_UNITS = [
 ] as const satisfies readonly Product["unit"][]
 
 const PRODUCT_UNIT_LABELS: Record<Product["unit"], string> = {
-  kg: "kg",
-  lb: "lb",
-  mt: "mt",
-  gal: "gal",
-  l: "l",
-  m3: "m3",
-  bbl: "bbl",
-  bulk: "bulk",
-  drum: "drum",
-  can: "can",
-  sxs: "sxs",
-  bb: "bb",
-  equipment: "equipment",
+  kg: "kg - kilogram",
+  lb: "lb - pound",
+  mt: "mt - metric ton",
+  gal: "gal - gallon",
+  l: "l - liter",
+  m3: "m3 - cubic meter",
+  bbl: "bbl - barrel",
+  bulk: "bulk - bulk material",
+  drum: "drum - drum container",
+  can: "can - can container",
+  sxs: "sxs - sacks",
+  bb: "bb - big bag",
+  equipment: "equipment - equipment",
 }
 
 export function productUnitLabel(unit: Product["unit"]) {
