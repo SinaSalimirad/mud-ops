@@ -1,0 +1,183 @@
+"use client"
+
+import { useDeferredValue, useEffect, useState } from "react"
+import {
+  BlocksIcon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
+import { Choice } from "@/features/wells/components/well-choice"
+import { ProjectsPagination } from "@/features/projects/components/projects-pagination"
+import {
+  PRODUCT_UNITS,
+  productUnitLabel,
+  type Product,
+  useProducts,
+} from "../data"
+import { ProductsTable } from "./products-table"
+
+const DEFAULT_PAGE_SIZE = 10
+
+const unitOptions = [
+  { value: "all", label: "All units" },
+  ...PRODUCT_UNITS.map((unit) => ({
+    value: unit,
+    label: productUnitLabel(unit),
+  })),
+]
+
+export function ProductsList() {
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const [search, setSearch] = useState("")
+  const [unit, setUnit] = useState<Product["unit"] | "all">("all")
+  const deferredSearch = useDeferredValue(search.trim())
+  const products = useProducts({
+    page,
+    pageSize,
+    q: deferredSearch,
+    unit: unit === "all" ? undefined : unit,
+  })
+
+  const total = products.data?.meta.total ?? 0
+  const lastPage = Math.max(1, Math.ceil(total / pageSize))
+  const hasFilters = Boolean(search.trim()) || unit !== "all"
+
+  useEffect(() => {
+    if (products.data && page > lastPage) setPage(lastPage)
+  }, [products.data, page, lastPage])
+
+  const clearFilters = () => {
+    setSearch("")
+    setUnit("all")
+    setPage(1)
+  }
+
+  return (
+    <section
+      aria-busy={products.isFetching}
+      className="min-w-0 overflow-hidden rounded-xl border border-border bg-card"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-4 py-5 sm:px-5">
+        <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <BlocksIcon aria-hidden="true" className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">Product catalog</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              A shared list of products. Project-specific origin and pricing
+              are managed inside each project.
+            </p>
+          </div>
+        </div>
+        <div
+          aria-live="polite"
+          className="text-xs tabular-nums text-muted-foreground"
+        >
+          {products.data
+            ? `${total} ${total === 1 ? "product" : "products"}`
+            : products.isPending
+              ? "Loading products…"
+              : "Records unavailable"}
+        </div>
+      </header>
+
+      <div className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-4 sm:px-5">
+        <div className="relative w-full min-w-0 sm:w-72">
+          <SearchIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label="Search products"
+            placeholder="Search products…"
+            className="h-9 pl-9"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setPage(1)
+            }}
+          />
+        </div>
+        <div className="w-full sm:w-44">
+          <Choice
+            name="Filter by product unit"
+            value={unit}
+            options={unitOptions}
+            onChange={(value) => {
+              const next = PRODUCT_UNITS.find((item) => item === value)
+              setUnit(next ?? "all")
+              setPage(1)
+            }}
+          />
+        </div>
+        {hasFilters && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9"
+            onClick={clearFilters}
+          >
+            <XIcon aria-hidden="true" />
+            Clear filters
+          </Button>
+        )}
+      </div>
+
+      <div className="min-w-0">
+        {products.isPending ? (
+          <div role="status" aria-label="Loading products">
+            <ProductsTable
+              data={[]}
+              emptyMessage="No products yet."
+              isLoading
+            />
+          </div>
+        ) : products.isError ? (
+          <div className="flex flex-wrap items-center gap-3 px-5 py-8">
+            <p role="alert" className="text-sm text-destructive">
+              {products.error.message}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={products.isFetching}
+              onClick={() => void products.refetch()}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : (
+          <ProductsTable
+            data={products.data.data}
+            emptyMessage={
+              hasFilters
+                ? "No products match your filters."
+                : "No products yet. Create your first product to build the shared catalog."
+            }
+          />
+        )}
+      </div>
+
+      {products.data && (
+        <ProjectsPagination
+          className="mt-0 border-border px-4 py-4 sm:px-5 [&>div]:gap-4"
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          totalLabel={`${total} ${total === 1 ? "product" : "products"}`}
+          onPageChange={setPage}
+          onPageSizeChange={(nextPageSize) => {
+            setPageSize(nextPageSize)
+            setPage(1)
+          }}
+        />
+      )}
+    </section>
+  )
+}

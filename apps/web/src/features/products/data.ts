@@ -22,6 +22,26 @@ export const PRODUCT_UNITS = [
   "equipment",
 ] as const satisfies readonly Product["unit"][]
 
+const PRODUCT_UNIT_LABELS: Record<Product["unit"], string> = {
+  kg: "kg",
+  lb: "lb",
+  mt: "mt",
+  gal: "gal",
+  l: "L",
+  m3: "m³",
+  bbl: "bbl",
+  bulk: "Bulk",
+  drum: "Drum",
+  can: "Can",
+  sxs: "SXS",
+  bb: "BB",
+  equipment: "Equipment",
+}
+
+export function productUnitLabel(unit: Product["unit"]) {
+  return PRODUCT_UNIT_LABELS[unit]
+}
+
 function requestError(value: unknown) {
   return new Error(
     typeof value === "object" &&
@@ -33,12 +53,22 @@ function requestError(value: unknown) {
   )
 }
 
-export function useProducts(page: number, pageSize: number) {
+export function useProducts({
+  page,
+  pageSize,
+  q,
+  unit,
+}: {
+  page: number
+  pageSize: number
+  q: string
+  unit?: Product["unit"]
+}) {
   return useQuery({
-    queryKey: ["products", page, pageSize],
+    queryKey: ["products", page, pageSize, q, unit ?? "all"],
     queryFn: async ({ signal }) => {
       const result = await api.api.products.get({
-        query: { page, pageSize },
+        query: { page, pageSize, q, ...(unit ? { unit } : {}) },
         fetch: { signal },
       })
       if (result.error) throw requestError(result.error.value)
