@@ -588,7 +588,9 @@ function WorkspaceHeader({ controls }: { controls?: ReactNode }) {
           Manage wellbore geometry and planned sections.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">{controls}</div>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {controls}
+      </div>
     </header>
   )
 }
@@ -690,7 +692,11 @@ function WorkspaceSkeleton() {
                   <TableHead
                     key={label}
                     scope="col"
-                    className="px-1.5 text-xs first:pl-2"
+                    className={
+                      label === "Actions"
+                        ? "px-1.5 pr-3 text-right text-xs first:pl-2"
+                        : "px-1.5 text-xs first:pl-2"
+                    }
                   >
                     {label}
                   </TableHead>
@@ -710,6 +716,8 @@ function WorkspaceSkeleton() {
                         : label === "Section Type"
                           ? "text"
                           : "number",
+                  className:
+                    label === "Actions" ? "pr-3 text-right" : undefined,
                 }))}
               />
             </TableBody>

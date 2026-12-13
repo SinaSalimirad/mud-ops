@@ -61,15 +61,14 @@ function formatNumber(value: number | null) {
   }).format(value)
 }
 
-// MudOps date tables use the Persian calendar with Latin digits.
+// Keep product timestamps in the same English Gregorian date style as the rest of the app.
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", {
+  return new Intl.DateTimeFormat("en-US", {
     year: "numeric",
     month: "short",
     day: "2-digit",
-  })
-    .format(new Date(value))
-    .replace(/[\u061c\u200e\u200f]/g, "")
+    timeZone: "UTC",
+  }).format(new Date(value))
 }
 
 const columns = columnHelper.columns([
