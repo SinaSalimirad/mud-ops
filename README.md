@@ -44,6 +44,9 @@ The API's PostgreSQL schema entry point is `apps/api/src/db/schemas/index.ts`. T
 | `bun run dev:web`              | Start the web app                               |
 | `bun run build`                | Typecheck and build all apps                    |
 | `bun run typecheck`            | Check apps and shared packages                  |
+| `bun run db:check`             | Check Drizzle migration history consistency     |
+| `bun run migrate`              | Apply pending PostgreSQL migrations             |
+| `bun run seed`                 | Insert additive development demo data           |
 | `bun run lint`                 | Run Biome lint rules                            |
 | `bun run format`               | Format supported files                          |
 | `bun run format:check`         | Check formatting without writing                |
@@ -78,14 +81,61 @@ bun run dev
 ```
 
 The development seed inserts four fictional demo organizations, five projects,
-five wells, 25 actual geometry sections and 25 planned sections. Project and well
-examples cover every lifecycle status; one completed project has no wells.
+five wells, five illustrative demo catalog products, 25 actual geometry sections
+and 25 planned sections. Project and well examples cover every lifecycle status;
+one completed project has no wells. Demo product measurements are examples only,
+not operational or vendor reference data.
 Operator/contractor assignments include shared organizations and multiple parties.
 Stable UUIDs make repeat runs skip existing records, preserving user edits; the
 whole seed is transactional. Assignments are added only for newly inserted
 projects, so repeat runs preserve changed or cleared relationships. Existing demo
 projects from earlier seed versions are not given new assignments automatically.
 Seeding is disabled when `NODE_ENV=production`. It never truncates tables.
+
+## Shared product catalog
+
+The shared Product Catalog stores reusable product definitions. Project-specific
+origin and price are stored separately in `project_products`; adding a catalog
+product does not automatically assign it to any project.
+
+Migration `0003_dapper_sharon_ventura.sql` creates the `product_unit` enum and
+`products` table, including positive size/specific-gravity checks, the equipment
+quantity rule, and a case-insensitive unique index over name, unit, size and
+specific gravity. Migration `0004_even_mole_man.sql` creates
+`project_product_origin` and `project_products`, with project/product foreign
+keys, a unique project-product assignment and positive optional pricing.
+
+The Product API is available at `/api/products`:
+
+| Method | Path                 | Behavior                                      |
+| ------ | -------------------- | --------------------------------------------- |
+| GET    | `/`                  | Paginated catalog; supports `q`, `unit`, `sort` |
+| GET    | `/:id`               | Product details                               |
+| POST   | `/`                  | Create a catalog product; returns 201         |
+| PATCH  | `/:id`               | Update supplied fields                        |
+| DELETE | `/:id`               | Delete an unused product; returns 204         |
+
+List query parameters are `page` (default 1), `pageSize` (default 20, maximum
+100), `q` (case-insensitive name search), `unit` (optional exact unit filter)
+and `sort` (`newest` or `oldest`). Product size and specific gravity use
+three-decimal numeric precision. Equipment requires a positive whole-number
+quantity and does not accept specific gravity. Duplicate catalog definitions
+return 409; invalid measurements return 422. A product referenced by a project
+cannot be deleted and returns 409.
+
+Project assignments are managed under `/api/projects/:id/products`:
+
+| Method | Path                 | Behavior                                      |
+| ------ | -------------------- | --------------------------------------------- |
+| GET    | `/`                  | List products assigned to the project        |
+| POST   | `/`                  | Assign a catalog product; returns 201         |
+| PATCH  | `/:assignmentId`     | Update project-specific origin and price      |
+| DELETE | `/:assignmentId`     | Remove the assignment; returns 204            |
+
+Apply database changes with `bun run migrate`. `bun run seed` inserts five
+clearly named illustrative demo catalog products in non-production environments.
+The seed is additive and repeatable; it does not seed project-specific prices or
+origins because those values must be chosen for each project.
 
 ## Wellbore workspace
 
@@ -98,14 +148,14 @@ to load another well's persisted actual and planned sections. The geometry table
 validation, inspector, section forms and interactive Three.js cutaway remain
 available. `/wellbore` opens this same workspace.
 
-Directional Survey has been removed. Run `bun run migrate` before using this
-version against an existing database. Migration `0011_remove_directional_survey.sql`
-drops the retired measurement and reference tables and their data; it does not
-change wells or actual/planned geometry. Earlier migrations are retained so new
-and existing databases follow the same migration history.
-
-Migration `0006_milky_imperial_guard.sql` creates the actual/planned geometry tables,
-constraints and indexes. Apply it before opening the tab or running the seed.
+Run `bun run migrate` before using this version against an existing database.
+The checked-in migration history currently contains `0000` through `0005`:
+`0000_steep_ares.sql` creates projects, wells and actual/planned wellbore geometry,
+and `0005_wellbore_measurement_scale.sql` updates the stored measurement
+precision. The checked-in migration history does not create Directional Survey
+tables; if upgrading a database from an older, separately deployed Survey
+implementation, inspect that database and back it up before cleaning up any
+retired tables.
 
 The API exposes these paths under `/api/wells/:id/wellbore`:
 
@@ -166,10 +216,9 @@ read-only transaction so their dimensions and depths come from the same snapshot
 ## Lifecycle status update
 
 Project and well lifecycle values are `active`, `on hold`, `suspended`, `planned`
-and `completed`. Migration `0007_spicy_morph.sql` renames `plan` to `planned` and
-`dropped` to `suspended` in both PostgreSQL enums, preserving existing records,
-and aligns the project default. Apply it with `bun run migrate` before running
-the updated application or seed. Existing migration files are unchanged.
+and `completed`. The `project_status` and `well_status` PostgreSQL enums are
+created with these values by `0000_steep_ares.sql`, matching the shared constants.
+No separate lifecycle-status migration is currently required.
 
 ## Confirmed project deletion
 
@@ -221,10 +270,9 @@ blocked deletion returns 409. Foreign keys prevent deleting a project with wells
 and deleting wells with existing dependent records. PATCH constraints are checked
 atomically against the resulting database row.
 
-Migration `0004_wise_morlocks.sql` registers the existing Well table definition in
-the migration workflow. If a database already has a manually created `wells`
-table, reconcile that schema/history before applying the migration; do not reset
-the database or drop the existing table.
+The `wells` table and its project foreign key are created by
+`0000_steep_ares.sql`. Apply migrations in journal order with `bun run migrate`;
+do not manually create or drop the table to work around migration history.
 
 ## Confirmed well deletion
 
