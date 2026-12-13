@@ -1,5 +1,4 @@
 import { Elysia } from "elysia"
-import { inventoryRoutes } from "./modules/inventory/inventory.route"
 import { organizationRoutes } from "./modules/organizations/organization.route"
 import { productRoutes } from "./modules/products/product.route"
 import { projectProductRoutes } from "./modules/project-products/project-product.route"
@@ -18,6 +17,5 @@ export const app = new Elysia({ normalize: false })
   .use(projectProductRoutes)
   .use(wellRoutes)
   .use(wellboreRoutes)
-  .use(inventoryRoutes)
 
 export type App = typeof app

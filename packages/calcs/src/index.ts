@@ -7,4 +7,3 @@ export {
   sectionVolume,
   type WellboreSection,
 } from "./wellbore"
-export * from "./inventory"

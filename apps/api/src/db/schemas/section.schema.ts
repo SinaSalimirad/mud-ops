@@ -1,7 +1,9 @@
-import { decimal, pgTable, unique, uuid } from "drizzle-orm/pg-core"
+import { WELLBORE_SECTION_TYPE } from "@mud-ops/constants"
+import { decimal, pgEnum, pgTable, unique, uuid } from "drizzle-orm/pg-core"
 import { id, timestamps } from "./shared/columns.schema"
 import { wells } from "./well.schema"
-import { wellboreSectionType } from "./wellbore.schema"
+
+export const wellboreSectionType = pgEnum("type", WELLBORE_SECTION_TYPE)
 
 export const sections = pgTable(
   "sections",
