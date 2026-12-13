@@ -16,8 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { Product } from "../data"
-import { productUnitLabel } from "../data"
+import { productUnitLabel, type Product } from "../data"
 import { ProductActionsMenu } from "./product-actions-menu"
 
 const features = tableFeatures({})
@@ -172,7 +171,7 @@ export function ProductsTable({
                       ? "badge"
                       : column.id === "actions"
                         ? "action"
-                        : CENTERED_COLUMNS.has(column.id)
+                        : ["size", "specific_gravity"].includes(column.id)
                           ? "number"
                           : "text",
                 className: alignClass(column.id),

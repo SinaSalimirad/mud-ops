@@ -1,16 +1,12 @@
 "use client"
 
 import { useDeferredValue, useEffect, useState } from "react"
-import {
-  BlocksIcon,
-  SearchIcon,
-  XIcon,
-} from "lucide-react"
+import { BlocksIcon, SearchIcon, XIcon } from "lucide-react"
+import { useDeferredValue, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
-import { Choice } from "@/features/wells/components/well-choice"
 import { ProjectsPagination } from "@/features/projects/components/projects-pagination"
+import { Choice } from "@/features/wells/components/well-choice"
 import {
   PRODUCT_UNITS,
   productUnitLabel,
