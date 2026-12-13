@@ -178,7 +178,6 @@ export function WellsDirectory() {
         replace: true,
       })
   }, [wells.data, page, search, navigate])
-  const open = (well: Well) => setEditor(well)
   return (
     <main className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -464,7 +463,6 @@ export function WellsDirectory() {
             }
             loading={unavailable}
             names={names}
-            onOpen={open}
             onEdit={setEditor}
             onUnits={setUnitWell}
             onDelete={setDeletingWell}
