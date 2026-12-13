@@ -716,7 +716,8 @@ function WorkspaceSkeleton() {
                         : label === "Section Type"
                           ? "text"
                           : "number",
-                  className: label === "Actions" ? "pr-3 text-right" : undefined,
+                  className:
+                    label === "Actions" ? "pr-3 text-right" : undefined,
                 }))}
               />
             </TableBody>
