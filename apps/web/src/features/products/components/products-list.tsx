@@ -81,18 +81,22 @@ export function ProductsList() {
         </div>
       </header>
 
-      <div className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-4 sm:px-5">
+      <fieldset
+        aria-label="Product catalog filters"
+        disabled={!products.data}
+        className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-4 sm:px-5"
+      >
         <div className="relative w-full min-w-0 sm:w-72">
           <SearchIcon
             aria-hidden="true"
-            className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground"
+            className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"
           />
           <Input
             type="search"
             maxLength={120}
             aria-label="Search products"
             placeholder="Search products…"
-            className="h-9 pl-9"
+            className="h-9 pl-9 focus-visible:ring-0"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value)
@@ -113,17 +117,12 @@ export function ProductsList() {
           />
         </div>
         {hasFilters && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-9"
-            onClick={clearFilters}
-          >
+          <Button variant="destructive" size="sm" onClick={clearFilters}>
             <XIcon aria-hidden="true" />
             Clear filters
           </Button>
         )}
-      </div>
+      </fieldset>
 
       <div className="min-w-0">
         {products.isPending ? (
