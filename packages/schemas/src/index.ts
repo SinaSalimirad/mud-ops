@@ -1,3 +1,4 @@
+export * from "./inventory.schema"
 export {
   type OrganizationCreate,
   type OrganizationSummary,

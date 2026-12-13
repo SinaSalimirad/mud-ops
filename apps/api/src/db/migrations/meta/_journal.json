@@ -43,6 +43,13 @@
       "when": 1797103020000,
       "tag": "0005_wellbore_measurement_scale",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797148800000,
+      "tag": "0006_report_inventory",
+      "breakpoints": true
     }
   ]
 }
