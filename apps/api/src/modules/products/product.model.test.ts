@@ -33,6 +33,7 @@ describe("product model", () => {
       { ...validProduct, size: 1.2345 },
       { ...validProduct, unit: "unknown" },
       { ...validProduct, name: "   " },
+      { ...validProduct, name: "x".repeat(65) },
     ]) {
       expect(productModel.create.safeParse(body).success).toBe(false)
     }
