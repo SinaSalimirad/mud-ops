@@ -192,28 +192,28 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
             </TableHeader>
             <TableBody>
               {snapshot.pumps.map((pump) => (
-                  <TableRow key={pump.id}>
-                    <TableCell className="font-semibold">
-                      Pump #{pump.number}
-                    </TableCell>
-                    <TableCell>{pump.model}</TableCell>
-                    <TableCell>{pump.type}</TableCell>
-                    <TableCell className="text-center tabular-nums">
-                      {pump.strokeLengthIn} in
-                    </TableCell>
-                    <TableCell className="text-center tabular-nums">
-                      {pump.linerDiameterIn} in
-                    </TableCell>
-                    <TableCell className="text-center tabular-nums">
-                      {pump.efficiencyPercent}%
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatNumber(pump.gallonsPerStroke)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <PumpStatus spm={pump.spm} />
-                    </TableCell>
-                  </TableRow>
+                <TableRow key={pump.id}>
+                  <TableCell className="font-semibold">
+                    Pump #{pump.number}
+                  </TableCell>
+                  <TableCell>{pump.model}</TableCell>
+                  <TableCell>{pump.type}</TableCell>
+                  <TableCell className="text-center tabular-nums">
+                    {pump.strokeLengthIn} in
+                  </TableCell>
+                  <TableCell className="text-center tabular-nums">
+                    {pump.linerDiameterIn} in
+                  </TableCell>
+                  <TableCell className="text-center tabular-nums">
+                    {pump.efficiencyPercent}%
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatNumber(pump.gallonsPerStroke)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <PumpStatus spm={pump.spm} />
+                  </TableCell>
+                </TableRow>
               ))}
             </TableBody>
           </Table>
