@@ -860,9 +860,7 @@ function TableLoading({
             <TableHead
               key={heading}
               className={
-                heading === "Actions"
-                  ? "pr-3 text-right text-xs"
-                  : "text-xs"
+                heading === "Actions" ? "pr-3 text-right text-xs" : "text-xs"
               }
             >
               {heading}
