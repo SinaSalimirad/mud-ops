@@ -53,7 +53,7 @@ export const projectProductQuery = {
   ) {
     const [row] = await db
       .update(projectProducts)
-      .set(body)
+      .set({ ...body, updated_at: new Date() })
       .where(
         and(
           eq(projectProducts.project_id, id),
