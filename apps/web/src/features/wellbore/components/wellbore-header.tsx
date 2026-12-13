@@ -16,8 +16,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { directorySearch } from "@/features/wells/components/wells-directory"
 import { WellModuleNavigation } from "@/features/wells/components/well-module-navigation"
+import { directorySearch } from "@/features/wells/components/wells-directory"
 import { useActiveWell } from "../active-well"
 import { wellboreViews } from "../navigation"
 import { useWells } from "../workspace-data"

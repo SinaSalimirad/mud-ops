@@ -35,8 +35,7 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
     (pump) => pump.spm !== null && pump.spm > 0,
   ).length
   const isSampleWell =
-    well.name.trim().toLowerCase() ===
-    snapshot.sourceWellName.toLowerCase()
+    well.name.trim().toLowerCase() === snapshot.sourceWellName.toLowerCase()
 
   const metrics = [
     {
@@ -47,19 +46,19 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
     },
     {
       label: "Running pumps",
-      value: runningPumps + " / " + snapshot.pumps.length,
+      value: `${runningPumps} / ${snapshot.pumps.length}`,
       hint: "Based on recorded SPM",
       icon: ActivityIcon,
     },
     {
       label: "Total flow rate",
-      value: formatNumber(snapshot.flowRateGpm) + " GPM",
+      value: `${formatNumber(snapshot.flowRateGpm)} GPM`,
       hint: "Reported by the DMR",
       icon: DropletsIcon,
     },
     {
       label: "Standpipe pressure",
-      value: formatNumber(snapshot.standpipePressurePsi) + " psi",
+      value: `${formatNumber(snapshot.standpipePressurePsi)} psi`,
       hint: "Recorded SPP",
       icon: GaugeIcon,
     },
@@ -91,11 +90,7 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
             <p className="mt-1 text-xs text-muted-foreground">
               {isSampleWell
                 ? "Historical sample data, not a live pump reading."
-                : "This sample belongs to " +
-                  snapshot.sourceWellName +
-                  " and is not linked to " +
-                  well.name +
-                  "."}
+                : `This sample belongs to ${snapshot.sourceWellName} and is not linked to ${well.name}.`}
             </p>
           </div>
         </div>
@@ -227,9 +222,8 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
         <footer className="border-t border-border bg-surface-subtle px-4 py-3 sm:px-5">
           <p className="text-xs leading-relaxed text-muted-foreground">
             Flow rate and SPP are shown as recorded in the source report. SPM is
-            an operating reading; Gal / Stroke is an equipment specification.
-            No values are calculated, edited or persisted by this frontend
-            preview.
+            an operating reading; Gal / Stroke is an equipment specification. No
+            values are calculated, edited or persisted by this frontend preview.
           </p>
         </footer>
       </section>
@@ -275,10 +269,7 @@ function MudPumpsHeader({ wellId }: { wellId: string }) {
             className="h-14! w-full min-w-0 gap-3 rounded-lg bg-surface px-3 sm:w-64"
             disabled={!wells.data?.length}
           >
-            <Rig
-              aria-hidden="true"
-              className="size-5! text-muted-foreground"
-            />
+            <Rig aria-hidden="true" className="size-5! text-muted-foreground" />
             <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
               <span className="text-xs font-normal text-muted-foreground">
                 Current well
@@ -326,20 +317,14 @@ function PumpCard({
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
         <PumpMetric
           label="Speed"
-          value={pump.spm === null ? "—" : pump.spm + " SPM"}
+          value={pump.spm === null ? "—" : `${pump.spm} SPM`}
         />
-        <PumpMetric label="Liner" value={pump.linerDiameterIn + " in"} />
-        <PumpMetric
-          label="Stroke length"
-          value={pump.strokeLengthIn + " in"}
-        />
-        <PumpMetric
-          label="Efficiency"
-          value={pump.efficiencyPercent + "%"}
-        />
+        <PumpMetric label="Liner" value={`${pump.linerDiameterIn} in`} />
+        <PumpMetric label="Stroke length" value={`${pump.strokeLengthIn} in`} />
+        <PumpMetric label="Efficiency" value={`${pump.efficiencyPercent}%`} />
         <PumpMetric
           label="Displacement"
-          value={formatNumber(pump.gallonsPerStroke) + " gal/stroke"}
+          value={`${formatNumber(pump.gallonsPerStroke)} gal/stroke`}
         />
       </dl>
     </article>

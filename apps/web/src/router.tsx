@@ -6,8 +6,8 @@ import {
   stripSearchParams,
 } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
-import { projectsSearch } from "@/features/projects/projects-search"
 import { mudPumpsSearch } from "@/features/mud-pumps/navigation"
+import { projectsSearch } from "@/features/projects/projects-search"
 import { wellboreSearch } from "@/features/wellbore/navigation"
 import { WorkspaceSkeleton } from "@/features/wells/components/well-workspace"
 import {

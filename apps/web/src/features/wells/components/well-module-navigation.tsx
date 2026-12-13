@@ -1,7 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router"
 import { GaugeIcon, LayersIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { wellModules, type WellModuleId } from "../modules"
+import { type WellModuleId, wellModules } from "../modules"
 
 export function WellModuleNavigation({ wellId }: { wellId: string }) {
   const pathname = useLocation({ select: (location) => location.pathname })
