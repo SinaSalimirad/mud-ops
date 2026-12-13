@@ -40,6 +40,10 @@ const PRODUCT_UNIT_LABELS: Record<Product["unit"], string> = {
 }
 
 export function productUnitLabel(unit: Product["unit"]) {
+  return unit
+}
+
+export function productUnitOptionLabel(unit: Product["unit"]) {
   return PRODUCT_UNIT_LABELS[unit]
 }
 
