@@ -36,8 +36,14 @@ export const productQuery = {
         .orderBy(
           sort === "oldest"
             ? asc(products.created_at)
-            : desc(products.created_at),
-          sort === "oldest" ? asc(products.id) : desc(products.id),
+            : sort === "name"
+              ? asc(products.name)
+              : sort === "name-desc"
+                ? desc(products.name)
+                : desc(products.created_at),
+          sort === "oldest" || sort === "name"
+            ? asc(products.id)
+            : desc(products.id),
         )
         .limit(pageSize)
         .offset((page - 1) * pageSize),

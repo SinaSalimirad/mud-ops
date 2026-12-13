@@ -34,6 +34,35 @@ describe("Product and project-product API", () => {
       }
       expect(seeded.meta.total).toBe(5)
 
+      const nameSortResponse = await request(
+        `/api/products/?page=1&pageSize=100&q=${encodeURIComponent("Demo ·")}&sort=name`,
+      )
+      expect(nameSortResponse.status).toBe(200)
+      const nameSorted = (await nameSortResponse.json()) as {
+        data: { name: string }[]
+      }
+      const expectedNames = [
+        "Demo · Barite",
+        "Demo · Bentonite",
+        "Demo · Diesel",
+        "Demo · Mud Pump",
+        "Demo · Soda Ash",
+      ]
+      expect(nameSorted.data.map((product) => product.name)).toEqual(
+        expectedNames,
+      )
+
+      const reverseNameSortResponse = await request(
+        `/api/products/?page=1&pageSize=100&q=${encodeURIComponent("Demo ·")}&sort=name-desc`,
+      )
+      expect(reverseNameSortResponse.status).toBe(200)
+      const reverseNameSorted = (await reverseNameSortResponse.json()) as {
+        data: { name: string }[]
+      }
+      expect(reverseNameSorted.data.map((product) => product.name)).toEqual(
+        [...expectedNames].reverse(),
+      )
+
       const createdResponse = await request("/api/products/", "POST", {
         name,
         unit: "kg",

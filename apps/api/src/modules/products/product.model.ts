@@ -69,7 +69,7 @@ export const productModel = {
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
     q: z.string().trim().max(120).default(""),
     unit: unit.optional(),
-    sort: z.enum(["newest", "oldest"]).default("newest"),
+    sort: z.enum(["newest", "oldest", "name", "name-desc"]).default("newest"),
   }),
   response: z.object({ data: productResponse }),
   listResponse: z.object({
