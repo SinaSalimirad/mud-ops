@@ -6,7 +6,6 @@ import {
 } from "@tanstack/react-table"
 import { cn } from "cn"
 import {
-  ChevronRightIcon,
   MoreHorizontalIcon,
   PencilIcon,
   RulerIcon,
@@ -51,7 +50,6 @@ const COLUMN_WIDTHS: Record<string, number> = {
   rig_type: 110,
   status: 130,
   actions: 80,
-  navigation: 52,
 }
 const MIN_TABLE_WIDTH = Object.values(COLUMN_WIDTHS).reduce(
   (sum, width) => sum + width,
@@ -67,8 +65,7 @@ const CENTERED_COLUMN_IDS = new Set([
 
 function alignClass(columnId: string) {
   if (columnId === "select") return "w-12 pl-4 sm:pl-5"
-  if (columnId === "actions") return "w-16"
-  if (columnId === "navigation") return "w-10 pr-4 sm:pr-5"
+  if (columnId === "actions") return "w-20 pr-4 sm:pr-5"
   return CENTERED_COLUMN_IDS.has(columnId) ? "text-center" : undefined
 }
 
@@ -260,33 +257,7 @@ export function WellsTable({
         </div>
       ),
     }),
-    column.display({
-      id: "navigation",
-      header: () => <span className="sr-only">Workspace navigation</span>,
-      cell: ({ row }) => (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Open ${row.original.name} workspace`}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onOpen(row.original)
-                }}
-              />
-            }
-          >
-            <ChevronRightIcon
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground transition-colors group-hover/well-row:text-foreground group-focus-within/well-row:text-foreground"
-            />
-          </TooltipTrigger>
-          <TooltipContent>Open workspace</TooltipContent>
-        </Tooltip>
-      ),
-    }),
+
   ])
   const rowSelection = Object.fromEntries(
     selectedWells.map((well) => [well.id, true as const]),
@@ -352,7 +323,7 @@ export function WellsTable({
                       ? "checkbox"
                       : column.id === "status"
                         ? "badge"
-                        : ["actions", "navigation"].includes(column.id)
+                        : column.id === "actions"
                           ? "action"
                           : "text",
                 className: alignClass(column.id),
