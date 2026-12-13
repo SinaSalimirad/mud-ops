@@ -69,9 +69,9 @@ describe("product model", () => {
   })
 
   test("supports partial updates but rejects empty patches", () => {
-    expect(productModel.update.safeParse({ specific_gravity: null }).success).toBe(
-      true,
-    )
+    expect(
+      productModel.update.safeParse({ specific_gravity: null }).success,
+    ).toBe(true)
     expect(productModel.update.safeParse({}).success).toBe(false)
   })
 
