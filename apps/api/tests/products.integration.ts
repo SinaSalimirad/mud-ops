@@ -26,11 +26,20 @@ describe("Product and project-product API", () => {
   test(
     "supports catalog CRUD, filtering, project assignment and database constraints",
     async () => {
-      const name = `Integration · Product ${crypto.randomUUID()}`
+      const name = `Test · ${crypto.randomUUID()}`
       let productId: string | undefined
       let assignmentId: string | undefined
 
       try {
+        const seedResponse = await request(
+          `/api/products/?page=1&pageSize=100&q=${encodeURIComponent("Demo ·")}&sort=newest`,
+        )
+        expect(seedResponse.status).toBe(200)
+        const seeded = (await seedResponse.json()) as {
+          meta: { total: number }
+        }
+        expect(seeded.meta.total).toBe(5)
+
         const createdResponse = await request("/api/products/", "POST", {
           name,
           unit: "kg",
