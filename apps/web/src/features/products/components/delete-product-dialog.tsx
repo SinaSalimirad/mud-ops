@@ -55,7 +55,9 @@ export function DeleteProductDialog({
           showCloseButton={!pending}
         >
           <DialogHeader className="border-b py-4">
-            <DialogTitle className="text-sm wrap-anywhere">Delete {product.name}</DialogTitle>
+            <DialogTitle className="text-sm wrap-anywhere">
+              Delete {product.name}
+            </DialogTitle>
           </DialogHeader>
 
           <div className="flex flex-col items-center gap-3 border-b px-5 py-6 text-center">
