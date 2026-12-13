@@ -52,9 +52,14 @@ export function WellFormDialog({
         <DialogHeader>
           <DialogTitle>{well ? "Edit well" : "New well"}</DialogTitle>
           <DialogDescription>
-            {well
-              ? `Change the details of ${well.name}.`
-              : "Add a well to start tracking its drilling operations and daily reports."}
+            {well ? (
+              <>
+                Change the details of{" "}
+                <strong className="font-semibold">{well.name}</strong>.
+              </>
+            ) : (
+              "Add a well to start tracking its drilling operations and daily reports."
+            )}
           </DialogDescription>
         </DialogHeader>
         <WellForm well={well} onSaved={onClose} onPendingChange={setPending} />
