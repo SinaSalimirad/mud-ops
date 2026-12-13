@@ -257,7 +257,6 @@ export function WellsTable({
         </div>
       ),
     }),
-
   ])
   const rowSelection = Object.fromEntries(
     selectedWells.map((well) => [well.id, true as const]),
