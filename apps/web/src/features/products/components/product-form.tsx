@@ -7,8 +7,8 @@ import { toast } from "@/components/ui/toast"
 import { Choice } from "@/features/wells/components/well-choice"
 import {
   PRODUCT_UNITS,
-  productUnitLabel,
   type Product,
+  productUnitLabel,
   useSaveProduct,
 } from "../data"
 
@@ -65,10 +65,7 @@ export function ProductForm({
         }
       }}
     >
-      <fieldset
-        disabled={pending}
-        className="grid gap-4 px-4 sm:grid-cols-2"
-      >
+      <fieldset disabled={pending} className="grid gap-4 px-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <label htmlFor={`${id}-name`} className="text-sm font-medium">
             Product name

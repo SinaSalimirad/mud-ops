@@ -30,10 +30,7 @@ export function NewProductDialog() {
         <PlusIcon data-icon="inline-start" />
         New product
       </DialogTrigger>
-      <DialogContent
-        className="overflow-y-auto"
-        showCloseButton={!pending}
-      >
+      <DialogContent className="overflow-y-auto" showCloseButton={!pending}>
         <DialogHeader>
           <DialogTitle>New product</DialogTitle>
           <DialogDescription>
@@ -41,10 +38,7 @@ export function NewProductDialog() {
             pricing are managed separately.
           </DialogDescription>
         </DialogHeader>
-        <ProductForm
-          onPending={setPending}
-          onClose={() => setOpen(false)}
-        />
+        <ProductForm onPending={setPending} onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   )

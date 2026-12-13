@@ -29,10 +29,7 @@ export function EditProductDialog({
         if (!pending) onOpenChange(next)
       }}
     >
-      <DialogContent
-        className="overflow-y-auto"
-        showCloseButton={!pending}
-      >
+      <DialogContent className="overflow-y-auto" showCloseButton={!pending}>
         <DialogHeader>
           <DialogTitle>Edit product</DialogTitle>
           <DialogDescription>
