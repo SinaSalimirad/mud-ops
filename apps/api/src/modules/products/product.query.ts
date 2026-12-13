@@ -68,7 +68,7 @@ export const productQuery = {
   async update(id: string, body: ProductUpdate, executor: Transaction) {
     const [product] = await executor
       .update(products)
-      .set(body)
+      .set({ ...body, updated_at: new Date() })
       .where(eq(products.id, id))
       .returning()
     return product ? response(product) : undefined
