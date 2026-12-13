@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useActiveWell } from "@/features/wellbore/active-well"
+import { useActiveWell } from "@/features/wells/active-well"
 import { directorySearch } from "@/features/wells/components/wells-directory"
 import { useWells } from "@/features/wells/data"
 import { sampleMudPumpSnapshot } from "../data"
