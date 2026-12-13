@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { productUnitLabel, type Product } from "../data"
+import { type Product, productUnitLabel } from "../data"
 import { ProductActionsMenu } from "./product-actions-menu"
 
 const features = tableFeatures({})
@@ -61,7 +61,10 @@ const columns = columnHelper.columns([
         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
           <PackageIcon aria-hidden="true" className="size-4" />
         </div>
-        <span className="min-w-0 truncate font-semibold" title={info.getValue()}>
+        <span
+          className="min-w-0 truncate font-semibold"
+          title={info.getValue()}
+        >
           {info.getValue()}
         </span>
       </div>
@@ -86,9 +89,7 @@ const columns = columnHelper.columns([
   columnHelper.accessor("specific_gravity", {
     header: "Specific gravity",
     cell: (info) => (
-      <span className="tabular-nums">
-        {formatNumber(info.getValue())}
-      </span>
+      <span className="tabular-nums">{formatNumber(info.getValue())}</span>
     ),
   }),
   columnHelper.accessor("created_at", {

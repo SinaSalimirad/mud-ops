@@ -8,8 +8,8 @@ import { ProjectsPagination } from "@/features/projects/components/projects-pagi
 import { Choice } from "@/features/wells/components/well-choice"
 import {
   PRODUCT_UNITS,
-  productUnitLabel,
   type Product,
+  productUnitLabel,
   useProducts,
 } from "../data"
 import { ProductsTable } from "./products-table"
@@ -64,8 +64,8 @@ export function ProductsList() {
           <div className="min-w-0">
             <h2 className="text-base font-semibold">Product catalog</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              A shared list of products. Project-specific origin and pricing
-              are managed inside each project.
+              A shared list of products. Project-specific origin and pricing are
+              managed inside each project.
             </p>
           </div>
         </div>

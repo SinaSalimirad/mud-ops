@@ -29,10 +29,7 @@ export function EditProductDialog({
               Update the shared details for {product.name}.
             </DialogDescription>
           </DialogHeader>
-          <ProductForm
-            product={product}
-            onClose={() => onOpenChange(false)}
-          />
+          <ProductForm product={product} onClose={() => onOpenChange(false)} />
         </DialogContent>
       )}
     </Dialog>

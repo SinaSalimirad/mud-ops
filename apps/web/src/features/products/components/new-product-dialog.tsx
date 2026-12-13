@@ -18,9 +18,7 @@ export function NewProductDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<Button className="h-10 px-4 font-medium" />}
-      >
+      <DialogTrigger render={<Button className="h-10 px-4 font-medium" />}>
         <PlusIcon data-icon="inline-start" />
         New product
       </DialogTrigger>
