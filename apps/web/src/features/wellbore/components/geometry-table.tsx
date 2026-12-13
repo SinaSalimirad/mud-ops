@@ -165,7 +165,7 @@ export function GeometryTable({
               className={
                 label === "Actions"
                   ? dedicatedPage
-                    ? "px-3 text-center text-xs"
+                    ? "px-3 text-right text-xs"
                     : "pr-3 pl-1.5 text-right text-xs"
                   : dedicatedPage
                     ? `px-3 text-xs ${label === "Section Type" || (plannedPage && label === "Hole size (in)") ? "text-left" : "text-center"}`
@@ -293,7 +293,7 @@ export function GeometryTable({
               )}
               <TableCell
                 className={
-                  dedicatedPage ? "px-3 text-center" : "pr-3 text-right"
+                  dedicatedPage ? "px-3 text-right" : "pr-3 text-right"
                 }
               >
                 {!readOnly && (
