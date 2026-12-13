@@ -75,6 +75,12 @@ describe("product model", () => {
     expect(productModel.update.safeParse({}).success).toBe(false)
   })
 
+  test("supports all four project directory sort modes", () => {
+    for (const sort of ["newest", "oldest", "name", "name-desc"] as const) {
+      expect(productModel.list.parse({ sort }).sort).toBe(sort)
+    }
+  })
+
   test("parses and defaults product list query parameters", () => {
     expect(
       productModel.list.parse({
