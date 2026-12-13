@@ -28,6 +28,8 @@ const unitOptions = [
 const sortOptions = [
   { value: "newest", label: "Newest" },
   { value: "oldest", label: "Oldest" },
+  { value: "name", label: "Product name A–Z" },
+  { value: "name-desc", label: "Product name Z–A" },
 ]
 
 export function ProductsList() {
@@ -137,7 +139,11 @@ export function ProductsList() {
             value={sort}
             options={sortOptions}
             onChange={(value) => {
-              setSort(value === "oldest" ? "oldest" : "newest")
+              setSort(
+                value === "oldest" || value === "name" || value === "name-desc"
+                  ? value
+                  : "newest",
+              )
               setPage(1)
               setSelectedProducts([])
             }}
