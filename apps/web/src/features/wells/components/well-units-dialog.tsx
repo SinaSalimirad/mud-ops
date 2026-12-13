@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -120,7 +121,7 @@ function UnitsForm({
   }, [pending, onPending])
   return (
     <form
-      className="flex min-h-0 flex-col gap-4"
+      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
@@ -146,15 +147,19 @@ function UnitsForm({
         settings.
       </p>
       <DialogFooter className="flex-row justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={pending}
-          onClick={onClose}
+        <DialogClose
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10"
+              disabled={pending}
+            />
+          }
         >
           Cancel
-        </Button>
-        <Button type="submit" disabled={pending}>
+        </DialogClose>
+        <Button type="submit" className="h-10" disabled={pending}>
           {pending && <LoadingIndicator />}Save changes
         </Button>
       </DialogFooter>

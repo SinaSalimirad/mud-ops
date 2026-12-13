@@ -1,9 +1,16 @@
 import { useEffect, useId, useState } from "react"
+import { LoadingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
+import { DialogClose, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { Choice } from "@/features/wells/components/well-choice"
-import { PRODUCT_UNITS, type Product, useSaveProduct } from "../data"
+import {
+  PRODUCT_UNITS,
+  type Product,
+  productUnitOptionLabel,
+  useSaveProduct,
+} from "../data"
 
 export function ProductForm({
   product,
@@ -18,24 +25,29 @@ export function ProductForm({
 }) {
   const id = useId()
   const [name, setName] = useState(product?.name ?? "")
-  const [unit, setUnit] = useState<Product["unit"]>(product?.unit ?? "kg")
   const [size, setSize] = useState(String(product?.size ?? ""))
+  const [unit, setUnit] = useState<Product["unit"]>(product?.unit ?? "kg")
   const [gravity, setGravity] = useState(
     String(product?.specific_gravity ?? ""),
   )
   const save = useSaveProduct(product)
+  const pending = save.isPending
   const equipment = unit === "equipment"
+
   useEffect(() => {
-    onPending?.(save.isPending)
+    onPending?.(pending)
     return () => onPending?.(false)
-  }, [save.isPending, onPending])
+  }, [pending, onPending])
 
   return (
     <form
-      className="flex flex-col gap-3 border-t pt-4"
+      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
+      noValidate
       onSubmit={async (event) => {
         event.preventDefault()
-        if (save.isPending) return
+        if (pending) return
+        const form = event.currentTarget
+        if (!form.reportValidity()) return
         try {
           await save.mutateAsync({
             name: name.trim(),
@@ -44,51 +56,38 @@ export function ProductForm({
             specific_gravity:
               equipment || !gravity.trim() ? null : Number(gravity),
           })
-          toast.success(product ? "Product updated" : "Product created")
+          toast.success(product ? "Product updated" : "Product created", {
+            description: `${name.trim()} has been saved.`,
+          })
           onClose()
         } catch {
           // Keep the draft and display the server's validation message below.
         }
       }}
     >
-      <fieldset
-        disabled={save.isPending}
-        className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]"
-      >
-        <div className="space-y-2">
+      <fieldset disabled={pending} className="grid grid-cols-2 gap-4 px-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-name`} className="text-sm font-medium">
             Product name
           </label>
           <Input
             id={`${id}-name`}
+            className="focus-visible:ring-0"
             value={name}
             required
             pattern=".*\S.*"
+            maxLength={64}
             onChange={(event) => setName(event.target.value)}
           />
         </div>
-        <div className="space-y-2">
-          <label htmlFor={`${id}-unit`} className="text-sm font-medium">
-            Unit
-          </label>
-          <Choice
-            id={`${id}-unit`}
-            name="Product unit"
-            value={unit}
-            disabled={save.isPending}
-            options={PRODUCT_UNITS.map((value) => ({ value, label: value }))}
-            onChange={(value) => {
-              const next = PRODUCT_UNITS.find((item) => item === value)
-              if (next) setUnit(next)
-            }}
-          />
-        </div>
-        <div className="space-y-2">
+
+        <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-size`} className="text-sm font-medium">
-            {equipment ? "Quantity" : "Size"}
+            Size / Quantity
           </label>
           <Input
             id={`${id}-size`}
+            className="focus-visible:ring-0"
             type="number"
             required
             min={equipment ? 1 : 0.001}
@@ -98,47 +97,97 @@ export function ProductForm({
             onChange={(event) => setSize(event.target.value)}
           />
         </div>
-        {!equipment && (
-          <div className="space-y-2 sm:col-span-3">
-            <label htmlFor={`${id}-sg`} className="text-sm font-medium">
-              Specific gravity (optional)
-            </label>
-            <Input
-              id={`${id}-sg`}
-              type="number"
-              min={0.001}
-              max={999.999}
-              step={0.001}
-              value={gravity}
-              onChange={(event) => setGravity(event.target.value)}
-            />
+
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor={`${id}-unit`} className="text-sm font-medium">
+            Unit
+          </label>
+          <Choice
+            id={`${id}-unit`}
+            name="Product unit"
+            value={unit}
+            disabled={pending}
+            options={PRODUCT_UNITS.map((value) => ({
+              value,
+              label: productUnitOptionLabel(value),
+            }))}
+            onChange={(value) => {
+              const next = PRODUCT_UNITS.find((item) => item === value)
+              if (!next) return
+              setUnit(next)
+              if (next === "equipment") setGravity("")
+            }}
+          />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor={`${id}-sg`} className="text-sm font-medium">
+            Specific Gravity
+            <span className="ml-1 font-normal text-muted-foreground">
+              (optional)
+            </span>
+          </label>
+          <Input
+            id={`${id}-sg`}
+            className="focus-visible:ring-0"
+            type="number"
+            min={0.001}
+            max={999.999}
+            step={0.001}
+            placeholder={equipment ? "Not applicable to equipment" : "e.g. 1.2"}
+            value={gravity}
+            disabled={pending || equipment}
+            onChange={(event) => setGravity(event.target.value)}
+          />
+          <div
+            aria-hidden={!equipment}
+            className={`grid overflow-hidden transition-[grid-template-rows,opacity,margin] duration-200 ease-out motion-reduce:transition-none ${
+              equipment
+                ? "mt-0 grid-rows-[1fr] opacity-100"
+                : "-mt-1.5 grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <p className="pt-1 text-xs text-muted-foreground">
+                Specific gravity is not applicable to equipment.
+              </p>
+            </div>
           </div>
-        )}
+        </div>
       </fieldset>
+
       {save.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="px-4 text-sm text-danger-fg">
           {save.error.message}
         </p>
       )}
-      <div className="flex justify-end gap-2">
+
+      <DialogFooter className="flex-row justify-end">
         {showCancel && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={save.isPending}
-            onClick={onClose}
+          <DialogClose
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10"
+                disabled={pending}
+              />
+            }
           >
             Cancel
-          </Button>
+          </DialogClose>
         )}
-        <Button type="submit" className="h-10" disabled={save.isPending}>
-          {save.isPending
-            ? "Saving…"
+        <Button type="submit" className="h-10" disabled={pending}>
+          {pending && <LoadingIndicator />}
+          {pending
+            ? product
+              ? "Saving changes..."
+              : "Creating product..."
             : product
-              ? "Save product"
-              : "Add product"}
+              ? "Save changes"
+              : "Create product"}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   )
 }

@@ -6,7 +6,6 @@ import {
 } from "@tanstack/react-table"
 import { cn } from "cn"
 import {
-  ChevronRightIcon,
   MoreHorizontalIcon,
   PencilIcon,
   RulerIcon,
@@ -51,7 +50,6 @@ const COLUMN_WIDTHS: Record<string, number> = {
   rig_type: 110,
   status: 130,
   actions: 80,
-  navigation: 52,
 }
 const MIN_TABLE_WIDTH = Object.values(COLUMN_WIDTHS).reduce(
   (sum, width) => sum + width,
@@ -67,8 +65,7 @@ const CENTERED_COLUMN_IDS = new Set([
 
 function alignClass(columnId: string) {
   if (columnId === "select") return "w-12 pl-4 sm:pl-5"
-  if (columnId === "actions") return "w-16"
-  if (columnId === "navigation") return "w-10 pr-4 sm:pr-5"
+  if (columnId === "actions") return "w-20 pr-4 sm:pr-5"
   return CENTERED_COLUMN_IDS.has(columnId) ? "text-center" : undefined
 }
 
@@ -80,7 +77,6 @@ export function WellsTable({
   onSelectionChange,
   loading,
   names,
-  onOpen,
   onEdit,
   onUnits,
   onDelete,
@@ -93,7 +89,6 @@ export function WellsTable({
   data: Well[]
   loading: boolean
   names: Map<string, string>
-  onOpen: (well: Well) => void
   onUnits: (well: Well) => void
   onEdit: (well: Well) => void
   onDelete: (well: Well) => void
@@ -132,16 +127,12 @@ export function WellsTable({
             <Rig aria-hidden="true" className="size-4" />
           </div>
           <div className="min-w-0">
-            <button
-              type="button"
-              className="block truncate rounded-sm font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            <span
+              className="block truncate font-semibold"
               title={row.original.name}
-              onClick={(event) => {
-                event.stopPropagation()
-              }}
             >
               {row.original.name}
-            </button>
+            </span>
             <p
               className="mt-0.5 truncate text-xs text-muted-foreground"
               title={[row.original.rig_name, label(row.original.rig_type)]
@@ -260,33 +251,6 @@ export function WellsTable({
         </div>
       ),
     }),
-    column.display({
-      id: "navigation",
-      header: () => <span className="sr-only">Workspace navigation</span>,
-      cell: ({ row }) => (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Open ${row.original.name} workspace`}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onOpen(row.original)
-                }}
-              />
-            }
-          >
-            <ChevronRightIcon
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground transition-colors group-hover/well-row:text-foreground group-focus-within/well-row:text-foreground"
-            />
-          </TooltipTrigger>
-          <TooltipContent>Open workspace</TooltipContent>
-        </Tooltip>
-      ),
-    }),
   ])
   const rowSelection = Object.fromEntries(
     selectedWells.map((well) => [well.id, true as const]),
@@ -352,7 +316,7 @@ export function WellsTable({
                       ? "checkbox"
                       : column.id === "status"
                         ? "badge"
-                        : ["actions", "navigation"].includes(column.id)
+                        : column.id === "actions"
                           ? "action"
                           : "text",
                 className: alignClass(column.id),
@@ -366,21 +330,7 @@ export function WellsTable({
               <TableRow
                 key={row.id}
                 data-state={row.getIsSelected() ? "selected" : undefined}
-                className="group/well-row cursor-pointer transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
-                onClick={(event) => {
-                  if (
-                    event.defaultPrevented ||
-                    !(event.target instanceof Element)
-                  )
-                    return
-                  if (
-                    event.target.closest(
-                      "button,a,input,select,[role=checkbox],[role=menuitem],[data-slot=dropdown-menu-content],[data-slot=tooltip-content]",
-                    )
-                  )
-                    return
-                  onOpen(row.original)
-                }}
+                className="transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
               >
                 {row.getAllCells().map((cell) => (
                   <TableCell

@@ -1,4 +1,4 @@
-import { count, desc, eq } from "drizzle-orm"
+import { and, asc, count, desc, eq, ilike } from "drizzle-orm"
 import { db, type Transaction } from "../../db"
 import { products } from "../../db/schemas/product.schema"
 import type { ProductCreate, ProductList, ProductUpdate } from "./product.model"
@@ -21,15 +21,27 @@ export const productQuery = {
     return product
   },
 
-  async list({ page, pageSize }: ProductList) {
+  async list({ page, pageSize, q, unit, sort }: ProductList) {
+    // Escape LIKE metacharacters so search behaves like a literal name match.
+    const search = q.replace(/[\\%_]/g, "\\$&")
+    const where = and(
+      search ? ilike(products.name, `%${search}%`) : undefined,
+      unit ? eq(products.unit, unit) : undefined,
+    )
     const [data, totals] = await Promise.all([
       db
         .select()
         .from(products)
-        .orderBy(desc(products.created_at), desc(products.id))
+        .where(where)
+        .orderBy(
+          sort === "oldest"
+            ? asc(products.created_at)
+            : desc(products.created_at),
+          sort === "oldest" ? asc(products.id) : desc(products.id),
+        )
         .limit(pageSize)
         .offset((page - 1) * pageSize),
-      db.select({ total: count() }).from(products),
+      db.select({ total: count() }).from(products).where(where),
     ])
     return {
       data: data.map(response),
@@ -56,7 +68,7 @@ export const productQuery = {
   async update(id: string, body: ProductUpdate, executor: Transaction) {
     const [product] = await executor
       .update(products)
-      .set(body)
+      .set({ ...body, updated_at: new Date() })
       .where(eq(products.id, id))
       .returning()
     return product ? response(product) : undefined

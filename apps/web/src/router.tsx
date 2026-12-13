@@ -16,6 +16,7 @@ import {
 import { WorkspaceLayout } from "@/layout/workspace-layout"
 import { InventoryPage } from "@/page/inventory-page"
 import { NotFoundPage } from "@/page/not-found-page"
+import { ProductsPage } from "@/page/products-page"
 import { ProjectsPage } from "@/page/projects-page"
 
 const rootRoute = createRootRoute({
@@ -76,6 +77,8 @@ const wellsRoute = createRoute({
 const productsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/products",
+  component: ProductsPage,
+  staticData: { breadcrumb: "Products" },
 })
 
 const inventoryRoute = createRoute({

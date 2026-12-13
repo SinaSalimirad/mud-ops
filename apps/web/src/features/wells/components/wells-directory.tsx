@@ -178,7 +178,6 @@ export function WellsDirectory() {
         replace: true,
       })
   }, [wells.data, page, search, navigate])
-  const open = (well: Well) => setEditor(well)
   return (
     <main className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -358,7 +357,7 @@ export function WellsDirectory() {
             />
           </div>
           {changed && (
-            <Button variant="ghost" className="h-9 px-3" onClick={clear}>
+            <Button variant="destructive" size="sm" onClick={clear}>
               <XIcon aria-hidden="true" />
               Clear filters
             </Button>
@@ -440,7 +439,7 @@ export function WellsDirectory() {
             }
             action={
               filtered && wells.data?.length ? (
-                <Button variant="outline" onClick={clear}>
+                <Button variant="destructive" size="sm" onClick={clear}>
                   Clear filters
                 </Button>
               ) : (
@@ -464,7 +463,6 @@ export function WellsDirectory() {
             }
             loading={unavailable}
             names={names}
-            onOpen={open}
             onEdit={setEditor}
             onUnits={setUnitWell}
             onDelete={setDeletingWell}

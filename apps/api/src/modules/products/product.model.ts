@@ -7,7 +7,11 @@ const unit = z.enum(productUnit.enumValues)
 const measurement = z.number().positive().max(999.999).multipleOf(0.001)
 
 const productBody = z.strictObject({
-  name: z.string().trim().min(1, "Product name is required."),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Product name is required.")
+    .max(64, "Product name must be 64 characters or fewer."),
   unit,
   size: measurement,
   specific_gravity: measurement.nullish(),
@@ -63,6 +67,9 @@ export const productModel = {
   list: z.strictObject({
     page: z.coerce.number().int().min(1).max(1_000_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
+    q: z.string().trim().max(120).default(""),
+    unit: unit.optional(),
+    sort: z.enum(["newest", "oldest"]).default("newest"),
   }),
   response: z.object({ data: productResponse }),
   listResponse: z.object({

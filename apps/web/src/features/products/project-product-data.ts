@@ -38,7 +38,7 @@ export function useCatalog() {
       const items = []
       for (let page = 1; ; page++) {
         const result = await api.api.products.get({
-          query: { page, pageSize: 100 },
+          query: { page, pageSize: 100, q: "", sort: "newest" },
           fetch: { signal },
         })
         if (result.error) throw error(result.error.value)
