@@ -23,7 +23,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { useActiveWell } from "@/features/wellbore/active-well"
-import { WellModuleNavigation } from "@/features/wells/components/well-module-navigation"
 import { directorySearch } from "@/features/wells/components/wells-directory"
 import { useWells } from "@/features/wells/data"
 import { sampleMudPumpSnapshot } from "../data"
@@ -287,7 +286,6 @@ function MudPumpsHeader({ wellId }: { wellId: string }) {
           </SelectContent>
         </Select>
       </div>
-      <WellModuleNavigation wellId={wellId} />
     </header>
   )
 }
