@@ -111,7 +111,7 @@ const columns = columnHelper.columns([
     ),
   }),
   columnHelper.accessor("size", {
-    header: "Size / quantity",
+    header: "Size / Quantity",
     cell: (info) => (
       <span className="font-medium tabular-nums">
         {formatNumber(info.getValue())}
@@ -127,7 +127,7 @@ const columns = columnHelper.columns([
     ),
   }),
   columnHelper.accessor("specific_gravity", {
-    header: "Specific gravity",
+    header: "Specific Gravity",
     cell: (info) => (
       <span className="tabular-nums">{formatNumber(info.getValue())}</span>
     ),
