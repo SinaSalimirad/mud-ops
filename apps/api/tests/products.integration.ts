@@ -39,7 +39,7 @@ describe("Product and project-product API", () => {
         })
         expect(createdResponse.status).toBe(201)
         const created = (await createdResponse.json()) as {
-          data: { id: string; name: string }
+          data: { id: string; name: string; updated_at: string }
         }
         productId = created.data.id
         expect(created.data.name).toBe(name)
@@ -75,13 +75,13 @@ describe("Product and project-product API", () => {
           { name: `${name} Updated` },
         )
         expect(updateResponse.status).toBe(200)
-        expect(
-          (
-            (await updateResponse.json()) as {
-              data: { name: string }
-            }
-          ).data.name,
-        ).toBe(`${name} Updated`)
+        const updated = (await updateResponse.json()) as {
+          data: { name: string; updated_at: string }
+        }
+        expect(updated.data.name).toBe(`${name} Updated`)
+        expect(new Date(updated.data.updated_at).getTime()).toBeGreaterThanOrEqual(
+          new Date(created.data.updated_at).getTime(),
+        )
 
         const assignmentResponse = await request(
           `/api/projects/${seededProjectId}/products/`,
