@@ -117,7 +117,8 @@ The Product API is available at `/api/products`:
 
 List query parameters are `page` (default 1), `pageSize` (default 20, maximum
 100), `q` (case-insensitive name search), `unit` (optional exact unit filter)
-and `sort` (`newest` or `oldest`). Product size and specific gravity use
+and `sort` (`newest`, `oldest`, `name` for A–Z, or `name-desc` for Z–A).
+These four sort options match the Project directory. Product size and specific gravity use
 three-decimal numeric precision. Equipment requires a positive whole-number
 quantity and does not accept specific gravity. Duplicate catalog definitions
 return 409; invalid measurements return 422. A product referenced by a project
