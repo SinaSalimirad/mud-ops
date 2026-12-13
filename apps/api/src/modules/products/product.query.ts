@@ -34,7 +34,9 @@ export const productQuery = {
         .from(products)
         .where(where)
         .orderBy(
-          sort === "oldest" ? asc(products.created_at) : desc(products.created_at),
+          sort === "oldest"
+            ? asc(products.created_at)
+            : desc(products.created_at),
           sort === "oldest" ? asc(products.id) : desc(products.id),
         )
         .limit(pageSize)
