@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
 import { projectsSearch } from "@/features/projects/projects-search"
+import { mudPumpsSearch } from "@/features/mud-pumps/navigation"
 import { wellboreSearch } from "@/features/wellbore/navigation"
 import { WorkspaceSkeleton } from "@/features/wells/components/well-workspace"
 import {
@@ -63,6 +64,25 @@ const wellboreRoute = createRoute({
   staticData: { breadcrumb: "Wellbore" },
 })
 
+const MudPumpsEntry = lazy(() =>
+  import("@/page/mud-pumps-page").then((module) => ({
+    default: module.MudPumpsPage,
+  })),
+)
+
+const mudPumpsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mud-pumps",
+  validateSearch: mudPumpsSearch,
+  search: { middlewares: [stripSearchParams(mudPumpsSearch({}))] },
+  component: () => (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <MudPumpsEntry />
+    </Suspense>
+  ),
+  staticData: { breadcrumb: "Mud Pumps" },
+})
+
 const wellsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/wells",
@@ -94,6 +114,7 @@ export const router = createRouter({
     indexRoute,
     projectsRoute,
     wellboreRoute,
+    mudPumpsRoute,
     productsRoute,
     inventoryRoute,
   ]),

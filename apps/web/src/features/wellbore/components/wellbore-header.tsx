@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select"
 import { TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { directorySearch } from "@/features/wells/components/wells-directory"
+import { WellModuleNavigation } from "@/features/wells/components/well-module-navigation"
 import { useActiveWell } from "../active-well"
 import { wellboreViews } from "../navigation"
 import { useWells } from "../workspace-data"
@@ -101,6 +102,7 @@ export function WellboreHeader({
           </Select>
         </div>
       </div>
+      <WellModuleNavigation wellId={wellId} />
       <div className="grid min-w-0 grid-cols-1 gap-2 border-b pb-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-4">
         <div className="min-w-0 overflow-x-auto overflow-y-hidden pb-2">
           <TabsList
