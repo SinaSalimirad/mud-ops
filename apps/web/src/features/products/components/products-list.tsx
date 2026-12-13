@@ -10,7 +10,7 @@ import {
   PRODUCT_UNITS,
   type Product,
   type ProductSort,
-  productUnitLabel,
+  productUnitOptionLabel,
   useProducts,
 } from "../data"
 import { ProductsTable } from "./products-table"
@@ -21,7 +21,7 @@ const unitOptions = [
   { value: "all", label: "All units" },
   ...PRODUCT_UNITS.map((unit) => ({
     value: unit,
-    label: productUnitLabel(unit),
+    label: productUnitOptionLabel(unit),
   })),
 ]
 
