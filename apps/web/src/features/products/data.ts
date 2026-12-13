@@ -5,6 +5,7 @@ export type Product = NonNullable<
   Awaited<ReturnType<typeof api.api.products.get>>["data"]
 >["data"][number]
 export type ProductBody = Parameters<typeof api.api.products.post>[0]
+export type ProductSort = "newest" | "oldest"
 
 export const PRODUCT_UNITS = [
   "kg",
@@ -27,15 +28,15 @@ const PRODUCT_UNIT_LABELS: Record<Product["unit"], string> = {
   lb: "lb",
   mt: "mt",
   gal: "gal",
-  l: "L",
-  m3: "m³",
+  l: "l",
+  m3: "m3",
   bbl: "bbl",
-  bulk: "Bulk",
-  drum: "Drum",
-  can: "Can",
-  sxs: "SXS",
-  bb: "BB",
-  equipment: "Equipment",
+  bulk: "bulk",
+  drum: "drum",
+  can: "can",
+  sxs: "sxs",
+  bb: "bb",
+  equipment: "equipment",
 }
 
 export function productUnitLabel(unit: Product["unit"]) {
@@ -58,17 +59,19 @@ export function useProducts({
   pageSize,
   q,
   unit,
+  sort,
 }: {
   page: number
   pageSize: number
   q: string
   unit?: Product["unit"]
+  sort: ProductSort
 }) {
   return useQuery({
-    queryKey: ["products", page, pageSize, q, unit ?? "all"],
+    queryKey: ["products", page, pageSize, q, unit ?? "all", sort],
     queryFn: async ({ signal }) => {
       const result = await api.api.products.get({
-        query: { page, pageSize, q, ...(unit ? { unit } : {}) },
+        query: { page, pageSize, q, sort, ...(unit ? { unit } : {}) },
         fetch: { signal },
       })
       if (result.error) throw requestError(result.error.value)

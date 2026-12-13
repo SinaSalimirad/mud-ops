@@ -25,8 +25,8 @@ export function ProductForm({
 }) {
   const id = useId()
   const [name, setName] = useState(product?.name ?? "")
-  const [unit, setUnit] = useState<Product["unit"]>(product?.unit ?? "kg")
   const [size, setSize] = useState(String(product?.size ?? ""))
+  const [unit, setUnit] = useState<Product["unit"]>(product?.unit ?? "kg")
   const [gravity, setGravity] = useState(
     String(product?.specific_gravity ?? ""),
   )
@@ -65,8 +65,11 @@ export function ProductForm({
         }
       }}
     >
-      <fieldset disabled={pending} className="grid gap-4 px-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
+      <fieldset
+        disabled={pending}
+        className="grid grid-cols-2 gap-4 px-4"
+      >
+        <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-name`} className="text-sm font-medium">
             Product name
           </label>
@@ -75,13 +78,30 @@ export function ProductForm({
             className="focus-visible:ring-0"
             value={name}
             required
-            pattern=".*\S.*"
+            pattern=".*\\S.*"
             maxLength={64}
             onChange={(event) => setName(event.target.value)}
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor={`${id}-size`} className="text-sm font-medium">
+            Size / quantity
+          </label>
+          <Input
+            id={`${id}-size`}
+            className="focus-visible:ring-0"
+            type="number"
+            required
+            min={equipment ? 1 : 0.001}
+            max={equipment ? 999 : 999.999}
+            step={equipment ? 1 : 0.001}
+            value={size}
+            onChange={(event) => setSize(event.target.value)}
+          />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-unit`} className="text-sm font-medium">
             Unit
           </label>
@@ -103,26 +123,9 @@ export function ProductForm({
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-size`} className="text-sm font-medium">
-            {equipment ? "Quantity" : "Size"}
-          </label>
-          <Input
-            id={`${id}-size`}
-            className="focus-visible:ring-0"
-            type="number"
-            required
-            min={equipment ? 1 : 0.001}
-            max={equipment ? 999 : 999.999}
-            step={equipment ? 1 : 0.001}
-            value={size}
-            onChange={(event) => setSize(event.target.value)}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-sg`} className="text-sm font-medium">
-            Specific gravity
+            SG
             <span className="ml-1 font-normal text-muted-foreground">
               (optional)
             </span>

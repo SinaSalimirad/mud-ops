@@ -2,12 +2,14 @@
 
 import {
   createColumnHelper,
+  rowSelectionFeature,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table"
 import { cn } from "cn"
 import { PackageIcon } from "lucide-react"
 import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Table,
   TableBody,
@@ -19,9 +21,24 @@ import {
 import { type Product, productUnitLabel } from "../data"
 import { ProductActionsMenu } from "./product-actions-menu"
 
-const features = tableFeatures({})
+const features = tableFeatures({ rowSelectionFeature })
 const columnHelper = createColumnHelper<typeof features, Product>()
 const EMPTY_VALUE = "—"
+
+const COLUMN_WIDTHS: Record<string, number> = {
+  select: 48,
+  name: 250,
+  size: 120,
+  unit: 100,
+  specific_gravity: 130,
+  created_at: 140,
+  updated_at: 150,
+  actions: 80,
+}
+const MIN_TABLE_WIDTH = Object.values(COLUMN_WIDTHS).reduce(
+  (sum, width) => sum + width,
+  0,
+)
 
 const CENTERED_COLUMNS = new Set([
   "size",
@@ -32,6 +49,8 @@ const CENTERED_COLUMNS = new Set([
 ])
 
 function alignClass(columnId: string) {
+  if (columnId === "select") return "w-12 pl-4 sm:pl-5"
+  if (columnId === "actions") return "w-20 pr-4 sm:pr-5"
   return CENTERED_COLUMNS.has(columnId) ? "text-center" : undefined
 }
 
@@ -54,6 +73,27 @@ function formatDate(value: string) {
 }
 
 const columns = columnHelper.columns([
+  columnHelper.display({
+    id: "select",
+    header: ({ table }) => (
+      <Checkbox
+        aria-label="Select all products on this page"
+        checked={table.getIsAllRowsSelected()}
+        indeterminate={
+          !table.getIsAllRowsSelected() && table.getIsSomeRowsSelected()
+        }
+        disabled={table.getRowModel().rows.length === 0}
+        onCheckedChange={(checked) => table.toggleAllRowsSelected(checked)}
+      />
+    ),
+    cell: ({ row }) => (
+      <Checkbox
+        aria-label={`Select ${row.original.name}`}
+        checked={row.getIsSelected()}
+        onCheckedChange={(checked) => row.toggleSelected(checked)}
+      />
+    ),
+  }),
   columnHelper.accessor("name", {
     header: "Product",
     cell: (info) => (
@@ -128,21 +168,43 @@ export function ProductsTable({
   data,
   emptyMessage,
   isLoading = false,
+  selectedProducts = [],
+  onSelectionChange,
 }: {
   data: Product[]
   emptyMessage: string
   isLoading?: boolean
+  selectedProducts?: Product[]
+  onSelectionChange?: (products: Product[]) => void
 }) {
+  const rowSelection = Object.fromEntries(
+    selectedProducts.map((product) => [product.id, true as const]),
+  )
   const table = useTable({
     features,
     columns,
     data,
     getRowId: (product) => product.id,
+    state: { rowSelection },
+    onRowSelectionChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(rowSelection) : updater
+      onSelectionChange?.(data.filter((product) => next[product.id]))
+    },
   })
 
   return (
     <div className="min-w-0 overflow-x-auto">
-      <Table className="min-w-[900px]">
+      <Table
+        className="table-fixed"
+        style={{ minWidth: MIN_TABLE_WIDTH }}
+        aria-busy={isLoading}
+      >
+        <colgroup>
+          {table.getAllLeafColumns().map((column) => (
+            <col key={column.id} style={{ width: COLUMN_WIDTHS[column.id] }} />
+          ))}
+        </colgroup>
         <TableHeader className="bg-muted/50">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
@@ -168,13 +230,15 @@ export function ProductsTable({
                 kind:
                   column.id === "name"
                     ? "identity"
-                    : column.id === "unit"
-                      ? "badge"
-                      : column.id === "actions"
-                        ? "action"
-                        : ["size", "specific_gravity"].includes(column.id)
-                          ? "number"
-                          : "text",
+                    : column.id === "select"
+                      ? "checkbox"
+                      : column.id === "unit"
+                        ? "badge"
+                        : column.id === "actions"
+                          ? "action"
+                          : ["size", "specific_gravity"].includes(column.id)
+                            ? "number"
+                            : "text",
                 className: alignClass(column.id),
               }))}
             />
@@ -194,7 +258,8 @@ export function ProductsTable({
             table.getRowModel().rows.map((row) => (
               <TableRow
                 key={row.id}
-                className="transition-colors hover:bg-muted/50"
+                data-state={row.getIsSelected() ? "selected" : undefined}
+                className="transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
               >
                 {row.getAllCells().map((cell) => (
                   <TableCell

@@ -1,6 +1,6 @@
 "use client"
 
-import { BlocksIcon, SearchIcon, XIcon } from "lucide-react"
+import { ArrowUpDownIcon, BlocksIcon, SearchIcon, XIcon } from "lucide-react"
 import { useDeferredValue, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,6 +9,7 @@ import { Choice } from "@/features/wells/components/well-choice"
 import {
   PRODUCT_UNITS,
   type Product,
+  type ProductSort,
   productUnitLabel,
   useProducts,
 } from "../data"
@@ -24,22 +25,31 @@ const unitOptions = [
   })),
 ]
 
+const sortOptions = [
+  { value: "newest", label: "Newest" },
+  { value: "oldest", label: "Oldest" },
+]
+
 export function ProductsList() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [search, setSearch] = useState("")
   const [unit, setUnit] = useState<Product["unit"] | "all">("all")
+  const [sort, setSort] = useState<ProductSort>("newest")
+  const [selectedProducts, setSelectedProducts] = useState<Product[]>([])
   const deferredSearch = useDeferredValue(search.trim())
   const products = useProducts({
     page,
     pageSize,
     q: deferredSearch,
     unit: unit === "all" ? undefined : unit,
+    sort,
   })
 
   const total = products.data?.meta.total ?? 0
   const lastPage = Math.max(1, Math.ceil(total / pageSize))
   const hasFilters = Boolean(search.trim()) || unit !== "all"
+  const changed = hasFilters || sort !== "newest"
 
   useEffect(() => {
     if (products.data && page > lastPage) setPage(lastPage)
@@ -48,7 +58,9 @@ export function ProductsList() {
   const clearFilters = () => {
     setSearch("")
     setUnit("all")
+    setSort("newest")
     setPage(1)
+    setSelectedProducts([])
   }
 
   return (
@@ -101,6 +113,7 @@ export function ProductsList() {
             onChange={(event) => {
               setSearch(event.target.value)
               setPage(1)
+              setSelectedProducts([])
             }}
           />
         </div>
@@ -113,10 +126,24 @@ export function ProductsList() {
               const next = PRODUCT_UNITS.find((item) => item === value)
               setUnit(next ?? "all")
               setPage(1)
+              setSelectedProducts([])
             }}
           />
         </div>
-        {hasFilters && (
+        <div className="w-full sm:w-44">
+          <Choice
+            name="Sort products"
+            icon={ArrowUpDownIcon}
+            value={sort}
+            options={sortOptions}
+            onChange={(value) => {
+              setSort(value === "oldest" ? "oldest" : "newest")
+              setPage(1)
+              setSelectedProducts([])
+            }}
+          />
+        </div>
+        {changed && (
           <Button variant="destructive" size="sm" onClick={clearFilters}>
             <XIcon aria-hidden="true" />
             Clear filters
@@ -150,6 +177,8 @@ export function ProductsList() {
         ) : (
           <ProductsTable
             data={products.data.data}
+            selectedProducts={selectedProducts}
+            onSelectionChange={setSelectedProducts}
             emptyMessage={
               hasFilters
                 ? "No products match your filters."
@@ -166,10 +195,14 @@ export function ProductsList() {
           pageSize={pageSize}
           total={total}
           totalLabel={`${total} ${total === 1 ? "product" : "products"}`}
-          onPageChange={setPage}
+          onPageChange={(nextPage) => {
+            setPage(nextPage)
+            setSelectedProducts([])
+          }}
           onPageSizeChange={(nextPageSize) => {
             setPageSize(nextPageSize)
             setPage(1)
+            setSelectedProducts([])
           }}
         />
       )}
