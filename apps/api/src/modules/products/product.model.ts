@@ -7,7 +7,11 @@ const unit = z.enum(productUnit.enumValues)
 const measurement = z.number().positive().max(999.999).multipleOf(0.001)
 
 const productBody = z.strictObject({
-  name: z.string().trim().min(1, "Product name is required."),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Product name is required.")
+    .max(64, "Product name must be 64 characters or fewer."),
   unit,
   size: measurement,
   specific_gravity: measurement.nullish(),
