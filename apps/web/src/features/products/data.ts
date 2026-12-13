@@ -89,13 +89,27 @@ export function useSaveProduct(product?: Product) {
   return useMutation({
     mutationKey: ["products", "save"],
     mutationFn: async (body: ProductBody) => {
-      const result = product
-        ? await api.api.products({ id: product.id }).patch(body)
-        : await api.api.products.post(body)
+      if (product) {
+        const changes = Object.fromEntries(
+          Object.entries(body).filter(
+            ([key, value]) => product[key as keyof ProductBody] !== value,
+          ),
+        )
+        if (!Object.keys(changes).length) return
+        const result = await api.api.products({ id: product.id }).patch(changes)
+        if (result.error) throw requestError(result.error.value)
+        return
+      }
+      const result = await api.api.products.post(body)
       if (result.error) throw requestError(result.error.value)
       return result.data
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["products"] }),
+        product && client.invalidateQueries({ queryKey: ["project-products"] }),
+      ])
+    },
   })
 }
 

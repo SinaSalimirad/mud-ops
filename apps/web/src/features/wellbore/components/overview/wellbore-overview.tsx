@@ -47,6 +47,10 @@ import {
   useSectionMutation,
   useWellboreData,
 } from "../../workspace-data"
+import {
+  ActualGeometryFilters,
+  useActualGeometryFilters,
+} from "../actual-geometry-filters"
 import { DeleteSectionDialog } from "../delete-section-dialog"
 import { actualHeadings, GeometryTable } from "../geometry-table"
 import { GeometryValidation } from "../geometry-validation"
@@ -156,6 +160,7 @@ function WellboreOverviewContent({
   const failed = !data && !loading
   const geometry = useMemo(() => deriveGeometry(data), [data])
   const { actual, planned, actualTD, plannedTD } = geometry
+  const filters = useActualGeometryFilters(actual)
   const calculations = useMemo(() => calculateActualGeometry(actual), [actual])
   const [selection, setSelection] = useState<Selection>(null)
   const [creation, setCreation] = useState<SectionEditor | null>(null)
@@ -370,6 +375,7 @@ function WellboreOverviewContent({
       {activeView !== "actual" && (
         <CardHeading title="Actual geometry" action={add("actual")} />
       )}
+      {data && <ActualGeometryFilters filters={filters} />}
       <div className={activeView === "actual" ? "p-4" : undefined}>
         {loading ? (
           <TableLoading actual actualPage={activeView === "actual"} />
@@ -380,7 +386,9 @@ function WellboreOverviewContent({
             {...tableProps}
             kind="actual"
             actualPage={activeView === "actual"}
-            records={actual}
+            records={filters.visibleRows}
+            filtered={filters.filtered}
+            onClearFilters={filters.clearFilters}
             selectedId={selection?.kind === "actual" ? selection.id : null}
             onSelect={(id) => select("actual", id)}
           />

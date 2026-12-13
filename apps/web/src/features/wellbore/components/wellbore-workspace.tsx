@@ -1,12 +1,10 @@
-import { WELLBORE_SECTION_TYPE } from "@mud-ops/constants"
-import { LayersIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react"
+import { PlusIcon } from "lucide-react"
 import {
   lazy,
   type ReactNode,
   Suspense,
   useCallback,
   useEffect,
-  useMemo,
   useState,
 } from "react"
 import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
@@ -17,7 +15,6 @@ import {
   RefreshingIndicator,
 } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -35,7 +32,6 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notificationError, toast } from "@/components/ui/toast"
-import { Choice } from "@/features/wells/components/well-choice"
 import { queryErrorDescription } from "@/lib/notifications"
 import { useActiveWell } from "../active-well"
 import { demoWellbore } from "../data"
@@ -50,8 +46,12 @@ import {
   useWells,
   type WorkspaceData,
 } from "../workspace-data"
+import {
+  ActualGeometryFilters,
+  useActualGeometryFilters,
+} from "./actual-geometry-filters"
 import { DeleteSectionDialog } from "./delete-section-dialog"
-import { actualHeadings, GeometryTable, sectionName } from "./geometry-table"
+import { actualHeadings, GeometryTable } from "./geometry-table"
 import { findGeometryIssues, GeometryValidation } from "./geometry-validation"
 import { WellboreOverview } from "./overview/wellbore-overview"
 import { SectionInspector } from "./section-inspector"
@@ -201,8 +201,6 @@ function Workspace({
     record: GeometrySection
     kind: SectionKind
   } | null>(null)
-  const [search, setSearch] = useState("")
-  const [sectionType, setSectionType] = useState("all")
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   )
@@ -226,38 +224,13 @@ function Workspace({
     })
   }, [])
 
-  const visibleRows = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    return actual.filter(
-      (row) =>
-        (sectionType === "all" || row.section_type === sectionType) &&
-        [
-          sectionName(row),
-          row.grade,
-          row.top_md_m,
-          row.bottom_md_m,
-          row.od_inch,
-          row.bore_diameter_inch,
-        ].some((value) =>
-          String(value ?? "")
-            .toLowerCase()
-            .includes(query),
-        ),
-    )
-  }, [actual, search, sectionType])
-
+  const filters = useActualGeometryFilters(actual)
+  const { visibleRows, filtered, clearFilters } = filters
   const selection =
     tab === "validation"
       ? undefined
       : data[tab].find(({ id }) => id === selected[tab])
   const primaryLabel = tab === "actual" ? "Add Section" : "Add Planned Section"
-  const filtered = Boolean(search.trim() || sectionType !== "all")
-
-  function clearFilters() {
-    setSearch("")
-    setSectionType("all")
-  }
-
   function select(kind: SectionKind, id: string) {
     setSelected((previous) => ({ ...previous, [kind]: id }))
   }
@@ -446,49 +419,7 @@ function Workspace({
                 </TabsList>
               </div>
               <TabsContent value="actual" className="min-w-0">
-                <fieldset
-                  aria-label="Actual geometry filters"
-                  className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-4 sm:px-5"
-                >
-                  <div className="relative w-full min-w-0 sm:w-72">
-                    <SearchIcon
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"
-                    />
-                    <Input
-                      type="search"
-                      aria-label="Search actual geometry"
-                      placeholder="Search sections"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      className="h-9 pl-9 focus-visible:ring-0"
-                    />
-                  </div>
-                  <div className="w-full sm:w-44">
-                    <Choice
-                      name="Filter by section type"
-                      icon={LayersIcon}
-                      value={sectionType}
-                      onChange={setSectionType}
-                      options={[
-                        { value: "all", label: "All types" },
-                        ...WELLBORE_SECTION_TYPE.map((type) => ({
-                          value: type,
-                          label: type,
-                        })),
-                      ]}
-                    />
-                  </div>
-                  {filtered && (
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={clearFilters}
-                    >
-                      <XIcon aria-hidden="true" />
-                      Clear filters
-                    </Button>
-                  )}
+                <ActualGeometryFilters filters={filters}>
                   {!readOnly && (
                     <AddButton
                       label="Add Section"
@@ -496,14 +427,7 @@ function Workspace({
                       onClick={() => setEditor({ kind: "actual", mode: "add" })}
                     />
                   )}
-                  <div
-                    aria-live="polite"
-                    className="ml-auto text-xs text-muted-foreground tabular-nums"
-                  >
-                    {visibleRows.length}{" "}
-                    {visibleRows.length === 1 ? "result" : "results"}
-                  </div>
-                </fieldset>
+                </ActualGeometryFilters>
                 <GeometryTable
                   {...tableProps}
                   kind="actual"

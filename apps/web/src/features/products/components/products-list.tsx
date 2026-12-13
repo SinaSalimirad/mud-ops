@@ -87,7 +87,6 @@ export function ProductsList() {
 
       <fieldset
         aria-label="Product catalog filters"
-        disabled={!products.data}
         className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-4 sm:px-5"
       >
         <div className="relative w-full min-w-0 sm:w-72">

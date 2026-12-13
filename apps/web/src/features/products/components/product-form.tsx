@@ -30,7 +30,8 @@ export function ProductForm({
   const [gravity, setGravity] = useState(
     String(product?.specific_gravity ?? ""),
   )
-  const save = useSaveProduct(product)
+  const [original] = useState(product)
+  const save = useSaveProduct(original)
   const pending = save.isPending
   const equipment = unit === "equipment"
 
@@ -50,7 +51,7 @@ export function ProductForm({
         if (!form.reportValidity()) return
         try {
           await save.mutateAsync({
-            name: name.trim(),
+            name: name === original?.name ? name : name.trim(),
             unit,
             size: Number(size),
             specific_gravity:
