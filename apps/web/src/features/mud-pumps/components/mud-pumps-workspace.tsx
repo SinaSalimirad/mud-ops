@@ -1,8 +1,8 @@
-﻿import { gallonsPerStroke } from "@mud-ops/calcs"
+import { gallonsPerStroke } from "@mud-ops/calcs"
 import { type Pump, pumpSchema } from "@mud-ops/schemas"
 import { useBlocker } from "@tanstack/react-router"
-import { Pencil, Plus, Trash2 } from "lucide-react"
-import { useState } from "react"
+import { Info, List, Pencil, Plus, Search, Trash2 } from "lucide-react"
+import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -14,6 +14,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { usePumps } from "../data"
+import {
+  CalculatorPanel,
+  format,
+  SelectedPump,
+  Summary,
+  usePerformance,
+} from "./pump-performance"
 
 function getPumpFormValues(number: number, pump?: Pump) {
   return {
@@ -41,9 +48,6 @@ function parse(formValues: PumpFormValues) {
       formValues.rod_diameter === "" ? null : Number(formValues.rod_diameter),
   })
 }
-function format(value: number) {
-  return value > 0 && value < 0.005 ? "<0.01" : value.toFixed(2)
-}
 export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
   const { query, mutation } = usePumps(wellId)
   const [formValues, setFormValues] = useState<PumpFormValues | null>(null)
@@ -57,7 +61,23 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
       busy || !window.confirm("Discard unsaved pump changes?"),
   })
   const rows = query.data ?? []
+  const [search, setSearch] = useState("")
+  const [selectedId, setSelectedId] = useState<string>()
+  const editor = useRef<HTMLDivElement>(null)
+  const performance = usePerformance(rows)
+  const filtered = rows.filter((p) =>
+    `pump ${p.number} ${p.type} ${p.model ?? ""}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  )
+  const selected = filtered.find((p) => p.id === selectedId) ?? filtered[0]
   function start(p?: Pump) {
+    if (p) setSelectedId(p.id)
+    requestAnimationFrame(() => {
+      editor.current?.scrollIntoView({ block: "nearest" })
+      editor.current?.querySelector("input")?.focus({ preventScroll: true })
+    })
+
     mutation.reset()
     setNotice("")
     let number = 1
@@ -87,48 +107,26 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
       </p>
     )
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Pumps ({rows.length})</h2>
-          <p className="text-sm text-muted-foreground">
-            Equipment settings are saved for this well.
+          <h1 className="text-[30px] font-bold leading-tight">
+            Pump equipment
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Configure pumps and estimate flow for this well.
           </p>
         </div>
-        <Button disabled={busy || !!formValues} onClick={() => start()}>
+        <Button
+          size="lg"
+          disabled={busy || !!formValues}
+          onClick={() => start()}
+        >
           <Plus />
           Add pump
         </Button>
       </div>
-      {formValues && (
-        <PumpForm
-          formValues={formValues}
-          busy={busy}
-          duplicate={rows.some(
-            (p) =>
-              p.id !== formValues.id && p.number === Number(formValues.number),
-          )}
-          update={(patch) => {
-            setFormValues({ ...formValues, ...patch })
-            setDirty(true)
-            mutation.reset()
-          }}
-          cancel={close}
-          save={() => {
-            const result = parse(formValues)
-            if (result.success)
-              mutation.mutate(
-                { kind: "save", id: formValues.id, input: result.data },
-                {
-                  onSuccess: () => {
-                    close()
-                    setNotice("Pump saved.")
-                  },
-                },
-              )
-          }}
-        />
-      )}
+      <Summary rows={rows} performance={performance} />
       {mutation.error && (
         <p role="alert" className="text-sm text-danger-fg">
           {mutation.error.message}
@@ -139,43 +137,110 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
           {notice}
         </p>
       )}
-      {rows.length ? (
-        <div className="overflow-hidden rounded-xl border bg-surface">
-          <Table>
+      <section className="overflow-hidden rounded-xl border bg-surface">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-4 py-3">
+          <h2 className="flex items-center gap-2 font-bold">
+            <List className="size-5 text-muted-foreground" />
+            Pump configuration
+          </h2>
+          <div className="relative w-full @lg:w-60">
+            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Search pumps"
+              placeholder="Search pumps…"
+              className="bg-background pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </header>
+        {filtered.length ? (
+          <Table className="@5xl:[&_td]:px-3 @5xl:[&_th]:px-3">
             <TableHeader>
               <TableRow>
-                {[
-                  "Pump",
-                  "Type",
-                  "Model",
-                  "Stroke (in)",
-                  "Efficiency (%)",
-                  "Liner dia. (in)",
-                  "Rod dia. (in)",
-                  "Gal/stroke",
-                  "Actions",
-                ].map((h) => (
-                  <TableHead key={h}>{h}</TableHead>
-                ))}
+                <TableHead>Pump</TableHead>
+                <TableHead className="hidden @lg:table-cell">Type</TableHead>
+                <TableHead className="hidden @lg:table-cell">Model</TableHead>
+                <TableHead className="hidden @4xl:table-cell">
+                  Stroke (in)
+                </TableHead>
+                <TableHead className="hidden @3xl:table-cell">
+                  Efficiency (%)
+                </TableHead>
+                <TableHead className="hidden @4xl:table-cell">
+                  Liner dia. (in)
+                </TableHead>
+                <TableHead className="hidden @5xl:table-cell">
+                  Rod dia. (in)
+                </TableHead>
+                <TableHead>Gal/stroke</TableHead>
+                <TableHead className="hidden @md:table-cell">
+                  In estimate
+                </TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((p) => (
-                <TableRow key={p.id} className="tabular-nums">
-                  <TableCell>#{p.number}</TableCell>
-                  <TableCell className="capitalize">{p.type}</TableCell>
+              {filtered.map((p) => (
+                <TableRow
+                  key={p.id}
+                  data-state={
+                    (!formValues && selected?.id === p.id) ||
+                    formValues?.id === p.id
+                      ? "selected"
+                      : undefined
+                  }
+                  className="tabular-nums data-[state=selected]:bg-info-bg/60"
+                >
+                  <TableCell>
+                    <button
+                      type="button"
+                      className="cursor-pointer rounded-sm font-semibold hover:underline disabled:cursor-default"
+                      disabled={!!formValues}
+                      onClick={() => setSelectedId(p.id)}
+                    >
+                      Pump {p.number}
+                      <span className="block max-w-32 truncate text-left text-xs font-normal text-muted-foreground @lg:hidden">
+                        {p.model || p.type}
+                      </span>
+                    </button>
+                  </TableCell>
+                  <TableCell className="hidden capitalize @lg:table-cell">
+                    {p.type}
+                  </TableCell>
                   <TableCell
-                    className="max-w-48 truncate"
+                    className="hidden max-w-32 truncate @lg:table-cell @6xl:max-w-48"
                     title={p.model ?? undefined}
                   >
                     {p.model ?? "—"}
                   </TableCell>
-                  <TableCell>{p.stroke_length}</TableCell>
-                  <TableCell>{p.efficiency}</TableCell>
-                  <TableCell>{p.liner_diameter}</TableCell>
-                  <TableCell>{p.rod_diameter ?? "—"}</TableCell>
+                  <TableCell className="hidden @4xl:table-cell">
+                    {p.stroke_length}
+                  </TableCell>
+                  <TableCell className="hidden @3xl:table-cell">
+                    {p.efficiency}%
+                  </TableCell>
+                  <TableCell className="hidden @4xl:table-cell">
+                    {p.liner_diameter}
+                  </TableCell>
+                  <TableCell className="hidden @5xl:table-cell">
+                    {p.rod_diameter ?? "—"}
+                  </TableCell>
                   <TableCell className="font-semibold">
                     {format(p.gallons_per_stroke)}
+                  </TableCell>
+                  <TableCell className="hidden @md:table-cell">
+                    <button
+                      type="button"
+                      aria-label={`Include pump ${p.number} in estimate`}
+                      aria-pressed={performance.active.includes(p)}
+                      onClick={() => performance.toggle(p.id)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning-fg aria-pressed:bg-success-bg aria-pressed:text-success-fg"
+                    >
+                      <span className="size-2 rounded-full bg-current" />
+                      {performance.active.includes(p) ? "Active" : "Standby"}
+                    </button>
                   </TableCell>
                   <TableCell>
                     <Button
@@ -201,14 +266,70 @@ export function MudPumpsWorkspace({ wellId }: { wellId: string }) {
               ))}
             </TableBody>
           </Table>
-        </div>
-      ) : (
-        !formValues && (
-          <p className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-            No pumps yet. Add a pump to calculate displacement.
+        ) : (
+          <p className="p-8 text-center text-sm text-muted-foreground">
+            {rows.length
+              ? "No pumps match your search."
+              : "No pumps yet. Add a pump to calculate displacement."}
           </p>
-        )
+        )}
+      </section>
+      {(rows.length > 0 || formValues) && (
+        <div className="grid items-stretch gap-5 @4xl:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
+          <div ref={editor} className="grid min-w-0">
+            {formValues && (
+              <PumpForm
+                formValues={formValues}
+                busy={busy}
+                duplicate={rows.some(
+                  (p) =>
+                    p.id !== formValues.id &&
+                    p.number === Number(formValues.number),
+                )}
+                update={(patch) => {
+                  setFormValues({ ...formValues, ...patch })
+                  setDirty(true)
+                  mutation.reset()
+                }}
+                cancel={close}
+                save={() => {
+                  const result = parse(formValues)
+                  if (result.success)
+                    mutation.mutate(
+                      { kind: "save", id: formValues.id, input: result.data },
+                      {
+                        onSuccess: (saved) => {
+                          setSearch("")
+                          setSelectedId(saved.id)
+                          close()
+                          setNotice("Pump saved.")
+                        },
+                      },
+                    )
+                }}
+              />
+            )}
+            {!formValues &&
+              (selected ? (
+                <SelectedPump
+                  pump={selected}
+                  busy={busy}
+                  edit={() => start(selected)}
+                />
+              ) : (
+                <div className="grid place-items-center rounded-xl border bg-surface p-6 text-sm text-muted-foreground">
+                  Clear the search to select a pump.
+                </div>
+              ))}
+          </div>
+          <CalculatorPanel rows={rows} performance={performance} />
+        </div>
       )}
+      <p className="flex gap-2 rounded-xl border bg-surface px-4 py-3 text-xs text-muted-foreground">
+        <Info className="size-4 shrink-0 text-info-fg" />
+        Pump specifications are saved per well. Active pumps and calculator
+        inputs apply only to this estimate.
+      </p>
     </section>
   )
 }
@@ -280,7 +401,7 @@ function PumpForm({
   }
   return (
     <form
-      className="rounded-xl border bg-surface p-5 text-sm"
+      className="min-w-0 rounded-xl border bg-surface p-4 text-sm"
       onSubmit={(e) => {
         e.preventDefault()
         setSubmitted(true)
@@ -294,7 +415,7 @@ function PumpForm({
             {volume === null ? "—" : format(volume)} gal/stroke
           </output>
         </div>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-7">
+        <div className="grid grid-cols-2 gap-3">
           {field("number", "Pump no.")}
           <div className="space-y-1">
             <label htmlFor="pump-type">Type</label>

@@ -33,6 +33,7 @@ export function usePumps(id: string) {
               ? "The well or pump no longer exists. Reload the page."
               : "Could not update pumps. Check the entries and retry.",
         )
+      return result.data
     },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey })
