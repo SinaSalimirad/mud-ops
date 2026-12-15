@@ -1,5 +1,6 @@
 import { EyeIcon, PlusIcon, SquareDashedIcon } from "lucide-react"
 import { type ReactNode, useId, useMemo, useState } from "react"
+import { createPortal } from "react-dom"
 import {
   DataTableEmptyState,
   DataTableErrorState,
@@ -15,8 +16,8 @@ import {
   GeometryRequestError,
   type PlannedSection,
   type SectionWrite,
-  useSectionMutation,
-  useWellboreData,
+  type useSectionMutation,
+  type useWellboreData,
 } from "../../workspace-data"
 import { DeleteSectionDialog } from "../delete-section-dialog"
 import { GeometryTable } from "../geometry-table"
@@ -26,7 +27,6 @@ import {
   sectionColorStyle,
 } from "../schematic-2d/wellbore-schematic-2d"
 import { type SectionEditor, SectionSheet } from "../section-sheet"
-import { WellboreHeader } from "../wellbore-header"
 import { PlannedCalculations } from "./planned-calculations"
 import { derivePlannedGeometry } from "./planned-geometry"
 import { PlannedSchematic } from "./planned-schematic"
@@ -35,8 +35,17 @@ import { PlannedCapacitySummary, PlannedDepthSummary } from "./planned-summary"
 const columns =
   "grid min-w-0 items-stretch gap-4 @min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]"
 
-export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
-  const query = useWellboreData(wellId)
+export function PlannedWellboreWorkspace({
+  wellId,
+  query,
+  mutation,
+  actions,
+}: {
+  wellId: string
+  query: ReturnType<typeof useWellboreData>
+  mutation: ReturnType<typeof useSectionMutation>
+  actions: HTMLDivElement | null
+}) {
   const data = query.data?.well.id === wellId ? query.data : undefined
   const geometry = useMemo(
     () => derivePlannedGeometry(data?.planned ?? []),
@@ -44,7 +53,6 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
   )
   const loading = !data && query.isPending && query.errorUpdatedAt === 0
   const failed = !data && !loading
-  const mutation = useSectionMutation(wellId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [editor, setEditor] = useState<SectionEditor | null>(null)
   const [deletion, setDeletion] = useState<PlannedSection | null>(null)
@@ -160,12 +168,7 @@ export function PlannedWellboreWorkspace({ wellId }: { wellId: string }) {
   )
   return (
     <div className="@container min-w-0 space-y-4">
-      <WellboreHeader
-        wellId={wellId}
-        refreshing={Boolean(data && query.isFetching)}
-        pending={mutation.isPending}
-        actions={add}
-      />
+      {actions && createPortal(add, actions)}
       {query.isError && data && (
         <InlineQueryError
           title="Unable to refresh planned geometry"

@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { measurementText as fmt } from "../../measurements"
 import type { WellboreView } from "../../navigation"
-import { useWellboreData } from "../../workspace-data"
+import type { useWellboreData } from "../../workspace-data"
 import { derivePlannedGeometry } from "../planned/planned-geometry"
-import { WellboreHeader } from "../wellbore-header"
 import { calculateActualGeometry } from "./actual-calculations"
 import { deriveGeometry } from "./derived-geometry"
 
@@ -19,12 +18,13 @@ const amount = (value: number | null | undefined, unit: string) =>
 
 export function WellboreStatistics({
   wellId,
+  query,
   onViewChange,
 }: {
   wellId: string
+  query: ReturnType<typeof useWellboreData>
   onViewChange: (view: WellboreView) => void
 }) {
-  const query = useWellboreData(wellId)
   const data = query.data?.well.id === wellId ? query.data : undefined
   const geometry = useMemo(() => deriveGeometry(data), [data])
   const actual = useMemo(
@@ -60,11 +60,6 @@ export function WellboreStatistics({
     available ? `${amount(m3, "m³")} · ${amount(bbl, "bbl")}` : "—"
   return (
     <div className="min-w-0 space-y-6">
-      <WellboreHeader
-        wellId={wellId}
-        refreshing={Boolean(data && query.isFetching)}
-        pending={false}
-      />
       <header>
         <h2 className="text-xl font-semibold">Wellbore overview</h2>
         <p className="mt-1 text-sm text-muted-foreground">

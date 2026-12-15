@@ -18,6 +18,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { createPortal } from "react-dom"
 import { DataTableSkeleton } from "@/components/shared/data-table-skeleton"
 import {
   DataTableErrorState,
@@ -79,6 +80,9 @@ const workspaceGrid =
   "grid min-w-0 gap-4 @min-[960px]:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]"
 
 export function WellboreOverview({ wellId }: { wellId: string }) {
+  const query = useWellboreData(wellId)
+  const mutation = useSectionMutation(wellId)
+  const [actions, setActions] = useState<HTMLDivElement | null>(null)
   const { onDraftChange } = useActiveWell()
   const search = useSearch({ from: "/wellbore" })
   const navigate = useNavigate()
@@ -113,17 +117,24 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
   return (
     <Tabs
       value={view}
-      className="min-w-0"
+      className="min-w-0 gap-4"
       onValueChange={(value) => {
         if (value !== "overview" && value !== "actual" && value !== "planned")
           return
         changeView(value)
       }}
     >
+      <WellboreHeader
+        wellId={wellId}
+        refreshing={Boolean(query.data && query.isFetching)}
+        pending={mutation.isPending}
+        actions={<div ref={setActions} />}
+      />
       <TabsContent value="overview" className="min-w-0">
         <WellboreStatistics
           key={wellId}
           wellId={wellId}
+          query={query}
           onViewChange={changeView}
         />
       </TabsContent>
@@ -131,13 +142,22 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
         <WellboreOverviewContent
           key={wellId}
           wellId={wellId}
+          actions={actions}
+          query={query}
+          mutation={mutation}
           activeView="actual"
           onViewChange={changeView}
           onDraftChange={trackDraft}
         />
       </TabsContent>
       <TabsContent value="planned" className="min-w-0">
-        <PlannedWellboreWorkspace key={wellId} wellId={wellId} />
+        <PlannedWellboreWorkspace
+          key={wellId}
+          wellId={wellId}
+          actions={actions}
+          query={query}
+          mutation={mutation}
+        />
       </TabsContent>
     </Tabs>
   )
@@ -145,16 +165,21 @@ export function WellboreOverview({ wellId }: { wellId: string }) {
 
 function WellboreOverviewContent({
   wellId,
+  actions,
+  query,
+  mutation,
   activeView,
   onViewChange: openView,
   onDraftChange,
 }: {
   wellId: string
   activeView: WellboreView
+  actions: HTMLDivElement | null
+  query: ReturnType<typeof useWellboreData>
+  mutation: ReturnType<typeof useSectionMutation>
   onViewChange: (view: WellboreView) => void
   onDraftChange: (dirty: boolean, pending: boolean) => void
 }) {
-  const query = useWellboreData(wellId)
   const data = query.data?.well.id === wellId ? query.data : undefined
   const loading = !data && query.isPending && query.errorUpdatedAt === 0
   const failed = !data && !loading
@@ -186,7 +211,6 @@ function WellboreOverviewContent({
   const visualizationRef = useRef<HTMLElement>(null)
   const inspectorRef = useRef<HTMLElement>(null)
   const reviewRef = useRef<HTMLElement>(null)
-  const mutation = useSectionMutation(wellId)
   const selectedRecord =
     selection &&
     data?.[selection.kind].find((record) => record.id === selection.id)
@@ -500,12 +524,9 @@ function WellboreOverviewContent({
 
   return (
     <div className="@container min-w-0 space-y-4">
-      <WellboreHeader
-        wellId={wellId}
-        refreshing={Boolean(query.isFetching && data)}
-        pending={mutation.isPending}
-        actions={activeView === "actual" ? add("actual") : undefined}
-      />
+      {actions &&
+        activeView === "actual" &&
+        createPortal(add("actual"), actions)}
       {activeView !== "actual" && (
         <dl className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 @min-[850px]:grid-cols-4">
           {metrics.map(({ label, value, icon: Icon }) => (
