@@ -6,6 +6,7 @@ import {
   stripSearchParams,
 } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
+import { bhaSearch } from "@/features/bha/navigation"
 import { mudPumpsSearch } from "@/features/mud-pumps/navigation"
 import { projectsSearch } from "@/features/projects/projects-search"
 import { wellboreSearch } from "@/features/wellbore/navigation"
@@ -68,17 +69,7 @@ const BhaEntry = lazy(() => import("@/page/bha-page"))
 const bhaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/bha",
-  validateSearch: (
-    input: Record<string, unknown>,
-  ): { wellId?: string; number?: number } => ({
-    wellId: typeof input.wellId === "string" ? input.wellId : undefined,
-    number:
-      typeof input.number === "number" &&
-      Number.isSafeInteger(input.number) &&
-      input.number > 0
-        ? input.number
-        : undefined,
-  }),
+  validateSearch: bhaSearch,
   component: () => (
     <Suspense fallback={<WorkspaceSkeleton />}>
       <BhaEntry />

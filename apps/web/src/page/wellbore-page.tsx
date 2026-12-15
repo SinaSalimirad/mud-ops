@@ -19,7 +19,7 @@ import {
 
 export function WellborePage() {
   const search = useSearch({ from: "/wellbore" })
-  const navigate = useNavigate()
+  const navigate = useNavigate({ from: "/wellbore" })
   const [lastSelectedWellId, setLastSelectedWellId] = useState(
     getLastSelectedWellId,
   )

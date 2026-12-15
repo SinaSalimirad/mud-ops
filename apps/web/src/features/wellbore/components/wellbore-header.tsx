@@ -29,18 +29,19 @@ const viewIcons = {
 
 export function WellWorkspaceHeading({
   well,
+  wellOptions,
   switchWell,
   pending,
   title,
   icon,
 }: {
   well: { id: string; name: string }
+  wellOptions?: readonly { value: string; label: string }[]
   switchWell: (id: string) => void
   pending: boolean
   title: string
   icon: ReactNode
 }) {
-  const wells = useWells()
   const wellId = well.id
   return (
     <>
@@ -75,7 +76,7 @@ export function WellWorkspaceHeading({
             <SelectTrigger
               aria-label="Switch well"
               className="h-14! w-full min-w-0 gap-3 rounded-lg px-3 sm:w-64 bg-surface"
-              disabled={!wells.data?.length || pending}
+              disabled={!wellOptions?.length || pending}
             >
               <Rig
                 aria-hidden="true"
@@ -91,9 +92,9 @@ export function WellWorkspaceHeading({
               </span>
             </SelectTrigger>
             <SelectContent align="end" alignItemWithTrigger={false}>
-              {wells.data?.map((item) => (
-                <SelectItem key={item.id} value={item.id}>
-                  {item.name}
+              {wellOptions?.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -116,6 +117,7 @@ export function WellboreHeader({
   actions?: ReactNode
 }) {
   const { well, switchWell } = useActiveWell()
+  const wells = useWells()
   return (
     <header className="relative min-w-0 space-y-3">
       <div className="absolute top-0 right-0">
@@ -123,6 +125,10 @@ export function WellboreHeader({
       </div>
       <WellWorkspaceHeading
         well={{ id: wellId, name: well.name }}
+        wellOptions={wells.data?.map(({ id, name }) => ({
+          value: id,
+          label: name,
+        }))}
         switchWell={switchWell}
         pending={pending}
         title="Wellbore"
