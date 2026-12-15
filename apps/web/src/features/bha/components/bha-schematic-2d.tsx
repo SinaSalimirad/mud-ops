@@ -56,6 +56,9 @@ export function BhaSchematic2D({
       {sections.map(({ row, y, h, offset, labelY }) => {
         const w = (100 * row.od_inch) / maxOD
         const active = row.id === selectedId
+        const label =
+          row.name.length > 24 ? row.name.slice(0, 23) + "…" : row.name
+        const labelWidth = Math.max(50, label.length * 7.5 + 18)
         return (
           <g key={row.id} transform={`translate(0 ${y})`}>
             {labels && (
@@ -117,49 +120,50 @@ export function BhaSchematic2D({
               {labels && (
                 <g transform={`translate(0 ${labelY - y})`}>
                   <path
-                    d={`M${165 + w / 2} ${y + h / 2 - labelY} L255 0 H270`}
+                    d={`M${165 + w / 2} ${y + h / 2 - labelY} L255 -9 H270`}
                     fill="none"
                     stroke="currentColor"
                   />
                   <circle
                     cx={165 + w / 2}
                     cy={y + h / 2 - labelY}
-                    r="3"
+                    r={active ? 3.5 : 2.5}
                     fill="currentColor"
                   />
                   <rect
                     x="270"
-                    y="-31"
-                    width="216"
-                    height="62"
+                    y="-21"
+                    width={labelWidth}
+                    height="24"
                     rx="6"
-                    className={active ? "fill-info-bg" : "fill-card"}
+                    fill="currentColor"
+                    fillOpacity={active ? 0.18 : 0.08}
                     stroke="currentColor"
-                    strokeOpacity={active ? 1 : 0.45}
+                    strokeOpacity={active ? 0.8 : 0.35}
                   />
                   <text
-                    x="281"
-                    y="-12"
-                    className="fill-current text-[13px] font-bold"
+                    x="279"
+                    y="-5"
+                    className="fill-current font-bold"
+                    fontSize="12"
                   >
-                    {row.name.length > 24
-                      ? row.name.slice(0, 23) + "…"
-                      : row.name}
+                    {label}
                   </text>
                   <text
-                    x="281"
-                    y="5"
-                    className="fill-foreground-secondary text-xs"
+                    x="270"
+                    y="18"
+                    className="fill-foreground-secondary"
+                    fontSize="11"
                   >
                     L: {row.length_m.toFixed(4)} m
                   </text>
                   <text
-                    x="281"
-                    y="22"
-                    className="fill-foreground-secondary text-xs"
+                    x="270"
+                    y="33"
+                    className="fill-foreground-secondary"
+                    fontSize="11"
                   >
                     OD: {row.od_inch.toFixed(4)} in
-
                   </text>
                 </g>
               )}
