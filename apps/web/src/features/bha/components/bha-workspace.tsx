@@ -19,12 +19,15 @@ import {
   type BhaComponentCreate,
   type BhaComponentRecord,
   bhaComponentCreateSchema,
+  isBitComponent,
 } from "@mud-ops/schemas"
+import { useIsMutating } from "@tanstack/react-query"
 import {
   ArrowDown,
   ArrowUp,
   Copy,
   DrillIcon,
+  LayersIcon,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -59,16 +62,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { WellWorkspaceHeading } from "@/features/wellbore/components/wellbore-header"
 import { Choice } from "@/features/wells/components/well-choice"
 import { useBhas } from "../data"
+import type { BhaView } from "../navigation"
 import { BhaCalculations } from "./bha-calculations"
 import { BhaGeometry, dimension } from "./bha-geometry"
 import { BHA_COMPONENT_TYPES } from "./bha-layout"
+import { BitNozzlesWorkspace } from "./bit-nozzles-workspace"
 import { BhaDragHandle, SortableBhaRow } from "./sortable-bha-row"
 
 type Option = { value: string; label: string }
-type Editor = { kind: "create" | "add" | "edit"; row?: BhaComponentRecord }
+type Editor = {
+  kind: "create" | "add" | "edit"
+  row?: BhaComponentRecord
+  initialName?: string
+}
 type Confirm = { number: number; row?: BhaComponentRecord }
 
 const equipmentOptions = BHA_COMPONENT_TYPES.map((value) => ({
@@ -103,11 +113,13 @@ function ComponentDialog({
   onSave: (input: BhaComponentCreate) => void
 }) {
   const id = useId()
-  const initialName = editor.row?.name ?? ""
+  const initialName = editor.row?.name ?? editor.initialName ?? ""
   const [values, setValues] = useState({
     name: equipmentOptions.some((option) => option.value === initialName)
       ? initialName
-      : "",
+      : isBitComponent(initialName)
+        ? "bit"
+        : "",
     length_m: editor.row ? String(editor.row.length_m) : "",
     od_inch: editor.row ? String(editor.row.od_inch) : "",
     id_inch: editor.row?.id_inch == null ? "" : String(editor.row.id_inch),
@@ -131,6 +143,12 @@ function ComponentDialog({
     }
     const result = bhaComponentCreateSchema.safeParse({
       ...values,
+      position:
+        editor.kind === "add" &&
+        editor.initialName === "bit" &&
+        values.name === "bit"
+          ? 1
+          : undefined,
       id_inch: values.id_inch.trim() === "" ? null : values.id_inch,
     })
     if (!result.success) {
@@ -268,11 +286,15 @@ export function BhaWorkspace({
   number,
   wellOptions,
   choose,
+  view,
+  onViewChange,
 }: {
   well: { id: string; name: string }
   number?: number
   wellOptions: Option[]
   choose: (wellId: string, number?: number) => void
+  view: BhaView
+  onViewChange: (view: BhaView) => void
 }) {
   const wellId = well.id
   const { query, mutation } = useBhas(wellId)
@@ -301,7 +323,8 @@ export function BhaWorkspace({
   }>()
 
   const [error, setError] = useState("")
-  const busy = mutation.isPending
+  const bitPending = useIsMutating({ mutationKey: ["bha-bit", wellId] }) > 0
+  const busy = mutation.isPending || bitPending
   const assemblies = query.data ?? []
   const active =
     assemblies.find((item) => item.number === number) ?? assemblies[0]
@@ -757,28 +780,75 @@ export function BhaWorkspace({
             {error}
           </p>
         )}
-        <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="min-w-0 space-y-4">
-            {componentTable}
-            {active && (
-              <BhaCalculations
-                rows={rows}
-                number={active.number}
+        <Tabs
+          value={view}
+          onValueChange={(next) => {
+            if (next === "assembly" || next === "bit-nozzles") onViewChange(next)
+          }}
+        >
+          <div className="overflow-x-auto border-b pb-2">
+            <TabsList
+              aria-label="BHA views"
+              variant="line"
+              activateOnFocus={false}
+              className="h-10! gap-2 p-0 sm:gap-4"
+            >
+              <TabsTrigger
+                value="assembly"
+                disabled={busy}
+                className="h-10 min-h-10 shrink-0 gap-2 px-2 after:bg-nav-active"
+              >
+                <LayersIcon /> Assembly
+              </TabsTrigger>
+              <TabsTrigger
+                value="bit-nozzles"
+                disabled={busy}
+                className="h-10 min-h-10 shrink-0 gap-2 px-2 after:bg-nav-active"
+              >
+                <DrillIcon /> Bit &amp; Nozzles
+              </TabsTrigger>
+            </TabsList>
+          </div>
+          <TabsContent value="assembly" className="min-w-0">
+            <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <div className="min-w-0 space-y-4">
+                {componentTable}
+                {active && (
+                  <BhaCalculations
+                    rows={rows}
+                    number={active.number}
+                    wellId={wellId}
+                  />
+                )}
+              </div>
+              <div className="min-w-0 @min-[1000px]:sticky @min-[1000px]:top-4">
+                <BhaGeometry
+                  key={active?.number ?? 0}
+                  rows={rows}
+                  loading={query.isPending}
+                  failed={query.isError && !query.data}
+                  selected={selectedComponent}
+                  onSelect={selectComponent}
+                />
+              </div>
+            </div>
+          </TabsContent>
+          <TabsContent value="bit-nozzles" className="min-w-0">
+            {view === "bit-nozzles" && (
+              <BitNozzlesWorkspace
+                key={active?.number ?? 0}
                 wellId={wellId}
+                assembly={active}
+                loading={query.isPending}
+                failed={query.isError && !query.data}
+                disabled={busy}
+                onAddBit={() =>
+                  start({ kind: active ? "add" : "create", initialName: "bit" })
+                }
               />
             )}
-          </div>
-          <div className="min-w-0 @min-[1000px]:sticky @min-[1000px]:top-4">
-            <BhaGeometry
-              key={active?.number ?? 0}
-              rows={rows}
-              loading={query.isPending}
-              failed={query.isError && !query.data}
-              selected={selectedComponent}
-              onSelect={selectComponent}
-            />
-          </div>
-        </div>
+          </TabsContent>
+        </Tabs>
       </div>
       {editor && (
         <ComponentDialog

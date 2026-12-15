@@ -2,6 +2,8 @@ import {
   type BhaComponentCreate,
   type BhaConfiguration,
   bhaResponseSchema,
+  type BitConfiguration,
+  bitConfigurationResponseSchema,
 } from "@mud-ops/schemas"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiUrl } from "@/lib/api"
@@ -114,6 +116,36 @@ export function useBhas(wellId: string) {
         return previous
       })
       await client.invalidateQueries({ queryKey: destinationKey })
+    },
+  })
+  return { query, mutation }
+}
+
+export function useBitConfiguration(wellId: string, number: number, componentId: string) {
+  const client = useQueryClient()
+  const key = ["bhas", wellId, number, componentId, "bit"] as const
+  const path = `${endpoint(wellId)}/${number}/components/${encodeURIComponent(componentId)}/bit`
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async ({ signal }) =>
+      bitConfigurationResponseSchema.parse(await request(path, { signal })),
+    retry: false,
+  })
+  const mutation = useMutation({
+    mutationKey: ["bha-bit", wellId, number, componentId],
+    mutationFn: async (configuration: BitConfiguration | null) =>
+      bitConfigurationResponseSchema.parse(
+        await request(path, configuration === null
+          ? { method: "DELETE" }
+          : {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(configuration),
+            }),
+      ),
+    onSuccess: async (saved) => {
+      await client.cancelQueries({ queryKey: key })
+      client.setQueryData(key, saved)
     },
   })
   return { query, mutation }

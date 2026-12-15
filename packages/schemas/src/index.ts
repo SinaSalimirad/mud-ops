@@ -1,4 +1,5 @@
 export * from "./bha.schema"
+export * from "./bit-nozzles.schema"
 export {
   type OrganizationCreate,
   type OrganizationSummary,
