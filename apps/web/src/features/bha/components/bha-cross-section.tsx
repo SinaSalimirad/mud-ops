@@ -1,4 +1,4 @@
-﻿import { calculateBhaComponent } from "@mud-ops/calcs"
+import { calculateBhaComponent } from "@mud-ops/calcs"
 import type { BhaComponentRecord } from "@mud-ops/schemas"
 export function BhaCrossSection({
   row,
@@ -11,7 +11,7 @@ export function BhaCrossSection({
   const radius = row.id_inch === null ? null : (90 * row.id_inch) / row.od_inch
   return (
     <svg
-      viewBox="0 0 480 300"
+      viewBox="0 0 480 320"
       className="block w-full"
       aria-label={`Nominal cross section of ${row.name}`}
     >
@@ -54,12 +54,28 @@ export function BhaCrossSection({
           <text x="240" y="21">
             OD {row.od_inch.toFixed(4)} in
           </text>
+          {radius !== null && radius > 0 && (
+            <g className="stroke-info-solid" fill="none">
+              <path
+                d={`M${240 - radius} 135H${240 + radius}`}
+                strokeDasharray="4 3"
+              />
+              <path d={`M${240 - radius} 130v10M${240 + radius} 130v10`} />
+            </g>
+          )}
           <text x="240" y="249">
             ID {row.id_inch === null ? "—" : row.id_inch.toFixed(4) + " in"}
           </text>
           <text x="240" y="277">
             Steel {steel_area_m2?.toFixed(6) ?? "—"} m² · Flow{" "}
             {internal_area_m2?.toFixed(6) ?? "—"} m²
+          </text>
+          <text x="240" y="302" className="fill-muted-foreground text-xs">
+            {radius === null
+              ? "Internal geometry unavailable"
+              : radius === 0
+                ? "Solid nominal section"
+                : "Dashed line: inner diameter"}
           </text>
         </g>
       )}

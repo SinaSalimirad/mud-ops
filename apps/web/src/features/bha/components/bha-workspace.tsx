@@ -378,27 +378,58 @@ export function BhaWorkspace({
     }
   }
   const componentTable = (
-    <section className="min-h-80 flex-1 overflow-hidden rounded-xl border bg-card">
+    <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
       <header className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="relative min-w-0">
-          <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Search components"
-            value={filter}
-            placeholder="Search components..."
-            className="h-9 w-48 pl-9"
-            onChange={(event) => setFilter(event.target.value)}
-          />
+        <div>
+          <h2 className="text-base font-bold">Components</h2>
+          <p className="text-xs text-muted-foreground">
+            {rows.length} components · Bottom to top
+          </p>
         </div>
-        <Button
-          className="h-9"
-          disabled={!active || busy}
-          onClick={() => start({ kind: "add" })}
-        >
-          <Plus /> Add component
-        </Button>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="relative min-w-0">
+            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Search components"
+              value={filter}
+              placeholder="Search components..."
+              className="h-9 w-44 max-w-full pl-9"
+              onChange={(event) => setFilter(event.target.value)}
+            />
+          </div>
+          <Button
+            className="h-9"
+            disabled={!active || busy}
+            onClick={() => start({ kind: "add" })}
+          >
+            <Plus /> Add component
+          </Button>
+        </div>
       </header>
+      {(filter.trim() || selectedCount > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs text-muted-foreground">
+          <span>
+            {visible.length} of {rows.length} shown · {selectedCount} selected
+          </span>
+          <div className="flex gap-1">
+            {filter.trim() && (
+              <Button variant="ghost" size="xs" onClick={() => setFilter("")}>
+                Clear search
+              </Button>
+            )}
+            {selectedCount > 0 && (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => setCheckedRows({ ids: new Set() })}
+              >
+                Clear selection
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -432,6 +463,7 @@ export function BhaWorkspace({
                     }
                   />
                 </TableHead>
+                <TableHead className="w-10 text-right">#</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead className="text-right">Length (m)</TableHead>
                 <TableHead className="text-right">OD (in)</TableHead>
@@ -470,9 +502,14 @@ export function BhaWorkspace({
                         }
                       />
                     </TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      {row.position}
+                    </TableCell>
                     <TableCell className="font-medium">
                       <button
                         type="button"
+                        className="block max-w-40 truncate text-left hover:underline"
+                        title={row.name}
                         aria-pressed={selectedComponent?.id === row.id}
                         onClick={() => selectComponent(row.id)}
                       >
@@ -551,7 +588,7 @@ export function BhaWorkspace({
                 {!visible.length && (
                   <TableRow>
                     <TableCell
-                      colSpan={7}
+                      colSpan={8}
                       className="h-36 text-center text-muted-foreground"
                     >
                       {query.isPending
@@ -667,7 +704,7 @@ export function BhaWorkspace({
             {error}
           </p>
         )}
-        <div className="grid min-w-0 items-start gap-4 @min-[1100px]:grid-cols-2">
+        <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-4">
             {componentTable}
             {active && (
@@ -678,7 +715,7 @@ export function BhaWorkspace({
               />
             )}
           </div>
-          <div className="min-w-0 @min-[1100px]:sticky @min-[1100px]:top-4">
+          <div className="min-w-0 @min-[1000px]:sticky @min-[1000px]:top-4">
             <BhaGeometry
               key={active?.number ?? 0}
               rows={rows}

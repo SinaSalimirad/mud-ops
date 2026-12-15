@@ -36,7 +36,7 @@ export function SortableBhaRow({
           sortable.isDragging
             ? "relative z-10 bg-muted shadow-lg"
             : current
-              ? "bg-info-bg/60"
+              ? "bg-info-bg/60 hover:bg-info-bg data-[state=selected]:bg-info-bg"
               : undefined
         }
         style={{

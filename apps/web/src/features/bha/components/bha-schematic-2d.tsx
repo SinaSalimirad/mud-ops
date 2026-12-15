@@ -1,4 +1,4 @@
-﻿import type { BhaComponentRecord } from "@mud-ops/schemas"
+import type { BhaComponentRecord } from "@mud-ops/schemas"
 import { useId } from "react"
 import { assemblyLayout, equipmentSymbol } from "./bha-layout"
 import { ToolSymbol } from "./bha-tool-symbol"
@@ -18,30 +18,60 @@ export function BhaSchematic2D({
   const prefix = useId()
   const { height, sections } = assemblyLayout(rows, proportional)
   const maxOD = rows.reduce((max, row) => Math.max(max, row.od_inch), 0)
+  const visibleOffsets = new Set<string>()
+  let previousY = Number.NEGATIVE_INFINITY
+  // Preserve all tick marks; omit crowded numbers in the length-scaled view.
+  for (const section of [...sections].reverse()) {
+    if (
+      !proportional ||
+      (section.y - previousY >= 20 && height - 36 - section.y >= 20)
+    ) {
+      visibleOffsets.add(section.row.id)
+      previousY = section.y
+    }
+  }
   return (
     <svg
       viewBox={`0 0 500 ${height}`}
       className="block w-full text-foreground-secondary"
       aria-label="BHA profile and offsets from bottom"
     >
-      <text x="8" y="18" className="fill-current text-xs">
-        Offset (m)
-      </text>
-      <path d={`M80 36V${height - 36}`} stroke="currentColor" />
+      {labels && (
+        <g className="text-muted-foreground">
+          <text
+            x="68"
+            y="18"
+            textAnchor="end"
+            className="fill-current text-xs"
+          >
+            Offset (m)
+          </text>
+          <path
+            d={`M80 36V${height - 36}`}
+            stroke="currentColor"
+            strokeOpacity=".65"
+          />
+        </g>
+      )}
       {sections.map(({ row, y, h, offset, labelY }) => {
-        const w = proportional ? (100 * row.od_inch) / maxOD : 78
+        const w = (100 * row.od_inch) / maxOD
         const active = row.id === selectedId
         return (
           <g key={row.id} transform={`translate(0 ${y})`}>
-            <path d="M75 0H85" stroke="currentColor" />
             {labels && (
+              <g>
+                <path d="M75 0H85" stroke="currentColor" />
+                <title>{offset.toFixed(4)} m from bottom</title>
+              </g>
+            )}
+            {labels && visibleOffsets.has(row.id) && (
               <text
                 x="68"
                 y="4"
                 textAnchor="end"
                 className="fill-current text-xs"
               >
-                {offset.toFixed(2)} m
+                {offset.toFixed(2)}
               </text>
             )}
             {/* biome-ignore lint/a11y/useSemanticElements: Interactive SVG geometry uses keyboard activation. */}
@@ -72,15 +102,18 @@ export function BhaSchematic2D({
                   bore={
                     row.id_inch === null
                       ? null
-                      : row.id_inch === 0
-                        ? 0
-                        : proportional
-                          ? row.id_inch / row.od_inch
-                          : 0.3
+                      : row.id_inch / row.od_inch
                   }
                   id={prefix + row.id}
                 />
               </g>
+              <rect
+                x={165 - Math.max(w, 18) / 2}
+                y={(h - Math.max(h, 10)) / 2}
+                width={Math.max(w, 18)}
+                height={Math.max(h, 10)}
+                fill="transparent"
+              />
               {labels && (
                 <g transform={`translate(0 ${labelY - y})`}>
                   <path
@@ -100,16 +133,17 @@ export function BhaSchematic2D({
                     width="216"
                     height="62"
                     rx="6"
-                    className="fill-card"
+                    className={active ? "fill-info-bg" : "fill-card"}
                     stroke="currentColor"
+                    strokeOpacity={active ? 1 : 0.45}
                   />
                   <text
                     x="281"
                     y="-12"
                     className="fill-current text-[13px] font-bold"
                   >
-                    {row.name.length > 26
-                      ? row.name.slice(0, 25) + "…"
+                    {row.name.length > 24
+                      ? row.name.slice(0, 23) + "…"
                       : row.name}
                   </text>
                   <text
@@ -125,7 +159,7 @@ export function BhaSchematic2D({
                     className="fill-foreground-secondary text-xs"
                   >
                     OD: {row.od_inch.toFixed(4)} in
-                    {row.id_inch === null ? " · ID unknown" : ""}
+
                   </text>
                 </g>
               )}
@@ -133,15 +167,19 @@ export function BhaSchematic2D({
           </g>
         )
       })}
-      <path d={`M75 ${height - 36}h10`} stroke="currentColor" />
-      <text
-        x="68"
-        y={height - 32}
-        textAnchor="end"
-        className="fill-current text-xs"
-      >
-        0.00 m
-      </text>
+      {labels && (
+        <g>
+          <path d={`M75 ${height - 36}h10`} stroke="currentColor" />
+          <text
+            x="68"
+            y={height - 32}
+            textAnchor="end"
+            className="fill-current text-xs"
+          >
+            0.00
+          </text>
+        </g>
+      )}
     </svg>
   )
 }

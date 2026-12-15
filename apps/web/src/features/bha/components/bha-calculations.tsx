@@ -1,5 +1,6 @@
 import { calculateBha, fromSI } from "@mud-ops/calcs"
 import type { BhaComponentRecord } from "@mud-ops/schemas"
+import { Info } from "lucide-react"
 import {
   Table,
   TableBody,
@@ -40,10 +41,46 @@ export function BhaCalculations({
   }
   const names = new Map(rows.map((row) => [row.id, row.name]))
   return (
-    <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
-      <h2 className="border-b px-4 py-3 text-base font-semibold">
-        BHA calculations
-      </h2>
+    <section className="@container min-w-0 overflow-hidden rounded-xl border bg-card">
+      <header className="border-b px-4 py-3">
+        <h2 className="text-base font-bold">Calculated summary</h2>
+        <p className="text-xs text-muted-foreground">Nominal geometry estimates</p>
+      </header>
+      <dl className="grid grid-cols-2 gap-3 border-b p-4 @min-[650px]:grid-cols-4">
+        {[
+          ["Total length", summary.total_length_m.toFixed(4), "m"],
+          [
+            "Internal capacity",
+            barrels(summary.total_internal_capacity_m3),
+            "bbl",
+          ],
+          [
+            "Steel displacement",
+            barrels(summary.total_steel_displacement_m3),
+            "bbl",
+          ],
+          [
+            "Closed displacement",
+            barrels(summary.total_closed_end_displacement_m3),
+            "bbl",
+          ],
+        ].map(([label, value, unit]) => (
+          <div key={label} className="min-w-0 rounded-lg bg-muted/40 p-3">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-lg font-semibold tabular-nums">
+              {value}{" "}
+              {value !== "—" && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  {unit}
+                </span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <h3 className="px-4 py-2 text-xs font-medium text-muted-foreground">
+        Component breakdown
+      </h3>
       <Table className="text-right tabular-nums [&_th]:text-right">
         <TableHeader className="bg-muted/50">
           <TableRow>
@@ -82,9 +119,13 @@ export function BhaCalculations({
         </TableBody>
       </Table>
       {summary.unknown_id_count > 0 && (
-        <p className="border-t p-3 text-xs text-muted-foreground">
-          Capacity and steel displacement require a known ID. Unavailable values
-          are shown as —.
+        <p className="flex items-start gap-2 border-t p-3 text-xs text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {summary.unknown_id_count} component(s) have an unknown ID. Capacity
+            and steel displacement totals remain unavailable until all required
+            IDs are known.
+          </span>
         </p>
       )}
     </section>

@@ -1,4 +1,4 @@
-﻿import type { equipmentSymbol } from "./bha-layout"
+import type { equipmentSymbol } from "./bha-layout"
 
 type SymbolKind = ReturnType<typeof equipmentSymbol>
 // Profiles are illustrative side outlines, expressed as fractions of nominal OD and length.
@@ -52,12 +52,26 @@ export function ToolSymbol({
         <clipPath id={id}>
           <path d={path} />
         </clipPath>
+        <pattern
+          id={id + "-unknown"}
+          width="7"
+          height="7"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <path
+            d="M0 0V7"
+            className="stroke-muted-foreground"
+            strokeOpacity=".4"
+          />
+        </pattern>
       </defs>
       <path
         d={path}
-        className={bore === null ? "fill-none" : "fill-muted-foreground/30"}
-        strokeDasharray={bore === null ? "4 2" : undefined}
+        className={bore === null ? undefined : "fill-muted-foreground/30"}
+        fill={bore === null ? `url(#${id}-unknown)` : undefined}
         stroke="currentColor"
+        strokeWidth="1.5"
         vectorEffect="non-scaling-stroke"
       />
       <g clipPath={`url(#${id})`}>
