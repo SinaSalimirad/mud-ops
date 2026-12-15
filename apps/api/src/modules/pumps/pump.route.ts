@@ -1,11 +1,15 @@
-import { pumpResponseSchema, pumpSchema } from "@mud-ops/schemas"
+import {
+  pumpDeletedSchema,
+  pumpListParams,
+  pumpParams,
+  pumpResponseSchema,
+  pumpSchema,
+} from "@mud-ops/schemas"
 import { Elysia } from "elysia"
 import * as z from "zod"
 import { pumpQuery } from "./pump.query"
 
 const failure = z.object({ message: z.string() })
-const well = z.strictObject({ id: z.uuid() })
-const item = well.extend({ pumpId: z.uuid() })
 export const pumpRoutes = new Elysia({ prefix: "/api/wells/:id/pumps" })
   .onError(({ error, status }) => {
     const cause = "cause" in error ? error.cause : error
@@ -24,7 +28,7 @@ export const pumpRoutes = new Elysia({ prefix: "/api/wells/:id/pumps" })
       (await pumpQuery.list(params.id)) ??
       status(404, { message: "Well not found." }),
     {
-      params: well,
+      params: pumpListParams,
       response: {
         404: failure,
         409: failure,
@@ -38,7 +42,7 @@ export const pumpRoutes = new Elysia({ prefix: "/api/wells/:id/pumps" })
       (await pumpQuery.save(params.id, body)) ??
       status(404, { message: "Well not found." }),
     {
-      params: well,
+      params: pumpListParams,
       body: pumpSchema,
       response: { 404: failure, 409: failure, 200: pumpResponseSchema },
     },
@@ -49,7 +53,7 @@ export const pumpRoutes = new Elysia({ prefix: "/api/wells/:id/pumps" })
       (await pumpQuery.save(params.id, body, params.pumpId)) ??
       status(404, { message: "Pump not found." }),
     {
-      params: item,
+      params: pumpParams,
       body: pumpSchema,
       response: { 404: failure, 409: failure, 200: pumpResponseSchema },
     },
@@ -60,7 +64,7 @@ export const pumpRoutes = new Elysia({ prefix: "/api/wells/:id/pumps" })
       (await pumpQuery.remove(params.id, params.pumpId)) ??
       status(404, { message: "Pump not found." }),
     {
-      params: item,
-      response: { 404: failure, 409: failure, 200: z.object({ id: z.uuid() }) },
+      params: pumpParams,
+      response: { 404: failure, 409: failure, 200: pumpDeletedSchema },
     },
   )

@@ -11,6 +11,8 @@ import {
   bhaReorderSchema,
   bhaResponseSchema,
   bhaSummaryQuerySchema,
+  bitConfigurationInputSchema,
+  bitConfigurationResponseSchema,
 } from "@mud-ops/schemas"
 import { Elysia } from "elysia"
 import { BhaError } from "./bha.error"
@@ -25,7 +27,7 @@ export const bhaRoutes = new Elysia({ prefix: "/api/wells/:id/bhas" })
       if (cause && typeof cause === "object" && "code" in cause) {
         if (cause.code === "23514" || cause.code === "22003")
           return status(422, {
-            message: "Invalid BHA geometry. ID must be smaller than OD.",
+            message: "Invalid BHA geometry or bit configuration.",
           })
         if (cause.code === "23505" || cause.code === "23503")
           return status(409, {
@@ -50,6 +52,31 @@ export const bhaRoutes = new Elysia({ prefix: "/api/wells/:id/bhas" })
     {
       params: bhaGetSchema,
       query: bhaSummaryQuerySchema,
+    },
+  )
+  .get(
+    "/:number/components/:componentId/bit",
+    ({ params }) => bhaService.getBit(params, params.componentId),
+    {
+      params: bhaComponentParamsSchema,
+      response: { 200: bitConfigurationResponseSchema },
+    },
+  )
+  .put(
+    "/:number/components/:componentId/bit",
+    ({ params, body }) => bhaService.saveBit(params, params.componentId, body),
+    {
+      params: bhaComponentParamsSchema,
+      body: bitConfigurationInputSchema,
+      response: { 200: bitConfigurationResponseSchema },
+    },
+  )
+  .delete(
+    "/:number/components/:componentId/bit",
+    ({ params }) => bhaService.removeBit(params, params.componentId),
+    {
+      params: bhaComponentParamsSchema,
+      response: { 200: bitConfigurationResponseSchema },
     },
   )
   .post(

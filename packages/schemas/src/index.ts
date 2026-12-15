@@ -1,4 +1,7 @@
 export * from "./bha.schema"
+export * from "./bit-nozzles.schema"
+export * from "./drill-string.schema"
+export { isBitComponent } from "./libs/bit-component"
 export {
   type OrganizationCreate,
   type OrganizationSummary,
@@ -9,6 +12,7 @@ export {
   organizationSummarySchema,
   organizationUpdateSchema,
 } from "./organization.schema"
+export * from "./product.schema"
 export {
   type Project,
   type ProjectCreate,
@@ -18,6 +22,7 @@ export {
   projectShape,
   projectUpdateSchema,
 } from "./project.schema"
+export * from "./project-product.schema"
 export * from "./pump.schema"
 export {
   rigTypeSchema,

@@ -1,3 +1,4 @@
+import { PRODUCT_UNITS } from "@mud-ops/constants"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -9,22 +10,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { id, timestamps } from "./shared/columns.schema"
 
-// PostgreSQL enum: allowed measurement units, package types, and equipment.
-export const productUnit = pgEnum("product_unit", [
-  "kg",
-  "lb",
-  "mt",
-  "gal",
-  "l",
-  "m3",
-  "bbl",
-  "bulk",
-  "drum",
-  "can",
-  "sxs",
-  "bb",
-  "equipment",
-])
+export const productUnit = pgEnum("product_unit", PRODUCT_UNITS)
 
 export const products = pgTable(
   "products",

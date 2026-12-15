@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { LayersIcon } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import {
   DataTableEmptyState,
   DataTableErrorState,
@@ -8,23 +8,16 @@ import {
 import { Button } from "@/components/ui/button"
 import { ActiveWellContext } from "@/features/wellbore/active-well"
 import { ScopedWellboreWorkspace } from "@/features/wellbore/components/wellbore-workspace"
-import { resolveActiveWell } from "@/features/wellbore/resolve-active-well"
 import { WorkspaceSkeleton } from "@/features/wells/components/well-workspace"
 import { directorySearch } from "@/features/wells/components/wells-directory"
 import { useWells } from "@/features/wells/data"
-import {
-  getLastSelectedWellId,
-  saveLastSelectedWellId,
-} from "@/lib/preferences"
+import { useEngineeringWell } from "@/features/wells/use-engineering-well"
 
 export function WellborePage() {
   const search = useSearch({ from: "/wellbore" })
   const navigate = useNavigate({ from: "/wellbore" })
-  const [lastSelectedWellId, setLastSelectedWellId] = useState(
-    getLastSelectedWellId,
-  )
   const query = useWells()
-  const well = resolveActiveWell(query.data, search.wellId, lastSelectedWellId)
+  const well = useEngineeringWell(query.data, search.wellId)
 
   // Remove an invalid URL selection only after the well directory has loaded.
   const invalidUrlWellId =
@@ -58,8 +51,6 @@ export function WellborePage() {
     )
       return
     draft.current = { dirty: false, pending: false }
-    saveLastSelectedWellId(id)
-    setLastSelectedWellId(id)
     void navigate({
       to: "/wellbore",
       search: (previous) => ({ ...previous, wellId: id }),

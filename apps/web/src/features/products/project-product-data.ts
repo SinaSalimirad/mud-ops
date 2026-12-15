@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 
 const endpoint = (id: string) => api.api.projects({ id }).products
@@ -6,10 +6,6 @@ export type ProjectProduct = NonNullable<
   Awaited<ReturnType<ReturnType<typeof endpoint>["get"]>>["data"]
 >["data"][number]
 export type Origin = ProjectProduct["origin"]
-export const ORIGINS = [
-  { value: "local", label: "Local" },
-  { value: "foreign", label: "Foreign" },
-] as const
 function error(value: unknown) {
   return new Error(
     typeof value === "object" &&

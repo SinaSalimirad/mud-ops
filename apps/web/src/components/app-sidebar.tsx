@@ -1,16 +1,6 @@
 "use client"
 
-import {
-  BlocksIcon,
-  DrillIcon,
-  Folder,
-  GaugeIcon,
-  LayersIcon,
-  LayoutListIcon,
-} from "lucide-react"
 import type * as React from "react"
-import { Rig } from "@/components/icons/rig"
-import { NavProjects } from "@/components/nav-projects"
 import { NavUser } from "@/components/nav-user"
 import { SettingsDialog } from "@/components/settings-dialog"
 import {
@@ -21,6 +11,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
+import { WorkspaceNavigation } from "@/components/workspace-navigation"
 
 // This is sample data.
 const data = {
@@ -29,38 +20,13 @@ const data = {
     email: "m@example.com",
     avatar: "/avatars/shadcn.jpg",
   },
-  workspace: [
-    {
-      name: "Projects",
-      url: "/projects",
-      icon: <Folder />,
-    },
-    {
-      name: "Wells",
-      url: "/wells",
-      icon: <Rig />,
-    },
-    { name: "Wellbore", url: "/wellbore", icon: <LayersIcon /> },
-    { name: "BHA", url: "/bha", icon: <DrillIcon /> },
-    { name: "Mud Pumps", url: "/mud-pumps", icon: <GaugeIcon /> },
-    {
-      name: "Products",
-      url: "/products",
-      icon: <BlocksIcon />,
-    },
-    {
-      name: "Inventory",
-      url: "/inventory",
-      icon: <LayoutListIcon />,
-    },
-  ] as const,
 }
 
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarContent>
-        <NavProjects projects={data.workspace} />
+        <WorkspaceNavigation />
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

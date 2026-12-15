@@ -2,6 +2,10 @@ import type { BhaComponentRecord } from "@mud-ops/schemas"
 import { useId } from "react"
 import { assemblyLayout, equipmentSymbol } from "./bha-layout"
 import { ToolSymbol } from "./bha-tool-symbol"
+
+const schematicWidth = 60
+const schematicBoreRatio = 0.36
+
 export function BhaSchematic2D({
   rows,
   selectedId,
@@ -17,7 +21,9 @@ export function BhaSchematic2D({
 }) {
   const prefix = useId()
   const { height, sections } = assemblyLayout(rows, proportional)
-  const maxOD = rows.reduce((max, row) => Math.max(max, row.od_inch), 0)
+  const maxOD = proportional
+    ? rows.reduce((max, row) => Math.max(max, row.od_inch), 0)
+    : null
   const visibleOffsets = new Set<string>()
   let previousY = Number.NEGATIVE_INFINITY
   // Preserve all tick marks; omit crowded numbers in the length-scaled view.
@@ -38,12 +44,7 @@ export function BhaSchematic2D({
     >
       {labels && (
         <g className="text-muted-foreground">
-          <text
-            x="68"
-            y="18"
-            textAnchor="end"
-            className="fill-current text-xs"
-          >
+          <text x="68" y="18" textAnchor="end" className="fill-current text-xs">
             Offset (m)
           </text>
           <path
@@ -54,7 +55,14 @@ export function BhaSchematic2D({
         </g>
       )}
       {sections.map(({ row, y, h, offset, labelY }) => {
-        const w = (100 * row.od_inch) / maxOD
+        const w = maxOD === null ? schematicWidth : (100 * row.od_inch) / maxOD
+        // Keep unknown and solid sections distinct from an open bore.
+        const bore =
+          row.id_inch === null || row.id_inch === 0
+            ? row.id_inch
+            : proportional
+              ? row.id_inch / row.od_inch
+              : schematicBoreRatio
         const active = row.id === selectedId
         const label =
           row.name.length > 24 ? row.name.slice(0, 23) + "…" : row.name
@@ -102,11 +110,7 @@ export function BhaSchematic2D({
                   kind={equipmentSymbol(row.name)}
                   width={w}
                   height={h}
-                  bore={
-                    row.id_inch === null
-                      ? null
-                      : row.id_inch / row.od_inch
-                  }
+                  bore={bore}
                   id={prefix + row.id}
                 />
               </g>

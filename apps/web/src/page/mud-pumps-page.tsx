@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { FolderIcon, GaugeIcon } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { Rig } from "@/components/icons/rig"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +13,10 @@ import {
 import { MudPumpsWorkspace } from "@/features/mud-pumps/components/mud-pumps-workspace"
 import { useProjectOptions } from "@/features/projects/data"
 import { useWells } from "@/features/wells/data"
-import { saveLastSelectedWellId } from "@/lib/preferences"
+import {
+  getLastSelectedWellId,
+  saveLastSelectedWellId,
+} from "@/lib/preferences"
 
 type Option = { id: string; name: string }
 function Picker({
@@ -63,14 +66,17 @@ export function MudPumpsPage() {
   const navigate = useNavigate()
   const projects = useProjectOptions()
   const wells = useWells()
-  const linked = wells.data?.find((w) => w.id === search.wellId)
+  const [remembered] = useState(getLastSelectedWellId)
+  const selectedId =
+    search.wellId ?? (search.projectId ? undefined : remembered)
+  const linked = wells.data?.find((w) => w.id === selectedId)
   const project = projects.data?.find(
     (p) => p.id === (search.projectId ?? linked?.project_id),
   )
   const options = project
     ? (wells.data?.filter((w) => w.project_id === project.id) ?? [])
     : []
-  const well = options.find((w) => w.id === search.wellId)
+  const well = options.find((w) => w.id === selectedId)
   useEffect(() => {
     if (well) saveLastSelectedWellId(well.id)
   }, [well])

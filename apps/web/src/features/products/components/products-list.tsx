@@ -1,36 +1,17 @@
 "use client"
 
+import { PRODUCT_UNITS } from "@mud-ops/constants"
 import { ArrowUpDownIcon, BlocksIcon, SearchIcon, XIcon } from "lucide-react"
 import { useDeferredValue, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ProjectsPagination } from "@/features/projects/components/projects-pagination"
 import { Choice } from "@/features/wells/components/well-choice"
-import {
-  PRODUCT_UNITS,
-  type Product,
-  type ProductSort,
-  productUnitOptionLabel,
-  useProducts,
-} from "../data"
+import { type Product, type ProductSort, useProducts } from "../data"
+import { sortOptions, unitFilterOptions } from "../options"
 import { ProductsTable } from "./products-table"
 
 const DEFAULT_PAGE_SIZE = 10
-
-const unitOptions = [
-  { value: "all", label: "All units" },
-  ...PRODUCT_UNITS.map((unit) => ({
-    value: unit,
-    label: productUnitOptionLabel(unit),
-  })),
-]
-
-const sortOptions = [
-  { value: "newest", label: "Newest" },
-  { value: "oldest", label: "Oldest" },
-  { value: "name", label: "Product name A–Z" },
-  { value: "name-desc", label: "Product name Z–A" },
-]
 
 export function ProductsList() {
   const [page, setPage] = useState(1)
@@ -113,7 +94,7 @@ export function ProductsList() {
             name="Filter by product unit"
             icon={BlocksIcon}
             value={unit}
-            options={unitOptions}
+            options={unitFilterOptions}
             onChange={(value) => {
               const next = PRODUCT_UNITS.find((item) => item === value)
               setUnit(next ?? "all")

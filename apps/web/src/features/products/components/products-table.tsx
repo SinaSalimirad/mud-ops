@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { type Product, productUnitLabel } from "../data"
+import type { Product } from "../data"
 import { ProductActionsMenu } from "./product-actions-menu"
 
 const features = tableFeatures({ rowSelectionFeature })
@@ -116,7 +116,7 @@ const columns = columnHelper.columns([
     header: "Unit",
     cell: (info) => (
       <span className="inline-flex items-center rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium">
-        {productUnitLabel(info.getValue())}
+        {info.getValue()}
       </span>
     ),
   }),

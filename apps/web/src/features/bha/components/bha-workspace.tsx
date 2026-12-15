@@ -15,23 +15,26 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
+import { BHA_COMPONENT_TYPES } from "@mud-ops/constants"
 import {
   type BhaComponentCreate,
   type BhaComponentRecord,
   bhaComponentCreateSchema,
+  isBitComponent,
 } from "@mud-ops/schemas"
+import { useForm, useStore } from "@tanstack/react-form"
+import { useIsMutating } from "@tanstack/react-query"
 import {
   ArrowDown,
   ArrowUp,
   Copy,
-  DrillIcon,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
   Trash2,
 } from "lucide-react"
-import { type FormEvent, useId, useState } from "react"
+import { useId, useState } from "react"
 import { RefreshingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -59,16 +62,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { WellWorkspaceHeading } from "@/features/wellbore/components/wellbore-header"
+import { TabsContent } from "@/components/ui/tabs"
 import { Choice } from "@/features/wells/components/well-choice"
+import { fieldErrors, validationErrors } from "@/lib/form-errors"
 import { useBhas } from "../data"
+import type { BhaView } from "../navigation"
 import { BhaCalculations } from "./bha-calculations"
 import { BhaGeometry, dimension } from "./bha-geometry"
-import { BHA_COMPONENT_TYPES } from "./bha-layout"
+import { BitNozzlesWorkspace } from "./bit-nozzles-workspace"
 import { BhaDragHandle, SortableBhaRow } from "./sortable-bha-row"
 
 type Option = { value: string; label: string }
-type Editor = { kind: "create" | "add" | "edit"; row?: BhaComponentRecord }
+type Editor = {
+  kind: "create" | "add" | "edit"
+  row?: BhaComponentRecord
+  initialName?: string
+}
 type Confirm = { number: number; row?: BhaComponentRecord }
 
 const equipmentOptions = BHA_COMPONENT_TYPES.map((value) => ({
@@ -103,53 +112,63 @@ function ComponentDialog({
   onSave: (input: BhaComponentCreate) => void
 }) {
   const id = useId()
-  const initialName = editor.row?.name ?? ""
-  const [values, setValues] = useState({
+  const initialName = editor.row?.name ?? editor.initialName ?? ""
+  const defaultValues = {
     name: equipmentOptions.some((option) => option.value === initialName)
       ? initialName
-      : "",
+      : isBitComponent(initialName)
+        ? "bit"
+        : "",
     length_m: editor.row ? String(editor.row.length_m) : "",
     od_inch: editor.row ? String(editor.row.od_inch) : "",
     id_inch: editor.row?.id_inch == null ? "" : String(editor.row.id_inch),
-  })
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  }
   const fields = [
     { key: "name", label: "Name", placeholder: "Select equipment" },
     { key: "length_m", label: "Length (m)", placeholder: "167.0000" },
     { key: "od_inch", label: "OD (in)", placeholder: "6 1/2" },
     { key: "id_inch", label: "ID (in)", placeholder: "2 13/16" },
   ] as const
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (pending) return
-    if (!equipmentOptions.some((option) => option.value === values.name)) {
-      setErrors((previous) => ({
-        ...previous,
-        name: "Select an equipment name.",
-      }))
-      return
-    }
-    const result = bhaComponentCreateSchema.safeParse({
+  function parseComponent(values: typeof defaultValues) {
+    return bhaComponentCreateSchema.safeParse({
       ...values,
+      position:
+        editor.kind === "add" &&
+        editor.initialName === "bit" &&
+        values.name === "bit"
+          ? 1
+          : undefined,
       id_inch: values.id_inch.trim() === "" ? null : values.id_inch,
     })
-    if (!result.success) {
-      const next: Record<string, string> = {}
-      for (const issue of result.error.issues) {
-        next[String(issue.path[0])] = issue.message
-      }
-      setErrors(next)
-      return
-    }
-    setErrors({})
-    onSave(result.data)
   }
+  function validate(values: typeof defaultValues) {
+    if (!equipmentOptions.some((option) => option.value === values.name)) {
+      return { fields: { name: ["Select an equipment name."] } }
+    }
+    return validationErrors(parseComponent(values))
+  }
+  const form = useForm({
+    defaultValues,
+    validators: {
+      onSubmit: ({ value }) => validate(value),
+      onChange: ({ value, formApi }) =>
+        formApi.state.submissionAttempts ? validate(value) : undefined,
+    },
+    onSubmit: ({ value }) => {
+      if (pending) return
+      const result = parseComponent(value)
+      if (result.success) return onSave(result.data)
+    },
+  })
+  const errors = fieldErrors(useStore(form.store, (state) => state.fieldMeta))
   const title =
-    editor.kind === "create"
-      ? "New BHA"
-      : editor.kind === "edit"
-        ? "Edit component"
-        : "Add component"
+    editor.initialName === "bit"
+      ? "Add bit to this BHA"
+      : editor.kind === "create"
+        ? "New BHA"
+        : editor.kind === "edit"
+          ? "Edit component"
+          : "Add component"
   return (
     <Dialog
       open
@@ -169,69 +188,75 @@ function ComponentDialog({
         <form
           className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
           noValidate
-          onSubmit={submit}
+          onSubmit={(event) => {
+            event.preventDefault()
+            void form.handleSubmit()
+          }}
         >
-          <fieldset disabled={pending} className="grid gap-4 px-4 sm:grid-cols-2">
+          <fieldset
+            disabled={pending}
+            className="grid gap-4 px-4 sm:grid-cols-2"
+          >
             {fields.map(({ key, label, placeholder }) => (
-              <div className="flex min-w-0 flex-col gap-1.5" key={key}>
-                <label htmlFor={`${id}-${key}`} className="text-sm font-medium">
-                  {label}
-                  {key === "id_inch" ? "" : " *"}
-                </label>
-                {key === "name" ? (
-                  <Choice
-                    id={`${id}-${key}`}
-                    name={label}
-                    value={values.name}
-                    options={equipmentOptions}
-                    placeholder={placeholder}
-                    disabled={pending}
-                    error={errors.name}
-                    onChange={(name) => {
-                      if (
-                        !equipmentOptions.some((option) => option.value === name)
-                      )
-                        return
-                      setValues((old) => ({ ...old, name }))
-                      setErrors((old) => ({ ...old, name: "" }))
-                    }}
-                  />
-                ) : (
-                  <Input
-                    id={`${id}-${key}`}
-                    name={key}
-                    className="focus-visible:ring-0"
-                    value={values[key]}
-                    placeholder={placeholder}
-                    aria-invalid={Boolean(errors[key])}
-                    aria-describedby={
-                      errors[key] ? `${id}-${key}-error` : undefined
-                    }
-                    onChange={(event) => {
-                      setValues((old) => ({ ...old, [key]: event.target.value }))
-                      setErrors((old) => ({ ...old, [key]: "" }))
-                    }}
-                  />
+              <form.Field name={key} key={key}>
+                {(field) => (
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <label
+                      htmlFor={`${id}-${key}`}
+                      className="text-sm font-medium"
+                    >
+                      {label}
+                      {key === "id_inch" ? "" : " *"}
+                    </label>
+                    {key === "name" ? (
+                      <Choice
+                        id={`${id}-${key}`}
+                        name={label}
+                        value={field.state.value}
+                        options={equipmentOptions}
+                        placeholder={placeholder}
+                        disabled={pending || editor.initialName === "bit"}
+                        error={errors.name?.[0]}
+                        onChange={field.handleChange}
+                      />
+                    ) : (
+                      <Input
+                        id={`${id}-${key}`}
+                        name={key}
+                        className="focus-visible:ring-0"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        placeholder={placeholder}
+                        aria-invalid={Boolean(errors[key])}
+                        aria-describedby={
+                          errors[key] ? `${id}-${key}-error` : undefined
+                        }
+                        onChange={(event) =>
+                          field.handleChange(event.target.value)
+                        }
+                      />
+                    )}
+                    {key === "name" && initialName && !field.state.value && (
+                      <p className="text-xs text-muted-foreground">
+                        Existing name: {initialName}. Select a supported
+                        equipment name.
+                      </p>
+                    )}
+                    {errors[key] && (
+                      <p
+                        id={`${id}-${key}-error`}
+                        className="text-sm text-danger-fg"
+                      >
+                        {errors[key]}
+                      </p>
+                    )}
+                  </div>
                 )}
-                {key === "name" && initialName && !values.name && (
-                  <p className="text-xs text-muted-foreground">
-                    Existing name: {initialName}. Select a supported equipment
-                    name.
-                  </p>
-                )}
-                {errors[key] && (
-                  <p
-                    id={`${id}-${key}-error`}
-                    className="text-sm text-danger-fg"
-                  >
-                    {errors[key]}
-                  </p>
-                )}
-              </div>
+              </form.Field>
             ))}
             <p className="text-xs text-muted-foreground sm:col-span-2">
-              Decimals and fractions are supported. ID is optional; use zero only
-              for a solid cylinder.
+              Decimals and fractions are supported. ID is optional; use zero
+              only for a solid cylinder.
             </p>
             {error && (
               <p role="alert" className="text-sm text-danger-fg sm:col-span-2">
@@ -254,7 +279,9 @@ function ComponentDialog({
                 ? "Saving…"
                 : editor.kind === "edit"
                   ? "Save changes"
-                  : "Create"}
+                  : editor.initialName === "bit"
+                    ? "Add bit"
+                    : "Create"}
             </Button>
           </DialogFooter>
         </form>
@@ -268,11 +295,15 @@ export function BhaWorkspace({
   number,
   wellOptions,
   choose,
+  view,
+  onViewChange,
 }: {
   well: { id: string; name: string }
   number?: number
   wellOptions: Option[]
   choose: (wellId: string, number?: number) => void
+  view: BhaView
+  onViewChange: (view: BhaView) => void
 }) {
   const wellId = well.id
   const { query, mutation } = useBhas(wellId)
@@ -287,7 +318,14 @@ export function BhaWorkspace({
   }>({ ids: new Set() })
   const [editor, setEditor] = useState<Editor>()
   const [clone, setClone] = useState(false)
-  const [destination, setDestination] = useState(wellId)
+  const cloneForm = useForm({
+    defaultValues: { destination: wellId },
+    onSubmit: ({ value }) => cloneAssembly(value.destination),
+  })
+  const destination = useStore(
+    cloneForm.store,
+    (state) => state.values.destination,
+  )
   const [confirm, setConfirm] = useState<Confirm>()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -301,7 +339,8 @@ export function BhaWorkspace({
   }>()
 
   const [error, setError] = useState("")
-  const busy = mutation.isPending
+  const bitPending = useIsMutating({ mutationKey: ["bha-bit", wellId] }) > 0
+  const busy = mutation.isPending || bitPending
   const assemblies = query.data ?? []
   const active =
     assemblies.find((item) => item.number === number) ?? assemblies[0]
@@ -374,7 +413,7 @@ export function BhaWorkspace({
       setError(errorText(failure))
     }
   }
-  async function cloneAssembly() {
+  async function cloneAssembly(destination: string) {
     if (!active || busy) return
     setError("")
     try {
@@ -568,6 +607,19 @@ export function BhaWorkspace({
                       >
                         {row.name}
                       </button>
+                      {isBitComponent(row.name) && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="text-xs text-info-fg hover:underline"
+                          onClick={() => {
+                            selectComponent(row.id)
+                            onViewChange("bit-nozzles")
+                          }}
+                        >
+                          Configure nozzles
+                        </button>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       {dimension(row.length_m)}
@@ -667,14 +719,6 @@ export function BhaWorkspace({
             <RefreshingIndicator />
           </div>
         )}
-        <WellWorkspaceHeading
-          well={well}
-          wellOptions={wellOptions}
-          switchWell={choose}
-          pending={busy}
-          title="Bottom Hole Assembly"
-          icon={<DrillIcon aria-hidden="true" className="size-7 shrink-0" />}
-        />
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <span className="text-sm font-medium">BHA</span>
@@ -691,7 +735,7 @@ export function BhaWorkspace({
                 onChange={selectAssembly}
               />
             </div>
-            {active && (
+            {active && view === "assembly" && (
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -719,25 +763,29 @@ export function BhaWorkspace({
               </DropdownMenu>
             )}
           </div>
-          <Button
-            className="h-10 px-4"
-            disabled={busy || query.isPending || query.isError}
-            onClick={() => start({ kind: "create" })}
-          >
-            <Plus /> New BHA
-          </Button>
-          <Button
-            className="h-10 px-4"
-            variant="outline"
-            disabled={!active || busy}
-            onClick={() => {
-              setError("")
-              setDestination(wellId)
-              setClone(true)
-            }}
-          >
-            <Copy /> Clone BHA
-          </Button>
+          {view === "assembly" && (
+            <>
+              <Button
+                className="h-10 px-4"
+                disabled={busy || query.isPending || query.isError}
+                onClick={() => start({ kind: "create" })}
+              >
+                <Plus /> New BHA
+              </Button>
+              <Button
+                className="h-10 px-4"
+                variant="outline"
+                disabled={!active || busy}
+                onClick={() => {
+                  setError("")
+                  cloneForm.reset({ destination: wellId })
+                  setClone(true)
+                }}
+              >
+                <Copy /> Clone BHA
+              </Button>
+            </>
+          )}
         </div>
       </header>
       <div className="min-w-0 space-y-4">
@@ -757,28 +805,44 @@ export function BhaWorkspace({
             {error}
           </p>
         )}
-        <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="min-w-0 space-y-4">
-            {componentTable}
-            {active && (
-              <BhaCalculations
+        <TabsContent value="assembly" className="min-w-0">
+          <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="min-w-0 space-y-4">
+              {componentTable}
+              {active && (
+                <BhaCalculations
+                  rows={rows}
+                  number={active.number}
+                  wellId={wellId}
+                />
+              )}
+            </div>
+            <div className="min-w-0 @min-[1000px]:sticky @min-[1000px]:top-4">
+              <BhaGeometry
+                key={active?.number ?? 0}
                 rows={rows}
-                number={active.number}
-                wellId={wellId}
+                loading={query.isPending}
+                failed={query.isError && !query.data}
+                selected={selectedComponent}
+                onSelect={selectComponent}
               />
-            )}
+            </div>
           </div>
-          <div className="min-w-0 @min-[1000px]:sticky @min-[1000px]:top-4">
-            <BhaGeometry
-              key={active?.number ?? 0}
-              rows={rows}
-              loading={query.isPending}
-              failed={query.isError && !query.data}
-              selected={selectedComponent}
-              onSelect={selectComponent}
-            />
-          </div>
-        </div>
+        </TabsContent>
+        <TabsContent keepMounted value="bit-nozzles" className="min-w-0">
+          <BitNozzlesWorkspace
+            key={active?.number ?? 0}
+            wellId={wellId}
+            assembly={active}
+            loading={query.isPending}
+            failed={query.isError && !query.data}
+            disabled={busy}
+            selectedId={selectedComponent?.id}
+            onSelect={selectComponent}
+            onOpenAssembly={() => onViewChange("assembly")}
+            onAddBit={() => start({ kind: "add", initialName: "bit" })}
+          />
+        </TabsContent>
       </div>
       {editor && (
         <ComponentDialog
@@ -813,7 +877,9 @@ export function BhaWorkspace({
                 name="Destination well"
                 value={destination}
                 options={wellOptions}
-                onChange={setDestination}
+                onChange={(value) =>
+                  cloneForm.setFieldValue("destination", value)
+                }
                 disabled={busy}
               />
               {error && (
@@ -834,7 +900,7 @@ export function BhaWorkspace({
               <Button
                 className="h-10"
                 disabled={busy || !destination}
-                onClick={() => void cloneAssembly()}
+                onClick={() => void cloneForm.handleSubmit()}
               >
                 {busy ? "Cloning…" : "Clone BHA"}
               </Button>

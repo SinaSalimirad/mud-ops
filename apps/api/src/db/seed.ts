@@ -1,26 +1,25 @@
 import {
-  bhaCreateSchema,
   organizationCreateSchema,
   projectCreateSchema,
-  pumpSchema,
   wellboreGeometryCreateSchema,
   wellboreGeometryPlannedCreateSchema,
   wellCreateSchema,
 } from "@mud-ops/schemas"
-import { eq } from "drizzle-orm"
 import { env } from "../configs/env.config"
 import { closeDb, db } from "./index"
-import { bottomHoleAssemblies } from "./schemas/bha.schema"
 import { organizations } from "./schemas/organization.schema"
 import { products } from "./schemas/product.schema"
 import { projects } from "./schemas/project.schema"
 import { projectOrganizations } from "./schemas/project-organization.schema"
-import { pumps } from "./schemas/pump.schema"
 import { wells } from "./schemas/well.schema"
 import {
   wellboreGeometries,
   wellboreGeometryPlanned,
 } from "./schemas/wellbore.schema"
+import { seedBha } from "./seed-bha"
+import { seedDrillStrings } from "./seed-drill-strings"
+import { seedEngineeringPreviews } from "./seed-engineering-previews"
+import { seedMudPumps } from "./seed-mud-pumps"
 
 // Stable IDs make repeat runs additive: existing rows and user edits are preserved.
 const projectIds = [
@@ -278,92 +277,8 @@ export async function seed() {
       .onConflictDoNothing({ target: wells.id })
       .returning({ id: wells.id })
 
-    // Seed a complete BHA only on an empty well. Never refill edited positions.
-    const wellId = wellIds[0]
-    await tx
-      .select({ id: wells.id })
-      .from(wells)
-      .where(eq(wells.id, wellId))
-      .for("update")
-    const [existing] = await tx
-      .select({ id: bottomHoleAssemblies.id })
-      .from(bottomHoleAssemblies)
-      .where(eq(bottomHoleAssemblies.well_id, wellId))
-      .limit(1)
-    let bhaComponents = 0
-    if (!existing) {
-      const { components } = bhaCreateSchema.parse({
-        components: [
-          { name: "bit", length_m: 0.35, od_inch: "8 1/2" },
-          {
-            name: "drill-collar",
-            length_m: 9.15,
-            od_inch: "6 1/2",
-            id_inch: "2 13/16",
-          },
-          { name: "heavy-weight-drill-pipe", length_m: 18.3, od_inch: 5, id_inch: 3 },
-          { name: "mud-motor", length_m: 8.2, od_inch: "6 3/4", id_inch: 2 },
-          { name: "stabilizer", length_m: 1.8, od_inch: "8 1/2", id_inch: 2 },
-          { name: "mwd", length_m: 9.5, od_inch: "6 3/4", id_inch: 2 },
-          { name: "lwd", length_m: 9.5, od_inch: "6 3/4", id_inch: 2 },
-          { name: "rss", length_m: 8.4, od_inch: "6 3/4", id_inch: 2 },
-          { name: "jar", length_m: 6.4, od_inch: "6 1/2", id_inch: 2 },
-          { name: "scraper", length_m: 2.1, od_inch: "8 1/2", id_inch: 2 },
-          { name: "whipstock", length_m: 6.1, od_inch: "6 1/2", id_inch: null },
-          { name: "reamer", length_m: 2.6, od_inch: "8 1/2", id_inch: 2 },
-          { name: "crossover-sub", length_m: 0.9, od_inch: "6 1/2", id_inch: 2 },
-          { name: "float-sub", length_m: 1.2, od_inch: "6 1/2", id_inch: 2 },
-          { name: "shock-sub", length_m: 3.2, od_inch: "6 1/2", id_inch: 2 },
-          { name: "other", length_m: 1.5, od_inch: 5, id_inch: null },
-        ],
-      })
-      await tx.insert(bottomHoleAssemblies).values(
-        components.map((component, index) => ({
-          ...component,
-          id: `a10dd008-0000-4000-8000-00000000000${index + 1}`,
-          well_id: wellId,
-          number: 1,
-          position: index + 1,
-        })),
-      )
-      bhaComponents = components.length
-    }
-
-    // Pars 01 mirrors the three FH 1500 pumps in the sample DMR workbooks.
-    const pumpRows = await tx
-      .insert(pumps)
-      .values([
-        ...[6, 6, 6.5].map((liner_diameter, index) => ({
-          id: `a10dd007-0000-4000-8000-00000000000${index + 1}`,
-          well_id: wellIds[0],
-          ...pumpSchema.parse({
-            number: index + 1,
-            type: "triplex",
-            model: "FH 1500",
-            stroke_length: 12,
-            efficiency: 95,
-            liner_diameter,
-            rod_diameter: null,
-          }),
-        })),
-        // A separate illustrative Duplex example for Pars 02.
-        {
-          id: "a10dd007-0000-4000-8000-000000000004",
-          well_id: wellIds[1],
-          ...pumpSchema.parse({
-            number: 1,
-            type: "duplex",
-            model: null,
-            stroke_length: 12,
-            efficiency: 95,
-            liner_diameter: 6,
-            rod_diameter: 2.5,
-          }),
-        },
-      ])
-      // Preserve both edited seed rows and user-created pump numbers.
-      .onConflictDoNothing()
-      .returning({ id: pumps.id })
+    const bhaComponents = await seedBha(tx, wellIds[0])
+    const pumpCount = await seedMudPumps(tx, wellIds[0], wellIds[1], wellIds[2])
 
     let actualCount = 0
     let plannedCount = 0
@@ -474,14 +389,27 @@ export async function seed() {
         .returning({ id: wellboreGeometryPlanned.id })
       plannedCount += planned.length
     }
+    const pars = await seedDrillStrings(tx, wellIds[1], "pars02")
+    const zagros = await seedDrillStrings(tx, wellIds[2], "zagros")
+    const previews = await seedEngineeringPreviews(tx, wellIds[0])
     return {
       organizations: organizationRows.length,
       products: productRows.length,
       organizationAssignments: assignmentRows.length,
       projects: projectRows.length,
       wells: wellRows.length,
-      pumps: pumpRows.length,
-      bhaComponents,
+      pumps: pumpCount,
+      bhaComponents:
+        bhaComponents +
+        pars.bhaComponents +
+        zagros.bhaComponents +
+        previews.bhaComponents,
+      drillStrings:
+        pars.drillStrings + zagros.drillStrings + previews.drillStrings,
+      drillStringPipes:
+        pars.drillStringPipes +
+        zagros.drillStringPipes +
+        previews.drillStringPipes,
       actual: actualCount,
       planned: plannedCount,
     }

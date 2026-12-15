@@ -43,3 +43,11 @@ export function fieldErrors(
     }),
   ) as Record<string, string[]>
 }
+
+export function firstValidationMessage(result: ValidationResult) {
+  if (result.success) return undefined
+  const issue = result.error?.issues[0]
+  return issue?.path.length
+    ? `${issue.path.join(".")}: ${issue.message}`
+    : (issue?.message ?? "Check the inputs.")
+}

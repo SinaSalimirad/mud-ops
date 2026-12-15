@@ -39,7 +39,7 @@ export function BhaCalculations({
       </p>
     )
   }
-  const names = new Map(rows.map((row) => [row.id, row.name]))
+  const components = new Map(rows.map((row) => [row.id, row]))
   return (
     <section className="@container min-w-0 overflow-hidden rounded-xl border bg-card">
       <header className="border-b px-4 py-3">
@@ -86,6 +86,8 @@ export function BhaCalculations({
           <TableRow>
             <TableHead className="text-left!">Component</TableHead>
             <TableHead>Length (m)</TableHead>
+            <TableHead>OD (in)</TableHead>
+            <TableHead>ID (in)</TableHead>
             <TableHead>Capacity (bbl)</TableHead>
             <TableHead>Steel displacement (bbl)</TableHead>
             <TableHead>Closed-end displacement (bbl)</TableHead>
@@ -95,11 +97,13 @@ export function BhaCalculations({
           {summary.components.map((item) => (
             <TableRow key={item.component_id}>
               <TableCell className="text-left">
-                {names.get(item.component_id)}
+                {components.get(item.component_id)?.name}
               </TableCell>
               <TableCell>
                 {(item.top_offset_m - item.bottom_offset_m).toFixed(4)}
               </TableCell>
+              <TableCell>{components.get(item.component_id)?.od_inch}</TableCell>
+              <TableCell>{components.get(item.component_id)?.id_inch ?? "—"}</TableCell>
               <TableCell>{barrels(item.internal_capacity_m3)}</TableCell>
               <TableCell>{barrels(item.steel_displacement_m3)}</TableCell>
               <TableCell>{barrels(item.closed_end_displacement_m3)}</TableCell>
@@ -108,6 +112,7 @@ export function BhaCalculations({
           <TableRow className="bg-muted/40 font-semibold">
             <TableCell className="text-left">Total</TableCell>
             <TableCell>{summary.total_length_m.toFixed(4)}</TableCell>
+            <TableCell colSpan={2} />
             <TableCell>{barrels(summary.total_internal_capacity_m3)}</TableCell>
             <TableCell>
               {barrels(summary.total_steel_displacement_m3)}

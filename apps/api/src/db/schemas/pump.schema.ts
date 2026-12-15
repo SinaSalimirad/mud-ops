@@ -1,3 +1,4 @@
+import { PUMP_MODEL_MAX_LENGTH, PUMP_TYPES } from "@mud-ops/constants"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -12,7 +13,7 @@ import {
 import { id, timestamps } from "./shared/columns.schema"
 import { wells } from "./well.schema"
 
-export const pumpType = pgEnum("pump_type", ["triplex", "duplex"])
+export const pumpType = pgEnum("pump_type", PUMP_TYPES)
 
 export const pumps = pgTable(
   "pumps",
@@ -23,7 +24,7 @@ export const pumps = pgTable(
       .notNull(),
     number: integer().notNull(),
     type: pumpType("type").notNull(),
-    model: varchar({ length: 128 }),
+    model: varchar({ length: PUMP_MODEL_MAX_LENGTH }),
     efficiency: numeric({
       precision: 5,
       scale: 2,

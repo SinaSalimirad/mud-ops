@@ -1,4 +1,5 @@
-﻿import type { BhaComponentRecord } from "@mud-ops/schemas"
+import { BHA_COMPONENT_TYPES } from "@mud-ops/constants"
+import type { BhaComponentRecord } from "@mud-ops/schemas"
 
 export function assemblyLayout(
   rows: readonly BhaComponentRecord[],
@@ -26,25 +27,6 @@ export function assemblyLayout(
   })
   return { height, sections }
 }
-
-export const BHA_COMPONENT_TYPES = [
-  "bit",
-  "drill-collar",
-  "heavy-weight-drill-pipe",
-  "mud-motor",
-  "stabilizer",
-  "mwd",
-  "lwd",
-  "rss",
-  "jar",
-  "scraper",
-  "whipstock",
-  "reamer",
-  "crossover-sub",
-  "float-sub",
-  "shock-sub",
-  "other",
-] as const
 
 const symbolByType = {
   bit: "bit",

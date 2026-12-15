@@ -1,3 +1,4 @@
+import type { PRODUCT_SORTS } from "@mud-ops/constants"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 
@@ -5,47 +6,7 @@ export type Product = NonNullable<
   Awaited<ReturnType<typeof api.api.products.get>>["data"]
 >["data"][number]
 export type ProductBody = Parameters<typeof api.api.products.post>[0]
-export type ProductSort = "newest" | "oldest" | "name" | "name-desc"
-
-export const PRODUCT_UNITS = [
-  "kg",
-  "lb",
-  "mt",
-  "gal",
-  "l",
-  "m3",
-  "bbl",
-  "bulk",
-  "drum",
-  "can",
-  "sxs",
-  "bb",
-  "equipment",
-] as const satisfies readonly Product["unit"][]
-
-const PRODUCT_UNIT_LABELS: Record<Product["unit"], string> = {
-  kg: "kg - kilogram",
-  lb: "lb - pound",
-  mt: "mt - metric ton",
-  gal: "gal - gallon",
-  l: "l - liter",
-  m3: "m3 - cubic meter",
-  bbl: "bbl - barrel",
-  bulk: "bulk - bulk material",
-  drum: "drum - drum container",
-  can: "can - can container",
-  sxs: "sxs - sacks",
-  bb: "bb - big bag",
-  equipment: "equipment - equipment",
-}
-
-export function productUnitLabel(unit: Product["unit"]) {
-  return unit
-}
-
-export function productUnitOptionLabel(unit: Product["unit"]) {
-  return PRODUCT_UNIT_LABELS[unit]
-}
+export type ProductSort = (typeof PRODUCT_SORTS)[number]
 
 function requestError(value: unknown) {
   return new Error(

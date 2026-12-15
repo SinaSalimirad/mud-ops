@@ -1,4 +1,3 @@
-﻿import { gallonsPerStroke } from "@mud-ops/calcs"
 import type { Pump } from "@mud-ops/schemas"
 import {
   Activity,
@@ -10,13 +9,11 @@ import {
   Pencil,
   Settings2,
 } from "lucide-react"
-import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { formatDisplacement } from "../format"
+import type { PumpPerformance } from "../use-pump-performance"
 
-export function format(value: number) {
-  return value > 0 && value < 0.005 ? "<0.01" : value.toFixed(2)
-}
 const flowFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 })
 function flowLabel(value: number | null) {
   return value === null
@@ -26,65 +23,12 @@ function flowLabel(value: number | null) {
       : flowFormat.format(value)
 }
 
-export function usePerformance(rows: Pump[]) {
-  const [spm, setSpm] = useState("")
-  const [efficiency, setEfficiency] = useState("")
-  const [excluded, setExcluded] = useState<string[]>([])
-  const active = rows.filter((p) => !excluded.includes(p.id))
-  const invalidRate =
-    spm !== "" && (!Number.isFinite(Number(spm)) || Number(spm) < 0)
-  const invalidEfficiency =
-    efficiency !== "" &&
-    (!Number.isFinite(Number(efficiency)) ||
-      Number(efficiency) < 0 ||
-      Number(efficiency) > 100)
-  const displacement = invalidEfficiency
-    ? 0
-    : active.reduce(
-        (sum, p) =>
-          sum +
-          (efficiency === ""
-            ? p.gallons_per_stroke
-            : gallonsPerStroke({ ...p, efficiency: Number(efficiency) })),
-        0,
-      )
-  const flow =
-    invalidRate || invalidEfficiency || !spm || !rows.length
-      ? null
-      : displacement * Number(spm)
-  function toggle(id: string) {
-    setExcluded((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id],
-    )
-  }
-  function reset() {
-    setEfficiency("")
-    setSpm("")
-    setExcluded([])
-  }
-  return {
-    active,
-    spm,
-    setSpm,
-    efficiency,
-    setEfficiency,
-    invalidRate,
-    invalidEfficiency,
-    flow: flow !== null && Number.isFinite(flow) ? flow : null,
-    toggle,
-    reset,
-  }
-}
-type Performance = ReturnType<typeof usePerformance>
-
 export function Summary({
   rows,
   performance,
 }: {
   rows: Pump[]
-  performance: Performance
+  performance: PumpPerformance
 }) {
   const average = rows.length
     ? rows.reduce((sum, p) => sum + p.efficiency, 0) / rows.length
@@ -97,8 +41,8 @@ export function Summary({
       color: "bg-info-bg text-info-fg",
     },
     {
-      label: "Active in estimate",
-      value: performance.active.length,
+      label: "Running pumps",
+      value: performance.outputs.size,
       icon: Activity,
       color: "bg-success-bg text-success-fg",
     },
@@ -161,7 +105,7 @@ export function SelectedPump({
     ...(pump.type === "duplex"
       ? [["Rod diameter", pump.rod_diameter, "in"]]
       : []),
-    ["Displacement", format(pump.gallons_per_stroke), "gal/stroke"],
+    ["Displacement", formatDisplacement(pump.gallons_per_stroke), "gal/stroke"],
   ]
   return (
     <section className="min-w-0 rounded-xl border bg-surface">
@@ -203,7 +147,7 @@ export function CalculatorPanel({
   performance,
 }: {
   rows: Pump[]
-  performance: Performance
+  performance: PumpPerformance
 }) {
   const {
     active,
@@ -228,7 +172,7 @@ export function CalculatorPanel({
       </header>
       <div className="space-y-3 p-4 text-sm">
         <div className="grid items-center gap-2 @lg:grid-cols-[40%_1fr]">
-          <label htmlFor="pump-spm">Strokes per minute</label>
+          <label htmlFor="pump-spm">Default SPM</label>
           <div className="relative">
             <Input
               id="pump-spm"
@@ -252,7 +196,7 @@ export function CalculatorPanel({
           </p>
         )}
         <div className="grid items-center gap-2 @lg:grid-cols-[40%_1fr]">
-          <span>Active pumps ({active.length})</span>
+          <span>Included pumps ({active.length})</span>
           <div className="flex flex-wrap gap-1.5">
             {rows.map((p) => (
               <Button
@@ -268,6 +212,37 @@ export function CalculatorPanel({
             ))}
           </div>
         </div>
+        {active.map((pump) => (
+          <div
+            key={pump.id}
+            className="grid grid-cols-[1fr_1fr_1fr] items-center gap-2"
+          >
+            <label htmlFor={"rate-" + pump.id}>Pump {pump.number} SPM</label>
+            <Input
+              id={"rate-" + pump.id}
+              type="number"
+              min={0}
+              step="any"
+              placeholder={spm || "0"}
+              value={performance.rates[pump.id] ?? ""}
+              onChange={(event) => {
+                const value = event.target.value
+                performance.setRate(pump.id, value)
+              }}
+            />
+            <span className="text-right tabular-nums">
+              {flowLabel(
+                flow === null ? null : (performance.outputs.get(pump.id) ?? 0),
+              )}{" "}
+              GPM
+            </span>
+          </div>
+        ))}
+        {performance.calculationError && (
+          <p role="alert" className="text-danger-fg">
+            {performance.calculationError}
+          </p>
+        )}
         <div className="grid items-center gap-2 @lg:grid-cols-[40%_1fr]">
           <label htmlFor="pump-efficiency">Efficiency override</label>
           <div className="relative">
@@ -300,15 +275,16 @@ export function CalculatorPanel({
           <span className="text-xs text-muted-foreground">
             {!active.length
               ? "Select pumps to include in the estimate."
-              : !spm
-                ? "Enter a shared SPM to estimate flow."
+              : flow === null
+                ? "Enter valid pump rates."
                 : "Estimated combined output"}
           </span>
         </div>
         <p className="flex items-start gap-2 rounded-lg bg-info-bg p-2.5 text-xs text-info-fg">
           <Info className="size-4 shrink-0" />
-          Flow uses each active pump’s displacement × SPM. An override replaces
-          the saved efficiency for this estimate only.
+          Blank pump rates use the default SPM or zero. Enter 0 to stop a pump.
+          An efficiency override replaces the saved efficiency for this estimate
+          only.
         </p>
       </div>
     </section>

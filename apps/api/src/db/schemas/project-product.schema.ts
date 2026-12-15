@@ -1,3 +1,4 @@
+import { PROJECT_PRODUCT_ORIGINS } from "@mud-ops/constants"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -11,10 +12,10 @@ import { products } from "./product.schema"
 import { projects } from "./project.schema"
 import { id, timestamps } from "./shared/columns.schema"
 
-export const projectProductOrigin = pgEnum("project_product_origin", [
-  "foreign",
-  "local",
-])
+export const projectProductOrigin = pgEnum(
+  "project_product_origin",
+  PROJECT_PRODUCT_ORIGINS,
+)
 
 export const projectProducts = pgTable(
   "project_products",
