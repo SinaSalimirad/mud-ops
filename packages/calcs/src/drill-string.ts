@@ -1,5 +1,6 @@
 import { type BhaComponent, type BhaGeometry, calculateBha } from "./bha"
 import type { BhaSection } from "./bha-annulus"
+import { calculateCirculation } from "./circulation"
 import { fromSI } from "./units"
 
 type Pipe = BhaGeometry & {
@@ -78,19 +79,19 @@ export function calculateStringCirculation(
     throw new RangeError("Pump displacement must be positive.")
   if (spm !== null && (!Number.isFinite(spm) || spm <= 0))
     throw new RangeError("SPM must be positive.")
-  function strokes(volume: number | null) {
-    return volume === null || gallons_per_stroke === null
-      ? null
-      : fromSI("volume", volume, "gal") / gallons_per_stroke
-  }
-  const to_bit_strokes = strokes(internal_m3)
-  const bottoms_up_strokes = strokes(annular_m3)
+  const result = calculateCirculation(
+    { internal_m3, annular_m3 },
+    gallons_per_stroke === null
+      ? []
+      : [{ id: "single", gallons_per_stroke, spm: spm ?? 1 }],
+  )
+  const pump = result.pumps[0]
   return {
-    flow_gpm: gallons_per_stroke === null || spm === null ? null : gallons_per_stroke * spm,
-    to_bit_strokes,
-    bottoms_up_strokes,
-    total_strokes: to_bit_strokes === null || bottoms_up_strokes === null ? null : to_bit_strokes + bottoms_up_strokes,
-    to_bit_minutes: to_bit_strokes === null || spm === null ? null : to_bit_strokes / spm,
-    bottoms_up_minutes: bottoms_up_strokes === null || spm === null ? null : bottoms_up_strokes / spm,
+    flow_gpm: gallons_per_stroke === null || spm === null ? null : result.total_flow_gpm,
+    to_bit_strokes: pump?.to_bit_strokes ?? null,
+    bottoms_up_strokes: pump?.bottoms_up_strokes ?? null,
+    total_strokes: pump?.total_strokes ?? null,
+    to_bit_minutes: spm === null ? null : result.to_bit_minutes,
+    bottoms_up_minutes: spm === null ? null : result.bottoms_up_minutes,
   }
 }

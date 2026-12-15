@@ -347,6 +347,20 @@ export async function seed() {
             rod_diameter: null,
           }),
         })),
+        // A second pump lets the demo exercise simultaneous circulation.
+        {
+          id: "a10dd007-0000-4000-8000-000000000005",
+          well_id: wellIds[1],
+          ...pumpSchema.parse({
+            number: 2,
+            type: "triplex",
+            model: "Demo triplex",
+            stroke_length: 12,
+            efficiency: 95,
+            liner_diameter: 6.5,
+            rod_diameter: null,
+          }),
+        },
         // A separate illustrative Duplex example for Pars 02.
         {
           id: "a10dd007-0000-4000-8000-000000000004",

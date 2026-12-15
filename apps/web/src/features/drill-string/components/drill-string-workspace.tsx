@@ -1,18 +1,21 @@
 import { calculateDrillString } from "@mud-ops/calcs"
 import { type BhaComponentRecord, type DrillStringInput, isBitComponent } from "@mud-ops/schemas"
-import { Copy, DrillIcon, Pencil, Plus, Trash2 } from "lucide-react"
+import { Copy, DrillIcon, LayersIcon, Pencil, Plus, RepeatIcon, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BhaGeometry, dimension } from "@/features/bha/components/bha-geometry"
 import { useBhas, useBitConfiguration } from "@/features/bha/data"
 import { WellWorkspaceHeading } from "@/features/wellbore/components/wellbore-header"
 import { useWellboreData } from "@/features/wellbore/workspace-data"
 import { Choice } from "@/features/wells/components/well-choice"
 import { useDrillStrings } from "../data"
-import { CirculationPanel, DrillStringCalculations, type StringSummary, volume } from "./drill-string-calculations"
+import type { DrillStringView } from "../navigation"
+import { CirculationPanel } from "./circulation-panel"
+import { DrillStringCalculations, type StringSummary, volume } from "./drill-string-calculations"
 import { DrillStringDialog, type StringEditor } from "./drill-string-dialog"
 
 function BitTfa({ wellId, number, componentId }: { wellId: string; number: number; componentId: string }) {
@@ -80,11 +83,13 @@ function StringTable({ rows, summary, bhaCount, selected, onSelect }: {
   )
 }
 
-export function DrillStringWorkspace({ well, wellOptions, stringId, choose }: {
+export function DrillStringWorkspace({ well, wellOptions, stringId, choose, view, onViewChange }: {
   well: { id: string; name: string }
   wellOptions: { value: string; label: string }[]
   stringId?: string
   choose: (wellId: string, stringId?: string) => void
+  view: DrillStringView
+  onViewChange: (view: DrillStringView) => void
 }) {
   const wellId = well.id
   const { query, mutation } = useDrillStrings(wellId)
@@ -203,16 +208,49 @@ export function DrillStringWorkspace({ well, wellOptions, stringId, choose }: {
           {bits.length > 1 && <p className="text-sm text-muted-foreground">Multiple bits found; a single effective TFA cannot be inferred.</p>}
           {wellbore.isError && <p role="alert" className="text-sm text-danger-fg">Actual wellbore unavailable. Annular calculations are incomplete. <Button variant="outline" onClick={() => void wellbore.refetch()}>Retry</Button></p>}
           {calculationError && <p role="alert" className="text-sm text-danger-fg">{calculationError}</p>}
-          <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div className="min-w-0 space-y-4">
-              <StringTable rows={rows} bhaCount={bha.components.length} summary={summary} selected={selected?.id} onSelect={setSelectedId} />
-              {summary && <DrillStringCalculations summary={summary} />}
-              {summary && <CirculationPanel key={active.id} wellId={wellId} summary={summary} />}
+          <Tabs
+            value={view}
+            onValueChange={(next) => {
+              if (next === "configuration" || next === "circulation")
+                onViewChange(next)
+            }}
+          >
+            <div className="overflow-x-auto border-b pb-2">
+              <TabsList
+                aria-label="Drill string views"
+                variant="line"
+                activateOnFocus={false}
+                className="h-10! gap-2 p-0 sm:gap-4"
+              >
+                <TabsTrigger value="configuration" className="h-10 min-h-10 shrink-0 gap-2 px-2 after:bg-nav-active">
+                  <LayersIcon /> Configuration
+                </TabsTrigger>
+                <TabsTrigger value="circulation" className="h-10 min-h-10 shrink-0 gap-2 px-2 after:bg-nav-active">
+                  <RepeatIcon /> Circulation
+                </TabsTrigger>
+              </TabsList>
             </div>
-            <div className="min-w-0 @min-[1000px]:sticky @min-[1000px]:top-4">
-              <BhaGeometry key={active.id} title="Drill string geometry" rows={rows} selected={selected} onSelect={setSelectedId} />
-            </div>
-          </div>
+            <TabsContent value="configuration" className="min-w-0">
+              <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <div className="min-w-0 space-y-4">
+                  <StringTable rows={rows} bhaCount={bha.components.length} summary={summary} selected={selected?.id} onSelect={setSelectedId} />
+                  {summary && <DrillStringCalculations summary={summary} />}
+                </div>
+                <div className="min-w-0 @min-[1000px]:sticky @min-[1000px]:top-4">
+                  <BhaGeometry key={active.id} title="Drill string geometry" rows={rows} selected={selected} onSelect={setSelectedId} />
+                </div>
+              </div>
+            </TabsContent>
+            <TabsContent value="circulation" className="min-w-0" keepMounted>
+              {summary ? (
+                <CirculationPanel key={active.id} wellId={wellId} summary={summary} />
+              ) : (
+                <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+                  Valid drill string geometry is required for circulation estimates.
+                </p>
+              )}
+            </TabsContent>
+          </Tabs>
         </>
       )}
       {editor && <DrillStringDialog editor={editor} assemblies={assemblies} pending={busy} error={error} onClose={() => setEditor(undefined)} onSave={(input) => void save(input)} />}
