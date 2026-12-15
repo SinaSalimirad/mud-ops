@@ -1,4 +1,5 @@
 import {
+  bhaCreateSchema,
   organizationCreateSchema,
   projectCreateSchema,
   pumpSchema,
@@ -6,8 +7,10 @@ import {
   wellboreGeometryPlannedCreateSchema,
   wellCreateSchema,
 } from "@mud-ops/schemas"
+import { eq } from "drizzle-orm"
 import { env } from "../configs/env.config"
 import { closeDb, db } from "./index"
+import { bottomHoleAssemblies } from "./schemas/bha.schema"
 import { organizations } from "./schemas/organization.schema"
 import { products } from "./schemas/product.schema"
 import { projects } from "./schemas/project.schema"
@@ -275,6 +278,43 @@ export async function seed() {
       .onConflictDoNothing({ target: wells.id })
       .returning({ id: wells.id })
 
+    // Seed a complete BHA only on an empty well. Never refill edited positions.
+    const wellId = wellIds[0]
+    await tx
+      .select({ id: wells.id })
+      .from(wells)
+      .where(eq(wells.id, wellId))
+      .for("update")
+    const [existing] = await tx
+      .select({ id: bottomHoleAssemblies.id })
+      .from(bottomHoleAssemblies)
+      .where(eq(bottomHoleAssemblies.well_id, wellId))
+      .limit(1)
+    let bhaComponents = 0
+    if (!existing) {
+      const { components } = bhaCreateSchema.parse({
+        components: [
+          { name: "Bit", length_m: 0.35, od_inch: "8 1/2" },
+          {
+            name: "Drill collar",
+            length_m: 9.15,
+            od_inch: "6 1/2",
+            id_inch: "2 13/16",
+          },
+        ],
+      })
+      await tx.insert(bottomHoleAssemblies).values(
+        components.map((component, index) => ({
+          ...component,
+          id: `a10dd008-0000-4000-8000-00000000000${index + 1}`,
+          well_id: wellId,
+          number: 1,
+          position: index + 1,
+        })),
+      )
+      bhaComponents = components.length
+    }
+
     // Pars 01 mirrors the three FH 1500 pumps in the sample DMR workbooks.
     const pumpRows = await tx
       .insert(pumps)
@@ -427,6 +467,7 @@ export async function seed() {
       projects: projectRows.length,
       wells: wellRows.length,
       pumps: pumpRows.length,
+      bhaComponents,
       actual: actualCount,
       planned: plannedCount,
     }

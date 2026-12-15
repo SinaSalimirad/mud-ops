@@ -57,6 +57,13 @@
       "when": 1797313308551,
       "tag": "0007_well_pumps",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797318342017,
+      "tag": "0008_bottom_hole_assemblies",
+      "breakpoints": true
     }
   ]
 }

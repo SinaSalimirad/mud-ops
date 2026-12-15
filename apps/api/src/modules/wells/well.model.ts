@@ -14,6 +14,7 @@ export const wellModel = {
       id: z.uuid(),
       name: z.string(),
       pumps: z.number().int(),
+      bhaComponents: z.number().int(),
       actualSections: z.number().int(),
       plannedSections: z.number().int(),
     }),

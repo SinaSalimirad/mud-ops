@@ -1,6 +1,13 @@
 "use client"
 
-import { BlocksIcon, Folder, GaugeIcon, LayersIcon, LayoutListIcon } from "lucide-react"
+import {
+  BlocksIcon,
+  DrillIcon,
+  Folder,
+  GaugeIcon,
+  LayersIcon,
+  LayoutListIcon,
+} from "lucide-react"
 import type * as React from "react"
 import { Rig } from "@/components/icons/rig"
 import { NavProjects } from "@/components/nav-projects"
@@ -34,6 +41,7 @@ const data = {
       icon: <Rig />,
     },
     { name: "Wellbore", url: "/wellbore", icon: <LayersIcon /> },
+    { name: "BHA", url: "/bha", icon: <DrillIcon /> },
     { name: "Mud Pumps", url: "/mud-pumps", icon: <GaugeIcon /> },
     {
       name: "Products",

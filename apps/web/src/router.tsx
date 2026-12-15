@@ -64,6 +64,29 @@ const wellboreRoute = createRoute({
   staticData: { breadcrumb: "Wellbore" },
 })
 
+const BhaEntry = lazy(() => import("@/page/bha-page"))
+const bhaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/bha",
+  validateSearch: (
+    input: Record<string, unknown>,
+  ): { wellId?: string; number?: number } => ({
+    wellId: typeof input.wellId === "string" ? input.wellId : undefined,
+    number:
+      typeof input.number === "number" &&
+      Number.isSafeInteger(input.number) &&
+      input.number > 0
+        ? input.number
+        : undefined,
+  }),
+  component: () => (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <BhaEntry />
+    </Suspense>
+  ),
+  staticData: { breadcrumb: "BHA" },
+})
+
 const MudPumpsEntry = lazy(() =>
   import("@/page/mud-pumps-page").then((module) => ({
     default: module.MudPumpsPage,
@@ -114,6 +137,7 @@ export const router = createRouter({
     indexRoute,
     projectsRoute,
     wellboreRoute,
+    bhaRoute,
     mudPumpsRoute,
     productsRoute,
     inventoryRoute,

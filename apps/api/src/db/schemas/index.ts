@@ -1,3 +1,4 @@
+export * from "./bha.schema"
 export * from "./organization.schema"
 export * from "./product.schema"
 export * from "./project.schema"

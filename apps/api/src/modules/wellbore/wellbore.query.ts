@@ -32,13 +32,16 @@ export const wellboreQuery = {
     const [well] = await (lock ? query.for("update") : query)
     return well
   },
+  actualSections(wellId: string, tx: Transaction) {
+    return tx
+      .select()
+      .from(actual)
+      .where(eq(actual.well_id, wellId))
+      .orderBy(asc(actual.top_md_m), asc(actual.bottom_md_m), asc(actual.id))
+  },
   workspace(wellId: string, tx: Transaction) {
     return Promise.all([
-      tx
-        .select()
-        .from(actual)
-        .where(eq(actual.well_id, wellId))
-        .orderBy(asc(actual.top_md_m), asc(actual.bottom_md_m), asc(actual.id)),
+      wellboreQuery.actualSections(wellId, tx),
       tx
         .select()
         .from(planned)

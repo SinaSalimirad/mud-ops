@@ -27,24 +27,23 @@ const viewIcons = {
   planned: ClipboardListIcon,
 }
 
-export function WellboreHeader({
-  wellId,
-  refreshing,
+export function WellWorkspaceHeading({
+  well,
+  switchWell,
   pending,
-  actions,
+  title,
+  icon,
 }: {
-  wellId: string
-  refreshing: boolean
+  well: { id: string; name: string }
+  switchWell: (id: string) => void
   pending: boolean
-  actions?: ReactNode
+  title: string
+  icon: ReactNode
 }) {
-  const { well, switchWell } = useActiveWell()
   const wells = useWells()
+  const wellId = well.id
   return (
-    <header className="relative min-w-0 space-y-3">
-      <div className="absolute top-0 right-0">
-        {refreshing && <RefreshingIndicator />}
-      </div>
+    <>
       <nav
         aria-label="Well breadcrumb"
         className="flex min-h-4 min-w-0 items-center gap-2 pr-28 text-xs text-muted-foreground"
@@ -63,8 +62,8 @@ export function WellboreHeader({
       </nav>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <LayersIcon aria-hidden="true" className="size-7 shrink-0" />
-          <h1 className="text-[30px] font-bold leading-tight">Wellbore</h1>
+          {icon}
+          <h1 className="text-[30px] font-bold leading-tight">{title}</h1>
         </div>
         <div className="flex min-w-0 items-center gap-3">
           <Select
@@ -101,34 +100,91 @@ export function WellboreHeader({
           </Select>
         </div>
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-2 border-b pb-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-4">
-        <div className="min-w-0 overflow-x-auto overflow-y-hidden pb-2">
-          <TabsList
-            aria-label="Wellbore views"
-            variant="line"
-            activateOnFocus={false}
-            className="h-10! gap-2 p-0 sm:gap-4"
-          >
-            {wellboreViews.map((item) => {
-              const Icon = viewIcons[item.value]
-              return (
-                <TabsTrigger
-                  key={item.value}
-                  value={item.value}
-                  disabled={pending}
-                  className="h-10 min-h-10 shrink-0 gap-2 px-2 after:bg-nav-active"
-                >
-                  <Icon aria-hidden="true" className="size-4" />
-                  {item.label}
-                </TabsTrigger>
-              )
-            })}
-          </TabsList>
-        </div>
-        <div className="flex min-h-10 items-center justify-end lg:min-w-48 [&_button]:h-10 [&_button]:whitespace-nowrap">
-          {actions}
-        </div>
+    </>
+  )
+}
+
+export function WellboreHeader({
+  wellId,
+  refreshing,
+  pending,
+  actions,
+}: {
+  wellId: string
+  refreshing: boolean
+  pending: boolean
+  actions?: ReactNode
+}) {
+  const { well, switchWell } = useActiveWell()
+  return (
+    <header className="relative min-w-0 space-y-3">
+      <div className="absolute top-0 right-0">
+        {refreshing && <RefreshingIndicator />}
       </div>
+      <WellWorkspaceHeading
+        well={{ id: wellId, name: well.name }}
+        switchWell={switchWell}
+        pending={pending}
+        title="Wellbore"
+        icon={<LayersIcon aria-hidden="true" className="size-7 shrink-0" />}
+      />
+      <WorkspaceTabBar
+        label="Wellbore views"
+        items={wellboreViews.map((item) => ({
+          ...item,
+          icon: viewIcons[item.value],
+        }))}
+        pending={pending}
+        actions={actions}
+      />
     </header>
+  )
+}
+
+export function WorkspaceTabBar({
+  label,
+  items,
+  pending,
+  actions,
+}: {
+  label: string
+  items: readonly {
+    value: string
+    label: string
+    icon: typeof LayersIcon
+    disabled?: boolean
+  }[]
+  pending: boolean
+  actions: ReactNode
+}) {
+  return (
+    <div className="grid min-w-0 grid-cols-1 gap-2 border-b pb-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-4">
+      <div className="min-w-0 overflow-x-auto overflow-y-hidden pb-2">
+        <TabsList
+          aria-label={label}
+          variant="line"
+          activateOnFocus={false}
+          className="h-10! gap-2 p-0 sm:gap-4"
+        >
+          {items.map((item) => {
+            const Icon = item.icon
+            return (
+              <TabsTrigger
+                key={item.value}
+                value={item.value}
+                disabled={pending || item.disabled}
+                className="h-10 min-h-10 shrink-0 gap-2 px-2 after:bg-nav-active"
+              >
+                <Icon aria-hidden="true" className="size-4" />
+                {item.label}
+              </TabsTrigger>
+            )
+          })}
+        </TabsList>
+      </div>
+      <div className="flex min-h-10 items-center justify-end lg:min-w-48 [&_button]:h-10 [&_button]:whitespace-nowrap">
+        {actions}
+      </div>
+    </div>
   )
 }

@@ -2,6 +2,7 @@ import { DEFAULT_WELL_UNITS } from "@mud-ops/constants"
 import { type Well, type WellUnits, wellUnitsSchema } from "@mud-ops/schemas"
 import { and, count, desc, eq } from "drizzle-orm"
 import { db, type Transaction } from "../../db"
+import { bottomHoleAssemblies as bha } from "../../db/schemas/bha.schema"
 import { pumps } from "../../db/schemas/pump.schema"
 import { wellUnits } from "../../db/schemas/unit.schema"
 import { wells } from "../../db/schemas/well.schema"
@@ -122,6 +123,10 @@ export const wellQuery = {
   },
 
   async deletionCounts(id: string, tx: Transaction) {
+    const [bhaCount] = await tx
+      .select({ total: count() })
+      .from(bha)
+      .where(eq(bha.well_id, id))
     const [pumpCount] = await tx
       .select({ total: count() })
       .from(pumps)
@@ -136,6 +141,7 @@ export const wellQuery = {
       .where(eq(wellboreGeometryPlanned.well_id, id))
     return {
       pumps: pumpCount?.total ?? 0,
+      bhaComponents: bhaCount.total,
       actualSections: actual?.total ?? 0,
       plannedSections: planned?.total ?? 0,
     }
@@ -148,6 +154,7 @@ export const wellQuery = {
     await tx
       .delete(wellboreGeometryPlanned)
       .where(eq(wellboreGeometryPlanned.well_id, id))
+    await tx.delete(bha).where(eq(bha.well_id, id))
     await tx.delete(pumps).where(eq(pumps.well_id, id))
     await tx.delete(wells).where(eq(wells.id, id))
   },

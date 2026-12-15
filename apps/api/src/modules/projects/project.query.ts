@@ -2,6 +2,7 @@ import { PROJECT_ORGANIZATION_ROLES } from "@mud-ops/constants"
 import type { OrganizationSummary, Project } from "@mud-ops/schemas"
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm"
 import { type DB, db, type Transaction } from "../../db"
+import { bottomHoleAssemblies as bha } from "../../db/schemas/bha.schema"
 import { organizations } from "../../db/schemas/organization.schema"
 import { projects } from "../../db/schemas/project.schema"
 import { projectOrganizations } from "../../db/schemas/project-organization.schema"
@@ -176,6 +177,11 @@ export const projectQuery = {
       .select({ total: count() })
       .from(wells)
       .where(eq(wells.project_id, id))
+    const [bhaCount] = await tx
+      .select({ total: count() })
+      .from(bha)
+      .innerJoin(wells, eq(wells.id, bha.well_id))
+      .where(eq(wells.project_id, id))
     const [pumpCount] = await tx
       .select({ total: count() })
       .from(pumps)
@@ -194,6 +200,7 @@ export const projectQuery = {
     return {
       wells: wellCount?.total ?? 0,
       pumps: pumpCount?.total ?? 0,
+      bhaComponents: bhaCount.total,
       actualSections: actual?.total ?? 0,
       plannedSections: planned?.total ?? 0,
     }
@@ -214,6 +221,7 @@ export const projectQuery = {
       await tx
         .delete(wellboreGeometryPlanned)
         .where(inArray(wellboreGeometryPlanned.well_id, ids))
+      await tx.delete(bha).where(inArray(bha.well_id, ids))
       await tx.delete(pumps).where(inArray(pumps.well_id, ids))
       await tx.delete(wells).where(inArray(wells.id, ids))
     }

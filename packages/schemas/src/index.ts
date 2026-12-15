@@ -1,3 +1,4 @@
+export * from "./bha.schema"
 export {
   type OrganizationCreate,
   type OrganizationSummary,

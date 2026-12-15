@@ -46,6 +46,7 @@ export function DeleteWellDialog({
     forceDelete ||
     (details !== undefined &&
       (details.pumps > 0 ||
+        details.bhaComponents > 0 ||
         details.actualSections > 0 ||
         details.plannedSections > 0))
   const error = cascade ? deleteAll.error : deletion.error
@@ -177,7 +178,7 @@ export function DeleteWellDialog({
             </p>
             <DialogDescription>
               Deleting this well will permanently remove its actual and planned
-              wellbore geometry and pumps.
+              wellbore geometry, BHA components and pumps.
             </DialogDescription>
           </div>
 
@@ -220,6 +221,7 @@ export function DeleteWellDialog({
                   {[
                     ["Well", 1],
                     ["Pumps", details.pumps],
+                    ["BHA components", details.bhaComponents],
                     ["Actual wellbore sections", details.actualSections],
                     ["Planned wellbore sections", details.plannedSections],
                   ].map(([label, value]) => (

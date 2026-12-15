@@ -51,6 +51,7 @@ export function DeleteProjectDialog({
     (details !== undefined &&
       (details.wells > 0 ||
         details.pumps > 0 ||
+        details.bhaComponents > 0 ||
         details.actualSections > 0 ||
         details.plannedSections > 0))
   const error = cascade ? deleteAll.error : deletion.error
@@ -185,8 +186,8 @@ export function DeleteProjectDialog({
             </p>
             <DialogDescription>
               Deleting this project will permanently remove its wells, actual
-              and planned wellbore sections, pumps, and organization
-              assignments.
+              and planned wellbore sections, BHA components, pumps, and
+              organization assignments.
             </DialogDescription>
           </div>
 
@@ -230,6 +231,7 @@ export function DeleteProjectDialog({
                     ["Project", 1],
                     ["Wells", details.wells],
                     ["Pumps", details.pumps],
+                    ["BHA components", details.bhaComponents],
                     ["Actual wellbore sections", details.actualSections],
                     ["Planned wellbore sections", details.plannedSections],
                     ["Organization assignments", "All linked assignments"],
