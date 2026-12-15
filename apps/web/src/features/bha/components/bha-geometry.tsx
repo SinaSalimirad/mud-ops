@@ -30,12 +30,14 @@ export function BhaGeometry({
   onSelect,
   loading = false,
   failed = false,
+  title = "BHA geometry",
 }: {
   rows: BhaComponentRecord[]
   selected: BhaComponentRecord | undefined
   onSelect: (id: string) => void
   loading?: boolean
   failed?: boolean
+  title?: string
 }) {
   const [zoom, setZoom] = useState(1)
   const [labels, setLabels] = useState(true)
@@ -79,7 +81,7 @@ export function BhaGeometry({
   const unavailable = loading || failed || !rows.length
   const content = (
     <section
-      aria-label="BHA geometry"
+      aria-label={title}
       className={
         expanded
           ? "@container flex h-full min-h-0 flex-col overflow-hidden rounded-xl bg-card"
@@ -87,7 +89,7 @@ export function BhaGeometry({
       }
     >
       <CardHeading
-        title="BHA geometry"
+        title={title}
         action={
           <div className="flex flex-wrap items-center gap-1">
             <Button
@@ -177,7 +179,7 @@ export function BhaGeometry({
         ref={viewport}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable diagram accepts keyboard focus for scrolling and explicit wheel zoom.
         tabIndex={0}
-        aria-label="BHA viewport"
+        aria-label={title + " viewport"}
         title="Drag the background to pan. Focus the viewer and use Ctrl + wheel to zoom."
         onPointerDown={(e) => {
           if (
@@ -227,7 +229,7 @@ export function BhaGeometry({
             role="status"
             className="grid min-h-72 place-items-center text-center text-sm font-normal text-muted-foreground"
           >
-            Unable to load BHA geometry. Retry loading the table.
+            Unable to load geometry. Retry loading the table.
           </div>
         ) : !rows.length ? (
           <div className="grid min-h-72 place-items-center text-sm text-muted-foreground">
@@ -302,7 +304,7 @@ export function BhaGeometry({
         showCloseButton={false}
         className="h-[calc(100dvh-2rem)] max-w-[90rem] gap-0 overflow-hidden p-0"
       >
-        <DialogTitle className="sr-only">BHA geometry</DialogTitle>
+        <DialogTitle className="sr-only">{title}</DialogTitle>
         <DialogDescription className="sr-only">
           Expanded engineering schematic
         </DialogDescription>

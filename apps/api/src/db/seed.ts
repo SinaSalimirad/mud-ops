@@ -10,6 +10,7 @@ import {
 import { eq } from "drizzle-orm"
 import { env } from "../configs/env.config"
 import { closeDb, db } from "./index"
+import { seedDrillStrings } from "./seed-drill-strings"
 import { bottomHoleAssemblies } from "./schemas/bha.schema"
 import { organizations } from "./schemas/organization.schema"
 import { products } from "./schemas/product.schema"
@@ -320,7 +321,7 @@ export async function seed() {
       await tx.insert(bottomHoleAssemblies).values(
         components.map((component, index) => ({
           ...component,
-          id: `a10dd008-0000-4000-8000-00000000000${index + 1}`,
+          id: `a10dd008-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
           well_id: wellId,
           number: 1,
           position: index + 1,
@@ -474,6 +475,7 @@ export async function seed() {
         .returning({ id: wellboreGeometryPlanned.id })
       plannedCount += planned.length
     }
+    const drillStringSeed = await seedDrillStrings(tx, wellIds[1])
     return {
       organizations: organizationRows.length,
       products: productRows.length,
@@ -481,7 +483,9 @@ export async function seed() {
       projects: projectRows.length,
       wells: wellRows.length,
       pumps: pumpRows.length,
-      bhaComponents,
+      bhaComponents: bhaComponents + drillStringSeed.bhaComponents,
+      drillStrings: drillStringSeed.drillStrings,
+      drillStringPipes: drillStringSeed.drillStringPipes,
       actual: actualCount,
       planned: plannedCount,
     }

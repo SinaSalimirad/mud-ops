@@ -1,5 +1,6 @@
 export * from "./bha.schema"
 export * from "./bit-nozzles.schema"
+export * from "./drill-string.schema"
 export * from "./organization.schema"
 export * from "./product.schema"
 export * from "./project.schema"

@@ -6,7 +6,9 @@ import {
   type BitConfiguration,
   isBitComponent,
 } from "@mud-ops/schemas"
+import { and, eq } from "drizzle-orm"
 import { db, type Transaction } from "../../db"
+import { drillStrings } from "../../db/schemas/drill-string.schema"
 import { wellboreQuery } from "../wellbore/wellbore.query"
 import { BhaError } from "./bha.error"
 import { bhaQuery } from "./bha.query"
@@ -34,6 +36,14 @@ async function requireBit(tx: Transaction, key: BhaKey, componentId: string) {
   if (!component) throw new BhaError(404, "BHA component not found.")
   if (!isBitComponent(component.name))
     throw new BhaError(422, "Select a bit component to configure nozzles.")
+}
+
+async function ensureBhaNotReferenced(tx: Transaction, key: BhaKey) {
+  const [reference] = await tx.select({ id: drillStrings.id })
+    .from(drillStrings)
+    .where(and(eq(drillStrings.well_id, key.id), eq(drillStrings.bha_number, key.number)))
+    .limit(1)
+  if (reference) throw new BhaError(409, "Remove or change the drill string that uses this BHA first.")
 }
 
 function bitResponse(configuration: BitConfiguration | null) {
@@ -158,6 +168,8 @@ export const bhaService = {
   removeComponent(key: BhaKey, id: string) {
     return write(key.id, async (tx) => {
       const ids = await componentIds(tx, key)
+      if (ids.length === 1 && ids[0] === id)
+        await ensureBhaNotReferenced(tx, key)
       await bhaQuery.remove(tx, key, id)
       if (ids.at(-1) !== id)
         await bhaQuery.reorder(
@@ -168,7 +180,10 @@ export const bhaService = {
     })
   },
   remove(key: BhaKey) {
-    return write(key.id, (tx) => bhaQuery.remove(tx, key))
+    return write(key.id, async (tx) => {
+      await ensureBhaNotReferenced(tx, key)
+      await bhaQuery.remove(tx, key)
+    })
   },
   reorder(key: BhaKey, ids: string[]) {
     return write(key.id, async (tx) => {

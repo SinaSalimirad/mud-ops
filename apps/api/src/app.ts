@@ -1,5 +1,6 @@
 import { Elysia } from "elysia"
 import { bhaRoutes } from "./modules/bha/bha.route"
+import { drillStringRoutes } from "./modules/drill-strings/drill-string.route"
 import { organizationRoutes } from "./modules/organizations/organization.route"
 import { productRoutes } from "./modules/products/product.route"
 import { projectProductRoutes } from "./modules/project-products/project-product.route"
@@ -20,6 +21,7 @@ export const app = new Elysia({ normalize: false })
   .use(wellRoutes)
   .use(pumpRoutes)
   .use(bhaRoutes)
+  .use(drillStringRoutes)
   .use(wellboreRoutes)
 
 export type App = typeof app

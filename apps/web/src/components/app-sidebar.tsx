@@ -5,6 +5,7 @@ import {
   DrillIcon,
   Folder,
   GaugeIcon,
+  Link2Icon,
   LayersIcon,
   LayoutListIcon,
 } from "lucide-react"
@@ -42,6 +43,7 @@ const data = {
     },
     { name: "Wellbore", url: "/wellbore", icon: <LayersIcon /> },
     { name: "BHA", url: "/bha", icon: <DrillIcon /> },
+    { name: "Drill String", url: "/drill-string", icon: <Link2Icon /> },
     { name: "Mud Pumps", url: "/mud-pumps", icon: <GaugeIcon /> },
     {
       name: "Products",
