@@ -17,6 +17,7 @@ export {
   projectShape,
   projectUpdateSchema,
 } from "./project.schema"
+export * from "./pump.schema"
 export {
   rigTypeSchema,
   type Well,

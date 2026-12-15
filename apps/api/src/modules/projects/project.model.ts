@@ -26,6 +26,7 @@ export const projectModel = {
       id: z.uuid(),
       name: z.string(),
       wells: z.number().int(),
+      pumps: z.number().int(),
       actualSections: z.number().int(),
       plannedSections: z.number().int(),
     }),

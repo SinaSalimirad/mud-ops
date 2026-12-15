@@ -50,6 +50,13 @@
       "when": 1797148800001,
       "tag": "0006_archive_retired_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797313308551,
+      "tag": "0007_well_pumps",
+      "breakpoints": true
     }
   ]
 }

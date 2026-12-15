@@ -1,6 +1,7 @@
 import {
   organizationCreateSchema,
   projectCreateSchema,
+  pumpSchema,
   wellboreGeometryCreateSchema,
   wellboreGeometryPlannedCreateSchema,
   wellCreateSchema,
@@ -11,6 +12,7 @@ import { organizations } from "./schemas/organization.schema"
 import { products } from "./schemas/product.schema"
 import { projects } from "./schemas/project.schema"
 import { projectOrganizations } from "./schemas/project-organization.schema"
+import { pumps } from "./schemas/pump.schema"
 import { wells } from "./schemas/well.schema"
 import {
   wellboreGeometries,
@@ -272,6 +274,43 @@ export async function seed() {
       ])
       .onConflictDoNothing({ target: wells.id })
       .returning({ id: wells.id })
+
+    // Pars 01 mirrors the three FH 1500 pumps in the sample DMR workbooks.
+    const pumpRows = await tx
+      .insert(pumps)
+      .values([
+        ...[6, 6, 6.5].map((liner_diameter, index) => ({
+          id: `a10dd007-0000-4000-8000-00000000000${index + 1}`,
+          well_id: wellIds[0],
+          ...pumpSchema.parse({
+            number: index + 1,
+            type: "triplex",
+            model: "FH 1500",
+            stroke_length: 12,
+            efficiency: 95,
+            liner_diameter,
+            rod_diameter: null,
+          }),
+        })),
+        // A separate illustrative Duplex example for Pars 02.
+        {
+          id: "a10dd007-0000-4000-8000-000000000004",
+          well_id: wellIds[1],
+          ...pumpSchema.parse({
+            number: 1,
+            type: "duplex",
+            model: null,
+            stroke_length: 12,
+            efficiency: 95,
+            liner_diameter: 6,
+            rod_diameter: 2.5,
+          }),
+        },
+      ])
+      // Preserve both edited seed rows and user-created pump numbers.
+      .onConflictDoNothing()
+      .returning({ id: pumps.id })
+
     let actualCount = 0
     let plannedCount = 0
     for (const [index, well_id] of wellIds.entries()) {
@@ -387,6 +426,7 @@ export async function seed() {
       organizationAssignments: assignmentRows.length,
       projects: projectRows.length,
       wells: wellRows.length,
+      pumps: pumpRows.length,
       actual: actualCount,
       planned: plannedCount,
     }

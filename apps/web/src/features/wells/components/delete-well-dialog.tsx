@@ -45,7 +45,9 @@ export function DeleteWellDialog({
   const cascade =
     forceDelete ||
     (details !== undefined &&
-      (details.actualSections > 0 || details.plannedSections > 0))
+      (details.pumps > 0 ||
+        details.actualSections > 0 ||
+        details.plannedSections > 0))
   const error = cascade ? deleteAll.error : deletion.error
   const form = useForm({
     defaultValues: { confirmation: "" },
@@ -175,7 +177,7 @@ export function DeleteWellDialog({
             </p>
             <DialogDescription>
               Deleting this well will permanently remove its actual and planned
-              wellbore geometry.
+              wellbore geometry and pumps.
             </DialogDescription>
           </div>
 
@@ -217,6 +219,7 @@ export function DeleteWellDialog({
                 <tbody className="divide-y divide-border">
                   {[
                     ["Well", 1],
+                    ["Pumps", details.pumps],
                     ["Actual wellbore sections", details.actualSections],
                     ["Planned wellbore sections", details.plannedSections],
                   ].map(([label, value]) => (

@@ -1,3 +1,4 @@
+export { gallonsPerStroke } from "./pump"
 export {
   annularCapacity,
   annularVolume,

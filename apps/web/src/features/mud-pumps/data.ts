@@ -1,65 +1,42 @@
-export type MudPumpEquipment = {
-  id: string
-  number: number
-  model: string
-  type: string
-  strokeLengthIn: number
-  efficiencyPercent: number
-  linerDiameterIn: number
-  gallonsPerStroke: number
-  spm: number | null
-}
+import type { PumpInput } from "@mud-ops/schemas"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { api } from "@/lib/api"
 
-export const sampleMudPumpSnapshot: {
-  sourceWellName: string
-  sourceRigName: string
-  reportName: string
-  reportNumber: number
-  reportDateLabel: string
-  flowRateGpm: number
-  standpipePressurePsi: number
-  pumps: MudPumpEquipment[]
-} = {
-  sourceWellName: "PYW-24ST1",
-  sourceRigName: "GPTK-G2",
-  reportName: "DMR-SAVA-008",
-  reportNumber: 8,
-  reportDateLabel: "04 Aug 2026",
-  flowRateGpm: 352,
-  standpipePressurePsi: 1460,
-  pumps: [
-    {
-      id: "pump-1",
-      number: 1,
-      model: "FH 1500",
-      type: "Triplex",
-      strokeLengthIn: 12,
-      efficiencyPercent: 95,
-      linerDiameterIn: 6,
-      gallonsPerStroke: 4.19,
-      spm: 42,
+type Change =
+  | { kind: "save"; id?: string; input: PumpInput }
+  | { kind: "delete"; id: string }
+export function usePumps(id: string) {
+  const client = useQueryClient()
+  const endpoint = api.api.wells({ id }).pumps
+  const queryKey = ["pumps", id]
+  const query = useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const result = await endpoint.get({ fetch: { signal } })
+      if (result.error) throw new Error("Unable to load pumps.")
+      return result.data
     },
-    {
-      id: "pump-2",
-      number: 2,
-      model: "FH 1500",
-      type: "Triplex",
-      strokeLengthIn: 12,
-      efficiencyPercent: 95,
-      linerDiameterIn: 6,
-      gallonsPerStroke: 4.19,
-      spm: 42,
+  })
+  const mutation = useMutation({
+    mutationFn: async (change: Change) => {
+      const result =
+        change.kind === "delete"
+          ? await endpoint({ pumpId: change.id }).delete()
+          : change.id
+            ? await endpoint({ pumpId: change.id }).put(change.input)
+            : await endpoint.post(change.input)
+      if (result.error)
+        throw new Error(
+          result.error.status === 409
+            ? "This pump number is already in use."
+            : result.error.status === 404
+              ? "The well or pump no longer exists. Reload the page."
+              : "Could not update pumps. Check the entries and retry.",
+        )
     },
-    {
-      id: "pump-3",
-      number: 3,
-      model: "FH 1500",
-      type: "Triplex",
-      strokeLengthIn: 12,
-      efficiencyPercent: 95,
-      linerDiameterIn: 6.5,
-      gallonsPerStroke: 4.91,
-      spm: null,
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey })
     },
-  ],
+  })
+  return { query, mutation }
 }

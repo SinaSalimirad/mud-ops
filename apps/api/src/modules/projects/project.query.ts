@@ -5,6 +5,7 @@ import { type DB, db, type Transaction } from "../../db"
 import { organizations } from "../../db/schemas/organization.schema"
 import { projects } from "../../db/schemas/project.schema"
 import { projectOrganizations } from "../../db/schemas/project-organization.schema"
+import { pumps } from "../../db/schemas/pump.schema"
 import { wells } from "../../db/schemas/well.schema"
 import {
   wellboreGeometries,
@@ -175,6 +176,11 @@ export const projectQuery = {
       .select({ total: count() })
       .from(wells)
       .where(eq(wells.project_id, id))
+    const [pumpCount] = await tx
+      .select({ total: count() })
+      .from(pumps)
+      .innerJoin(wells, eq(wells.id, pumps.well_id))
+      .where(eq(wells.project_id, id))
     const [actual] = await tx
       .select({ total: count() })
       .from(wellboreGeometries)
@@ -187,6 +193,7 @@ export const projectQuery = {
       .where(eq(wells.project_id, id))
     return {
       wells: wellCount?.total ?? 0,
+      pumps: pumpCount?.total ?? 0,
       actualSections: actual?.total ?? 0,
       plannedSections: planned?.total ?? 0,
     }
@@ -207,6 +214,7 @@ export const projectQuery = {
       await tx
         .delete(wellboreGeometryPlanned)
         .where(inArray(wellboreGeometryPlanned.well_id, ids))
+      await tx.delete(pumps).where(inArray(pumps.well_id, ids))
       await tx.delete(wells).where(inArray(wells.id, ids))
     }
     // Organization assignments cascade; shared organization records are retained.
