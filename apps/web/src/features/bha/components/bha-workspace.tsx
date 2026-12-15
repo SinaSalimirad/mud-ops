@@ -31,7 +31,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react"
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useId, useState } from "react"
 import { RefreshingIndicator } from "@/components/shared/query-feedback"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -71,6 +71,15 @@ type Option = { value: string; label: string }
 type Editor = { kind: "create" | "add" | "edit"; row?: BhaComponentRecord }
 type Confirm = { number: number; row?: BhaComponentRecord }
 
+const equipmentOptions = BHA_COMPONENT_TYPES.map((value) => ({
+  value,
+  label: ["mwd", "lwd", "rss"].includes(value)
+    ? value.toUpperCase()
+    : value
+        .replaceAll("-", " ")
+        .replace(/\b\w/g, (letter) => letter.toUpperCase()),
+}))
+
 function assemblyLabel(number: number) {
   return "BHA #" + String(number).padStart(2, "0")
 }
@@ -93,21 +102,33 @@ function ComponentDialog({
   onClose: () => void
   onSave: (input: BhaComponentCreate) => void
 }) {
+  const id = useId()
+  const initialName = editor.row?.name ?? ""
   const [values, setValues] = useState({
-    name: editor.row?.name ?? "",
+    name: equipmentOptions.some((option) => option.value === initialName)
+      ? initialName
+      : "",
     length_m: editor.row ? String(editor.row.length_m) : "",
     od_inch: editor.row ? String(editor.row.od_inch) : "",
     id_inch: editor.row?.id_inch == null ? "" : String(editor.row.id_inch),
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const fields = [
-    { key: "name", label: "Name", placeholder: "e.g. Drill Collar" },
+    { key: "name", label: "Name", placeholder: "Select equipment" },
     { key: "length_m", label: "Length (m)", placeholder: "167.0000" },
     { key: "od_inch", label: "OD (in)", placeholder: "6 1/2" },
-    { key: "id_inch", label: "ID (in)", placeholder: "Unknown" },
+    { key: "id_inch", label: "ID (in)", placeholder: "2 13/16" },
   ] as const
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
+    if (!equipmentOptions.some((option) => option.value === values.name)) {
+      setErrors((previous) => ({
+        ...previous,
+        name: "Select an equipment name.",
+      }))
+      return
+    }
     const result = bhaComponentCreateSchema.safeParse({
       ...values,
       id_inch: values.id_inch.trim() === "" ? null : values.id_inch,
@@ -136,7 +157,7 @@ function ComponentDialog({
         if (!open && !pending) onClose()
       }}
     >
-      <DialogContent showCloseButton={!pending}>
+      <DialogContent showCloseButton={!pending} className="overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
@@ -145,48 +166,80 @@ function ComponentDialog({
               : "Enter the component geometry."}
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <div className="grid gap-4 px-4 sm:grid-cols-2">
+        <form
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
+          noValidate
+          onSubmit={submit}
+        >
+          <fieldset disabled={pending} className="grid gap-4 px-4 sm:grid-cols-2">
             {fields.map(({ key, label, placeholder }) => (
-              <div className="min-w-0 space-y-1.5" key={key}>
-                <label htmlFor={"bha-" + key} className="text-sm font-medium">
+              <div className="flex min-w-0 flex-col gap-1.5" key={key}>
+                <label htmlFor={`${id}-${key}`} className="text-sm font-medium">
                   {label}
                   {key === "id_inch" ? "" : " *"}
                 </label>
-                <Input
-                  id={"bha-" + key}
-                  list={key === "name" ? "bha-equipment-names" : undefined}
-                  className="h-10"
-                  value={values[key]}
-                  placeholder={placeholder}
-                  disabled={pending}
-                  aria-invalid={Boolean(errors[key])}
-                  onChange={(event) => {
-                    setValues((old) => ({ ...old, [key]: event.target.value }))
-                    setErrors((old) => ({ ...old, [key]: "" }))
-                  }}
-                />
+                {key === "name" ? (
+                  <Choice
+                    id={`${id}-${key}`}
+                    name={label}
+                    value={values.name}
+                    options={equipmentOptions}
+                    placeholder={placeholder}
+                    disabled={pending}
+                    error={errors.name}
+                    onChange={(name) => {
+                      if (
+                        !equipmentOptions.some((option) => option.value === name)
+                      )
+                        return
+                      setValues((old) => ({ ...old, name }))
+                      setErrors((old) => ({ ...old, name: "" }))
+                    }}
+                  />
+                ) : (
+                  <Input
+                    id={`${id}-${key}`}
+                    name={key}
+                    className="focus-visible:ring-0"
+                    value={values[key]}
+                    placeholder={placeholder}
+                    aria-invalid={Boolean(errors[key])}
+                    aria-describedby={
+                      errors[key] ? `${id}-${key}-error` : undefined
+                    }
+                    onChange={(event) => {
+                      setValues((old) => ({ ...old, [key]: event.target.value }))
+                      setErrors((old) => ({ ...old, [key]: "" }))
+                    }}
+                  />
+                )}
+                {key === "name" && initialName && !values.name && (
+                  <p className="text-xs text-muted-foreground">
+                    Existing name: {initialName}. Select a supported equipment
+                    name.
+                  </p>
+                )}
                 {errors[key] && (
-                  <p className="text-xs text-danger-fg">{errors[key]}</p>
+                  <p
+                    id={`${id}-${key}-error`}
+                    className="text-sm text-danger-fg"
+                  >
+                    {errors[key]}
+                  </p>
                 )}
               </div>
             ))}
-            <datalist id="bha-equipment-names">
-              {BHA_COMPONENT_TYPES.map((type) => (
-                <option key={type} value={type} />
-              ))}
-            </datalist>
             <p className="text-xs text-muted-foreground sm:col-span-2">
-              Decimals and fractions are supported. Leave ID empty if unknown;
-              enter zero only for a solid cylinder.
+              Decimals and fractions are supported. ID is optional; use zero only
+              for a solid cylinder.
             </p>
             {error && (
               <p role="alert" className="text-sm text-danger-fg sm:col-span-2">
                 {error}
               </p>
             )}
-          </div>
-          <DialogFooter>
+          </fieldset>
+          <DialogFooter className="flex-row justify-end">
             <Button
               type="button"
               className="h-10"
@@ -704,7 +757,7 @@ export function BhaWorkspace({
             {error}
           </p>
         )}
-        <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="min-w-0 space-y-4">
             {componentTable}
             {active && (
